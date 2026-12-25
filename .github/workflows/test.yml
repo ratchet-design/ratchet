@@ -5,7 +5,19 @@ name: tests
 on:
   push:
     branches: [main]
+    # No run when every changed file is one of these: no test and no app code reads them. MCP.md is not here on purpose
+    # (tests/test_r15_findings.py reads it). A file that is not listed always starts the full suite.
+    paths-ignore: &prose
+      - README.md
+      - CHANGELOG.md
+      - CONTRIBUTING.md
+      - CODE_OF_CONDUCT.md
+      - BENCH.md
+      - docs/**
+      - .github/ISSUE_TEMPLATE/**
+      - .github/PULL_REQUEST_TEMPLATE.md
   pull_request:
+    paths-ignore: *prose
 
 permissions:
   contents: read
