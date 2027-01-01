@@ -1277,7 +1277,7 @@ function detailsOf(s, id, ctx = {}) {
   if (p[0] === 'probe' && it) {
     const mode = it.field === 'F' || it.field === 'BF', an = s.analysis || 'static';
     const rows = [R('name', 'Name', 'text', p.slice(1).join('/'))];
-    rows.push(R('field', 'Field', 'select', it.field, { options: O(an === 'static' ? [['U', 'Displacement'], ['S', 'Stress']] : ['F', 'BF']) }));
+    rows.push(R('field', 'Field', 'select', it.field, { options: O(['modal', 'buckle'].includes(an) ? ['F', 'BF'] : [['U', 'Displacement'], ['S', 'Stress']]) }));
     if (mode) rows.push(R('mode', 'Mode', 'int', it.mode ?? 1));
     else {
       rows.push(scopeRow('region', 'Scope', it.region, s, { options: ['ALL', ...Object.keys(s.regions || {})] }),
@@ -1576,7 +1576,7 @@ export function insert(setup, kind, opts = {}) {
       // never a copy of the Verdict stress probe over the whole part
       let n = 1; s.probes ??= {};
       while (`probe_${n}` in s.probes) n++;
-      s.probes[`probe_${n}`] = v2probe(an === 'static' ? 'S' : an === 'modal' ? 'F' : 'BF', an === 'static' ? { region: reg() } : {});
+      s.probes[`probe_${n}`] = v2probe(an === 'modal' ? 'F' : an === 'buckle' ? 'BF' : 'S', ['modal', 'buckle'].includes(an) ? {} : { region: reg() });
       return { setup: s, nodeId: `probe/probe_${n}` };
     }
     case 'step': {

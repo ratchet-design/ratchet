@@ -1,5 +1,5 @@
 // "Make it lighter" has two ways, each a card: "Change the sizes" (sizes.js) and here "Cut material away": how much of the part to keep, the faces to leave alone, how it is made, and Start. Afterwards: what came out of it.
-import { S, act, ask, emit, numbers, an, isFrame, lightening, LIGHTER } from '../store.js';
+import { S, act, ask, emit, numbers, an, isFrame, lightening, LIGHTER, TOPOLOGY } from '../store.js';
 import { bounds } from '../surface.js';
 import { setup, facesOf, faceName, thinAxis } from '../view/pick.js';
 import { fmt, allLoads } from '../items.js';
@@ -36,7 +36,7 @@ const select = (id, todo, label, opts, on) => `<select id="${id}" data-change="$
 
 function came() {   // the part on screen is a lighter one
   const t = S.b.topo || {}, was = t.domain_mass_kg, now = t.built_mass_kg ?? S.b.props?.mass_kg, warn = S.b.recon?.warnings || [], back = before();
-  return card('lighter', 'Material removed', ways('topo') + facts([['Kept', num((t.built_volume_fraction ?? t.volume_fraction) * 100, 1), '%'], t.volume_fraction_target && ['Asked for', num(t.volume_fraction_target * 100, 1), '%'], now && ['Weighs', ...weight(now)], was && ['Weighed', ...weight(was)], t.compliance_ratio && ['Bends more by', num((t.compliance_ratio - 1) * 100, 0), '%'], t.iterations && ['Rounds', num(t.iterations)]])
+  return card('topo', 'Material removed', ways('topo') + facts([['Kept', num((t.built_volume_fraction ?? t.volume_fraction) * 100, 1), '%'], t.volume_fraction_target && ['Asked for', num(t.volume_fraction_target * 100, 1), '%'], now && ['Weighs', ...weight(now)], was && ['Weighed', ...weight(was)], t.compliance_ratio && ['Bends more by', num((t.compliance_ratio - 1) * 100, 0), '%'], t.iterations && ['Rounds', num(t.iterations)]])
     + (warn.length ? `<button type="button" class="fold" data-do="toggle:moreFields" aria-expanded="${!!S.moreFields}">${icon(S.moreFields ? 'down' : 'right')}From the rebuild</button>${!S.moreFields ? '' : warn.slice(0, 6).map((w) => `<p class="mut">${esc(w[0].toUpperCase() + w.slice(1))}.</p>`).join('')}` : ''), back != null ? btn('Go back', `goTo:${back}`) : '');
 }
 function never() {   // the loads it cannot work with (contract.py), said before anything starts
@@ -44,13 +44,13 @@ function never() {   // the loads it cannot work with (contract.py), said before
   return has('gravity', 'centrifugal') ? `Not possible with own weight or rotation: the load would not follow the shape.${S.rows.length ? ' Try “Change the sizes”.' : ''}` : has('move') ? 'Not possible with a support that moves: the weakest shape would look like the best.' : '';
 }
 export function lighterCard() {
-  if (lightening()) return card('lighter', LIGHTER, ways('topo') + '<p>Removing material, then checking the new shape. Stop brings your part back.</p>');
+  if (lightening()) return card('topo', TOPOLOGY, ways('topo') + '<p>Removing material, then checking the new shape. Stop brings your part back.</p>');
   if (S.b.lighter) return came();
-  if (isFrame() || !['static', 'fatigue'].includes(an().id)) return card('lighter', LIGHTER, ways('topo') + '<p>Works only with Static stress. Switch the analysis first.</p>');
-  if (never()) return card('lighter', LIGHTER, ways('topo') + `<p>${never()}</p>`);
-  if (numbers().level !== 'checked') return card('lighter', LIGHTER, ways('topo') + '<p>Removes what carries little load. It starts from a checked result.</p>', S.checking ? '<p class="mut">Start here when the check has ended.</p>' : btn('Check this shape first', 'check', 'go'));
+  if (isFrame() || !['static', 'fatigue'].includes(an().id)) return card('topo', TOPOLOGY, ways('topo') + '<p>Works only with Static stress. Switch the analysis first.</p>');
+  if (never()) return card('topo', TOPOLOGY, ways('topo') + `<p>${never()}</p>`);
+  if (numbers().level !== 'checked') return card('topo', TOPOLOGY, ways('topo') + '<p>Removes what carries little load. It starts from a checked result.</p>', S.checking ? '<p class="mut">Start here when the check has ended.</p>' : btn('Check this shape first', 'check', 'go'));
   const p = plan(), last = S.b.solve, axis = ['x', 'y', 'z'].map((a) => [a, a.toUpperCase()]);
-  const kg = S.b.props?.mass_kg ?? numbers().mass; return card('lighter', LIGHTER, ways('topo') + `<p id="l-saves">Removes material where the stress is low${kg > 0 ? `: about ${weight(kg * p.share / 100).join(' ')} instead of ${weight(kg).join(' ')}` : ''}.</p>` + line('Keep', 'The share of the material that stays', box('l-share', fmt(p.share), 'lightSet:share', '%'))
+  const kg = S.b.props?.mass_kg ?? numbers().mass; return card('topo', TOPOLOGY, ways('topo') + `<p id="l-saves">Removes material where the stress is low${kg > 0 ? `: about ${weight(kg * p.share / 100).join(' ')} instead of ${weight(kg).join(' ')}` : ''}.</p>` + line('Keep', 'The share of the material that stays', box('l-share', fmt(p.share), 'lightSet:share', '%'))
     + line('Leave alone', 'Faces that keep their material. Those with a support or load always do', `<button type="button" class="facesb" data-do="lightFaces">${esc(keepWords(p))}</button>`)
     + line('Made by', 'Decides which shapes are allowed', select('l-process', 'lightSet:process', 'Made by', MADE.map((x) => [x, PROCESS[x]]), p.process))
     + (prints(p.process) ? '' : line('Cut through', 'Holes and pockets go straight through in this direction', select('l-axis', 'lightSet:axis', 'Cut through along', axis.map(([a, t]) => [a, `Along ${t}`]), p.axis)))

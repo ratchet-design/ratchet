@@ -14,8 +14,9 @@ import { KINDS } from '../ui/ai-pane.js';
 const short = (t, n) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t), words = (o) => (typeof o === 'string' ? o : o.label || o.text || '');
 const qcard = (q) => { const L = (q.options || []).map(words).map((t, i) => [t, i]).filter(([t]) => t !== 'change'), all = L.length && L.length <= 3 && L.every(([t]) => t.length <= 26), say = (t) => (/^[a-z_]+$/.test(t) ? t.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : t); return `<p>${icon('q')}<span>${esc(short(q.text, 110))}</span></p><div class="bt">${all ? L.map(([t, i]) => `<button type="button" class="btn ${t === q.recommended ? 'go' : ''}" data-do="answer:${esc(q.id)}:${i}">${esc(say(t))}</button>`).join('') : `<button type="button" class="btn" data-do="toQuestion:${esc(q.id)}">Answer</button>`}</div>`; };
 
-const BC = { fixed: 0x7c9cf5, spring: 0x7c9cf5, displacement: 0x7c9cf5, cylindrical: 0x7c9cf5, remote_disp: 0x7c9cf5, bonded: 0x9333ea, contact: 0x5eead4, bolt: 0x0891b2, pin: 0xdb2777, heat: 0xf87171, film: 0x38bdf8 };   // settled boundary-condition colours
-const LOAD = () => (document.documentElement.dataset.theme === 'light' ? 0x7f1d1d : 0xf87171), col = (k) => BC[k] ?? LOAD(), PICK = 0xf59e0b;
+const light = () => document.documentElement.dataset.theme === 'light', HOLD = [0x1d4ed8, 0x3b73ff], RED = [0xc4161c, 0xff3b3b];   // [light, dark]: full colours, they have to stand out on a grey part (studio.css has the same for the rows)
+const BC = { fixed: HOLD, spring: HOLD, displacement: HOLD, cylindrical: HOLD, remote_disp: HOLD, bonded: [0x7e22ce, 0xa855f7], contact: [0x0f766e, 0x14b8a6], bolt: [0x0e7490, 0x06a5c9], pin: [0xbe185d, 0xec3a8b], film: [0x0369a1, 0x0ea5e9] };
+const col = (k) => (BC[k] || RED)[light() ? 0 : 1], LOAD = () => col('load'), PICK = 0xf59e0b;
 const mul = (a, b, k) => a.map((x, i) => x + b[i] * k), unit = (v) => { const l = Math.hypot(...v); return l > 0 ? v.map((x) => x / l) : null; };
 
 // The arrow of a load: it ends on a face it pushes on, and starts in a hole or on a face it pulls. The load whose card is open has one before its size is typed: the direction the card shows
@@ -33,7 +34,7 @@ export function marks(viewer) {
   const t = [], a = [], body = mainBody(); if (!S.M || S.compare) return viewer.mark(t, a);
   const J = joint();
   if (plain()) for (const i of shown()) {
-    const on = S.sel === i.id || inGroup(S.sel, i.id) || (J && (J.sup ? J.sup.includes(i.it) : [].concat(J.it.connection || []).includes(i.it.name))); if (i.group === 'connections' && S.sel && !on) continue; if (i.faces.length) for (const o of i.on) t.push({ ...o, area: i.area, color: col(i.kind), opacity: S.sel && !on ? 0.25 : 0.5 }); if (i.faces2?.length) t.push({ body: i.body2, faces: i.faces2, color: col(i.kind), opacity: S.sel && !on ? 0.25 : 0.4 });
+    const on = S.sel === i.id || inGroup(S.sel, i.id) || (J && (J.sup ? J.sup.includes(i.it) : [].concat(J.it.connection || []).includes(i.it.name))); if (i.group === 'connections' && S.sel && !on) continue; if (i.faces.length) for (const o of i.on) t.push({ ...o, area: i.area, color: col(i.kind), opacity: S.sel && !on ? 0.4 : 0.8 }); if (i.faces2?.length) t.push({ body: i.body2, faces: i.faces2, color: col(i.kind), opacity: S.sel && !on ? 0.4 : 0.7 });
     if (i.group === 'loads') for (const o of i.on?.length > 1 ? i.on : [{}]) { const w = arrowOf({ ...i, ...o }); if (w?.from) a.push({ from: w.from, to: w.to, color: LOAD(), ghost: !!S.sel && !on }); }   // a load on several solids has an arrow on each
   }
   t.push(...zoneMarks(), ...readMarks());

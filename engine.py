@@ -1375,7 +1375,7 @@ def save_mesh(f, v):  # the newest meshes of this part stay (24 covers multi-bod
                "fn_k": np.asarray(nk, np.int64), "fn_n": np.asarray([len(fn[k]) for k in nk], np.int64),
                "fn_v": np.asarray([x for k in nk for x in sorted(fn[k])], np.int64)}
         with open(tmp, "wb") as fh: np.savez(fh, **arr)
-        os.replace(tmp, f)
+        oskit.patient(os.replace, tmp, f)
     except OSError: pass
 MOVE = {"disp": 0.5, "qmin": 0.15, "qrel": 0.6, "resid": 1e-3, "passes": 12}  # the mesh move's limits (move_mesh): largest node displacement in element sizes, lowest corner quality (absolute, and as a share of the anchor's), boundary node distance from its face in element sizes, projection passes tried before the distance counts
 def move_parts(anc):  # the parts of move_mesh that depend on the anchor mesh alone (the anchor is never changed): node order, connectivity, the boundary nodes and their face groups by carried face id, the Laplacian of the harmonic extension

@@ -54,7 +54,7 @@ You can leave out `pixi run native`: CalculiX and Gmsh then do all the work, onl
   - **Compare** puts two steps of the history side by side.
 - **Make.** Manufacturing check, STEP file, drawing, shop files, report, and shops that make the part.
 
-You can change the shape without a CAD program: move a flat face, change a round hole or the radius of a rounded edge. **Make it lighter** changes the sizes or cuts material away. **Find any setting** (Ctrl+K) finds the rest.
+You can change the shape without a CAD program: move a flat face, change a round hole or the radius of a rounded edge. Under **Optimize**, **Make it lighter** searches the sizes and **Topology optimization** cuts material away. **Find any setting** (Ctrl+K) finds the rest.
 
 ## Connect your AI
 
@@ -73,6 +73,8 @@ Claude.ai custom connectors and ChatGPT on the web cannot reach a server on your
 Then say "analyse my bracket" and give the STEP file, the material and the loads. To try it without a file of your own, paste this with your path:
 
 > Analyse the sample part at `<path to Ratchet>/console/static/sample-block.step`. Material 6061-T6. Hold the end face at x = 0 (face 1) fixed. Put a 100 N load pointing down (-z) on the other end face, at x = 200 (face 2). I need a safety factor of 2.0 or better.
+
+**Without a window.** Ratchet need not be open. An AI, or a program of your own, can start `mcp_server.py --stdio` itself ([the command](MCP.md#the-stdio-command)). It then imports the part, runs the check and gets the numbers, the report and the stress pictures as PNG files, with no window and no browser. The pictures come from fixed viewpoints.
 
 More prompts to copy, for lighter parts, assemblies, manufacturing checks, heat, vibration and CAD loops: [docs/workflows.md](docs/workflows.md). Clients that show MCP prompts also list seven of Ratchet's own: `design_part`, `analyse_part`, `dfm_audit`, `assembly_check`, `topology_optimization`, `multiphysics_check` and `design_iteration`. The setup guide is there as the resource `ratchet://guide/{chapter}`.
 

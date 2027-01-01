@@ -4,8 +4,8 @@
   --float: var(--surf); --lift: 0 1px 2px rgba(0,0,0,.28), 0 6px 16px -8px rgba(0,0,0,.5);
   --t: 150ms cubic-bezier(.2, 0, 0, 1); --mark: inset 0 -2px 0 var(--fg); --quiet: var(--mut);
   /* what holds, loads and joins: the colours of the marks on the model (view/annotations.js) */
-  --k-hold: var(--hold); --k-load: #f87171; --k-air: #38bdf8; --k-bond: #b26cf0; --k-contact: #5eead4; --k-bolt: #0ea5c6; --k-pin: #e85a9b; --pick: #f59e0b; }
-:root[data-theme="light"] { --lift: 0 1px 2px rgba(60,50,30,.12), 0 6px 16px -10px rgba(60,50,30,.35); --k-load: #7f1d1d; --k-contact: #0f766e; --k-air: #0369a1; }
+  --k-hold: #6c95ff; --k-load: #ff6464; --k-air: #38bdf8; --k-bond: #b26cf0; --k-contact: #2dd4bf; --k-bolt: #0ea5c6; --k-pin: #e85a9b; --pick: #f59e0b; }
+:root[data-theme="light"] { --lift: 0 1px 2px rgba(60,50,30,.12), 0 6px 16px -10px rgba(60,50,30,.35); --k-hold: #1d4ed8; --k-load: #c4161c; --k-contact: #0f766e; --k-air: #0369a1; --k-bond: #7e22ce; --k-bolt: #0e7490; --k-pin: #be185d; }
 @media (max-width: 1360px) { :root { --L: 320px; } } @media (min-width: 1680px) { :root { --L: 380px; --R: 320px; } }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }

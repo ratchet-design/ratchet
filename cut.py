@@ -8,7 +8,7 @@ from contextlib import nullcontext
 from pathlib import Path
 from urllib.parse import parse_qs
 import numpy as np
-import events, surface
+import events, oskit, surface
 
 ROUTE = re.compile(r"/api/parts/([^/]+)/cut")
 INSIDE = ".mcp/inside.npz"  # what a live answer keeps of its volume
@@ -89,7 +89,7 @@ def keep(part, at, v, p):
     f = Path(part) / INSIDE; tmp = f.with_suffix(f".{os.getpid()}.tmp"); pid = np.asarray(p["ids"]); o = np.argsort(pid, kind="stable"); j = np.minimum(np.searchsorted(pid[o], conn), max(len(pid) - 1, 0))  # by id, without an array as long as the largest id
     row = np.where(pid[o][j] == conn, o[j], -1).astype(np.int32)
     with open(tmp, "wb") as h: np.savez(h, at=at, X=np.asarray(p["xyz"], np.float32), conn=row, bodies=json.dumps([[n, int(a), int(b)] for n, a, b in bodies or [("PART", 1, len(conn))]]), S=np.asarray(p["S"], np.float32), U=np.asarray([u for u in p.get("U") or [] if u is not None], np.float32))
-    os.replace(tmp, f)
+    oskit.patient(os.replace, tmp, f)
 
 
 def live(pd):

@@ -6,7 +6,7 @@ import { change, of } from './switch.js';
 
 const copy = (x) => structuredClone(x), DEFS = ['convergence', 'fatigue', 'fdm', 'shell'], CARDS = ['analysis', 'mesh', 'criteria', 'settings'];
 const OWN = new Set(['Properties', 'Definition']);   // what the material card has under Own values
-const quiet = (r) => r.type === 'readonly' || ['defineBy', 'magnitude', 'type', 'preset', 'behavior'].includes(r.key) || r.key.startsWith('brief.');
+const quiet = (r) => r.type === 'readonly' || ['defineBy', 'magnitude', 'type', 'preset'].includes(r.key) || r.key.startsWith('brief.');
 // The rows of the setup that have a card of their own
 function rowsOf(s) {
   const n = (L, at) => (L || []).map((_, i) => `${at}/${i}`), names = (o, at) => Object.keys(o || {}).map((k) => `${at}/${k}`);

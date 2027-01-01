@@ -47,6 +47,8 @@ Ratchet now has its own solver (C++) and its own mesher (C++ and Python). Both a
 
 ### Added
 
+- **Optimize** in the Setup list: Make it lighter searches the sizes, Topology optimization cuts material away.
+- An AI or a program of your own can run Ratchet without a window or a browser, over stdio, and gets the stress pictures as PNG files.
 - Open BREP (FreeCAD, CadQuery), STPZ and a zip that holds one CAD file, besides STEP and IGES. Open or drop several files at once. A file that is called like a part you have can update that part or become a new part with the same supports and loads. Drop a file on a part's page to give it a new shape or add it beside the part. From CAD updates a part that is here already. The part menu lists what changed last.
 - **Split an assembly into its parts.** After a run, each part can become a part of its own that carries the forces its joints, contacts and bolts put on it, for every load case. Optimize it alone. Right-click a part, or ask your agent (`split_assembly`). The forces stay as the assembly found them: check a part that got much softer or stiffer in the assembly again.
 - **Stress along a line.** Probe, Along line: click two points and read the curve between them, with a CSV file.

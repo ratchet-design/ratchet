@@ -369,4 +369,4 @@ for load in (400, 500, 600):
 
 Save it in the Ratchet folder as `loads.py` and start it with `pixi run python loads.py`.
 
-**Your own program as the client.** Anything that speaks MCP can use the same tools as your AI, at `http://127.0.0.1:8081/mcp` or [over stdio](../MCP.md#the-stdio-command).
+**Your own program as the client.** Anything that speaks MCP can use the same tools as your AI, at `http://127.0.0.1:8081/mcp` or [over stdio](../MCP.md#the-stdio-command). Over stdio it runs without a window or a browser, also on a PC without a screen, and returns the stress pictures as PNG files.

@@ -75,7 +75,7 @@ export function numbers(all = false) {
   if (S.sees === 'live' && H) return whole({ level: H.level, sf: H.sf ?? margin()?.sf ?? null, max: (ruled() || isShaken() ? null : H.judged_MPa) ?? H.max_MPa ?? margin()?.max ?? null, mass: quickMass(H) ?? dragMass(), probes: largest(H), coarse: !!H.coarse, stiff: !!H.stiff }, H.parts);
   return { level: 'none', sf: null, max: null, mass: (offScreen() ? ownMass(S.M.volume) : S.b?.props?.mass_kg) ?? (isFrame() && S.M ? S.M.volume * 1000 * (S.b.setup?.material?.density_t_mm3 || NaN) || null : null), probes: {} };
 }
-export const LIGHTER = 'Make it lighter';
+export const LIGHTER = 'Make it lighter', TOPOLOGY = 'Topology optimization';
 // The checked part misses its factor: the search over its sizes then goes up, and has the name of the button that leads to it
 export const weak = () => { const r = S.b?.results, n = numbers(); return n.level === 'checked' && r?.pass === false && !isFrame() && !S.b.setup?.shell && (S.b.setup?.analysis === 'buckle' || r.fatigue?.pass === false || (n.sf != null && n.sf < required())); };
 export const sizesName = () => (weak() || (S.checking && S.b?.solve?.mode === 'size' && S.lightest?.helped) ? 'Find sizes that hold' : LIGHTER);
@@ -439,7 +439,7 @@ export const act = {
 
   // checking
   async check(mode = 'full', auto = false, finer = false) {
-    if (S.checking) return act.say('A check is already running.', { label: 'Stop the check', todo: 'stopCheck' }); while (S.waiting === -1) await new Promise((r) => setTimeout(r, 30));   // a new size is still on its way to the server: the check is of that one
+    if (S.checking) return act.say('A check is already running.', { label: 'Stop the check', todo: 'stopCheck' }); for (const t = Date.now(); S.waiting === -1 || (S.waiting > 0 && !auto && Date.now() - t < 3000);) await new Promise((r) => setTimeout(r, 30));   // a new size is still on its way to the server: the check is of that one, and the new shape shows first. Behind the check it would wait until that ends
     if (S.checking) return; if (S.bad) return act.say('This shape does not work yet. Go back to one that does, then check.'); if (act.dirty?.() && !await act.applyDraft()) return; if (!S.b?.setup && S.b?.solids?.open && mode !== 'mesh') return act.askSolids(); if (!S.b?.setup) { act.setMode('setup'); return act.say('Say what holds the part and what loads it first.', { label: 'Add', todo: 'openPop:insert' }); } const lack = mode === 'mesh' ? '' : missing(shown()), row = lack && undone(); if (mode !== 'mesh' && undecided(shown())) return act.askSolids(); if (row) act.jump(row[0]); if (lack) { act.setMode('setup'); return act.say(lack); }
     S.checking = { state: 'queued', label: 'Queued', share: 0, seconds: 0 }; S.judging = auto; S.look = auto || mode === 'mesh' ? null : { sel: S.sel }; emit(); const r = await ask('/solve', finer ? { mode, finer } : { mode }); if (!r.ok) { S.checking = null; emit(); } },
   finer() { return act.check('full', false, true); },   // the one finer mesh the last check left out for its time

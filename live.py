@@ -87,7 +87,7 @@ def jread(f):
 def jwrite(f, d):
     b = json.dumps(d, indent=2).encode()
     with open(f + ".new", "wb") as h: h.write(b)
-    os.replace(f + ".new", f); oskit.remember(f, b)
+    oskit.patient(os.replace, f + ".new", f); oskit.remember(f, b)
 
 
 def build(cadd, reads=None):

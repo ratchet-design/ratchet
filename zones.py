@@ -267,7 +267,7 @@ def moved(d, key):  # the level went to another folder (engine.hand_down), its j
         with open(f, encoding="utf-8") as h: st = json.load(h)
         tmp = f"{f}.{os.getpid()}.tmp"  # the file may have a second name in the folder of the pass before: a new file in its place leaves that one as it is
         with open(tmp, "w", encoding="utf-8") as h: json.dump({**st, "deck": key}, h)
-        os.replace(tmp, f)
+        oskit.patient(os.replace, tmp, f)
 
 def keep(d, key, sv, held=None):  # after a good solve; held: the note of a run that kept a loaded region in its plane (nonlinear.hold_plane)
     oskit.write(os.path.join(d, STAMP), json.dumps({"deck": key, "solver": {k: getattr(sv, k, None) for k in ("ran", "name", "short", "version", "why", "log", "backend", "device_mb", "gpu_note")}, "held": held, "sizes": _sizes(d)}))
