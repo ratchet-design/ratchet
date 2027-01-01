@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "ratchet",
   "display_name": "Ratchet",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Connects your AI assistant to the free Ratchet FEA app on your own PC. Needs Ratchet installed locally.",
   "long_description": "Ratchet is free, open-source mechanical FEA with its own solver and mesher (stress, contact, vibration, buckling, heat and more). It runs on your own PC: you give your AI assistant a STEP file, say where the part is held and what loads it, and get back a safety factor, stress pictures and a report. This extension is only a connector to the local Ratchet MCP server (http://127.0.0.1:8081/mcp). The free Ratchet app must be installed and running on the same PC (install steps at https://ratchetdesign.com); without it, the tools are listed but every call returns install and start steps. Results are screening estimates, not a certified analysis.",
   "author": { "name": "Ratchet Design", "url": "https://ratchetdesign.com" },

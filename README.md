@@ -25,13 +25,13 @@ Get the installer from the [latest release](https://github.com/ratchet-design/ra
 
 **Linux.** Needs glibc 2.34 or newer (Ubuntu 22.04, Debian 12, Fedora 35, RHEL 9 or later) and 4 GB free. Extract `Ratchet-<version>-linux-x86_64.tar.gz`, right-click **Install Ratchet**, choose **Run as a Program**. No root; it takes about 2.7 GB in `~/.local/share/ratchet`. If its own window cannot open, Ratchet opens in your web browser. Tried on Ubuntu 24.04 (Xfce, virtual screen) and Fedora 45 (container). Not tried: Wayland, a real Linux PC.
 
-**Update.** The **⋯** menu of a part's page shows a newer version. Download the new installer and run it over the old one. Your parts and settings stay.
+**Update.** The list of parts and the **⋯** menu of a part's page show a newer version. Download the new installer and run it over the old one. Your parts and settings stay.
 
 **Uninstall.** Windows: Settings, Apps, **Ratchet**. Linux: **Uninstall Ratchet** in the applications menu. Your parts in `~/RatchetDesign` stay. Remove the `ratchet` entry from your AI client yourself if it is still there.
 
 ### From source
 
-For development, or to try macOS (untested). Install [pixi](https://pixi.sh), then:
+For development, or to try macOS (untested). Install [pixi](https://pixi.sh) 0.85 or newer (`pixi self-update` updates an older one), then:
 
     git clone https://github.com/ratchet-design/ratchet
     cd ratchet

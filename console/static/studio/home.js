@@ -2,7 +2,7 @@
 import * as api from './api.js';
 import { $, esc, factor as factor2, icon, num, put } from './ui/dom.js';
 import { userWhy } from '../runstatus.js'; import { SLIDES } from './slip.js';
-import { ANALYSES, FRAME } from './analyses.js'; import { inUnits, fig3, say as withUnit } from './units.js';
+import { findNewer, getNewer } from '../version.js'; import { ANALYSES, FRAME } from './analyses.js'; import { inUnits, fig3, say as withUnit } from './units.js';
 import { ACCEPT, cadSays, choose, during, likePart, newBlock, openFile, openMany, pageOf, sameAs, takeDrops, takeNew, updateCad, updatePart } from './open.js';
 for (const e of document.querySelectorAll('[data-do="block"]')) e.title = inUnits(e.title);
 let parts = null, examples = null, ex = false, guide = false, jobs = [], arch = false, off = false, toast = null, sayT;
@@ -57,7 +57,9 @@ function drawCads() {
 const readCads = async () => { const r = await api.get('/api/cad'); cads = r.ok ? r.data.links : cads || []; drawCads(); };
 // The next read waits ten times as long as this one took, 4 to 30 s, so that a long list or a busy PC does not keep a core at work
 let reading = null, next = 0; const read = () => { const t = performance.now(); return (reading ||= Promise.all([api.get('/api/parts'), api.get('/api/jobs')]).then(([a, b]) => { off = !a.ok; if (a.ok) parts = a.data; if (b.ok) jobs = b.data.jobs || []; draw(); }).finally(() => { reading = null; clearTimeout(next); next = setTimeout(() => { if (!document.hidden) read(); }, off ? 4000 : Math.min(Math.max(4000, 10 * (performance.now() - t)), 30000)); })); };
+let newer = null; findNewer().then((r) => { newer = r; if (r) { $('#newer').textContent = `${r.installed ? 'Get Ratchet' : 'Update Ratchet to'} ${r.latest}`; $('#newer').hidden = false; } });   // in the words of Studio's menu
 let making = false; const act = {
+  async update() { const b = $('#newer'); b.disabled = true; await getNewer(newer.installed, say); b.disabled = false; },
   quiet() { toast = null; draw(); },
   open() { toast = null; choose(ACCEPT, come, true); }, version(id) { const p = parts.find((x) => x.part === id); choose(ACCEPT, (f) => ask(f, p, true)); }, held(way) { const { f, p, cad } = held; held = null; if (way === 'no') { toast = null; return draw(); } if (cad) return way === 'update' ? updateCad(p.part, cad.cad, cad.name, say) : takeNew(cad.cad, '', cad.name, say); return way === 'update' ? updatePart(p.part, p.title, f, say) : way === 'like' ? likePart(p.part, f, say) : openFile(f, say); }, block() { newBlock([100, 30, 10], say); }, arch() { arch = !arch; draw(); }, clear() { $('#find').value = ''; draw(); $('#find').focus(); },
   async examples() { ex = !ex; $('#find').value = ''; draw(); scrollTo(0, 0); if (!ex || examples) return; const r = await api.get('/api/examples'); if (r.ok) examples = r.data; else { ex = false; say(api.why(r)); } draw(); },

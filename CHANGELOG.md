@@ -2,6 +2,13 @@
 
 All notable changes to Ratchet are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.1] - 2027-01-01
+
+### Fixed
+
+- The list of parts says when a newer version is out, with a button to get it. In 1.0.0 only the **⋯** menu of an open part did.
+- From source: a pixi older than 0.85 now says that it is too old. In 1.0.0 it stopped with "expected a string, found table". `pixi self-update` updates it.
+
 ## [1.0.0] - 2026-12-31
 
 Everything is free and open source (GPL-3.0-or-later): the app, the solver and the mesher. `README.md` lists each analysis with its textbook error, `docs/analyses.md` its limits.
@@ -207,6 +214,7 @@ Ratchet now has its own solver (C++) and its own mesher (C++ and Python). Both a
 - Benchmarks: 50 cases and 94 checks against textbook and NAFEMS results, all within tolerance, worst error 2.32 %.
 - CI on Windows and Linux.
 
-[Unreleased]: https://github.com/ratchet-design/ratchet/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/ratchet-design/ratchet/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/ratchet-design/ratchet/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/ratchet-design/ratchet/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/ratchet-design/ratchet/releases/tag/v0.1.0

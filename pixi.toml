@@ -1,6 +1,7 @@
 [workspace]
 name = "ratchet-design"
-version = "1.0.0"
+requires-pixi = ">=0.85"   # older ones cannot read the glibc platform below
+version = "1.0.1"
 description = "Free, local FEA for mechanical parts, driven by your own AI assistant"
 channels = ["conda-forge"]
 platforms = ["win-64", { name = "linux-64-glibc-2-34", subdir = "linux-64", glibc = "2.34" }, "osx-64", "osx-arm64"]

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "Ratchet Solver",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "program": "solver/fastsolve",
   "args": [],
   "gpu_env": {"always": {"FS_OCL_CACHE": "{cache}"},

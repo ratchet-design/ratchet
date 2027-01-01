@@ -2,7 +2,7 @@
 import { zoomTo } from './ui/under.js';
 import { S, act, ask, emit, keep, drawNow, numbers, readPart, readDims, readJobs } from './store.js';
 import * as api from './api.js';
-import { applyUpdate, isNewer, realDeps } from '../version.js';
+import { findNewer, getNewer } from '../version.js';
 import { parse, bodies, setField } from './surface.js';
 import { view, faceOf, mainBody } from './view/pick.js';
 import { PROMPT } from './ui/ai-pane.js'; import { starter } from './ui/starters.js';
@@ -98,12 +98,8 @@ Object.assign(act, {
   async copyFailure() { await copy(`${PROMPT()}\nThe last check failed. The solver wrote: ${S.b.solve?.msg || ''}`, 'Copied. Paste it into your AI app.', true); },
   openTerm() { S.term.open = !S.term.open || !S.right; S.right = true; emit(); },
   // the program itself
-  async newer() { if (S.newer != null) return; S.newer = ''; const r = await fetch('/api/version').then((x) => x.json()).catch(() => null); if (r && isNewer(r.version, r.latest)) { S.newer = r.latest; S.installed = r.installed; emit(); } },
-  async update() {
-    if (S.installed) return void window.open('https://ratchetdesign.com/#download', '_blank', 'noopener');   // an installed copy is updated by its installer
-    act.say('Updating Ratchet. This takes a minute.', null, 3e5); let r; try { r = await applyUpdate(realDeps); } catch { r = { error: 'Ratchet did not answer. Check that it still runs.' }; }
-    act.say(r.error || (r.manual ? `Updated to ${r.version}. Close Ratchet and start it again.` : `Updated to ${r.version}.`), null, r.reloaded ? 5000 : 3e4);
-  },
+  async newer() { if (S.newer != null) return; S.newer = ''; const r = await findNewer(); if (r) { S.newer = r.latest; S.installed = r.installed; emit(); } },
+  update() { return getNewer(S.installed, act.say); },
   // files
   toList() { if (!S.left) act.panel('left'); drawn(() => ($('#tree button.rb, #tree [data-do]') || $('#left input'))?.focus()); },   // past the tools, for the keyboard
   inMake(id) { act.setMode('make'); S.sel = id || null; S.pop = null; emit(); },
