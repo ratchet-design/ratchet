@@ -2,24 +2,12 @@
 F3/F10 a node-limit refusal is a plain sentence naming the submitted size, and the agent's refused run carries code/limit to the console;
 F5 a mode that peaks where a local mode peaks is flagged local too; F7 exit 1 names the failed check; F11 factors parked at ccx's shift
 are an overshoot (load down 10x); F12 a buckle run takes criteria.buckle_required."""
-import ast, json, math, os, shutil, subprocess, sys, tempfile
+import json, math, os, shutil, subprocess, sys, tempfile
+from testkit import FAIL, seg, ok as check
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "console"))
 src = open(os.path.join(HERE, "engine.py"), encoding="utf-8").read()
-fails = 0
-
-
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
-
-
-def seg(text, name):
-    for n in ast.parse(text).body:
-        if isinstance(n, ast.FunctionDef) and n.name == name: return ast.get_source_segment(text, n)
-    raise KeyError(name)
-
 
 # modes 1 and 2 peak at local mode 3's spot -> flagged local too; a mode peaking far away is not
 ns = {"math": math}; exec(seg(src, "plausibility"), ns)
@@ -33,7 +21,7 @@ check("F5: no peaks given -> old behaviour", sorted(f["mode"] for f in ns["plaus
 # factors at ccx's shift (all ~1) after a rescale -> the load drops 10x, not 3x; an in-range factor stops the loop
 def rescale(seq):
     calls, logs = [], []
-    g = {"BUCKLE_OK": {}, "BS": 1e-3, "log": lambda s, m: logs.append(m), "jwrite": lambda *a: None, "path": lambda *p: "", "level_deck": lambda *a: None,
+    g = {"BUCKLE_OK": {}, "BS": 1e-3, "log": lambda s, m: logs.append(m), "jwrite": lambda *a: None, "path": lambda *p: "", "level_deck_job": lambda *a: None,
          "level_solve": lambda *a: calls.append(1), "dat_table": lambda *a: seq[min(len(calls), len(seq) - 1)]}
     exec(seg(src, "buckle_rescale"), g)
     Z = type("Z", (), {"bs": 1e-3})()
@@ -83,4 +71,4 @@ if MS:
     rc, out = eng_check({**bk, "criteria": {"sf_required": 2, "stress_probe": "vm_max"}})
     check("F12: other criteria keys refused on buckle", "take only buckle_required" in out, out)
 
-print("FAILED" if fails else "ALL PASS"); sys.exit(1 if fails else 0)
+print("FAILED" if FAIL else "ALL PASS"); sys.exit(1 if FAIL else 0)

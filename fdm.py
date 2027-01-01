@@ -6,8 +6,8 @@ Usage: python fdm.py <part_dir> [tag]   (also called by engine.py). Writes fea/<
 import json, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from connections import step_names
-from fatigue import CAP, load_stress_steps, spots
+import combine
+from fatigue import CAP, in_blocks, load_stress_steps, spots, write_factors
 
 
 def params(setup):
@@ -19,10 +19,10 @@ def params(setup):
     def num(v, name):  # a non-numeric value is an invalid setup (ValueError), not a TypeError from the comparison below
         try: return float(v)
         except (TypeError, ValueError): raise ValueError(f"{name} must be a number, got {v!r}") from None
-    z = fd.get("z_strength_MPa") or m.get("z_strength_MPa")
+    z = fd["z_strength_MPa"] if fd.get("z_strength_MPa") is not None else m.get("z_strength_MPa")  # an explicit 0 is refused below, not replaced
     if z is None: raise ValueError("fdm needs z_strength_MPa (this material has none in the library)")
     z = num(z, "fdm z_strength_MPa")
-    s = num(fd["shear_strength_MPa"], "fdm shear_strength_MPa") if fd.get("shear_strength_MPa") else z / 3 ** 0.5  # ponytail: shear = Z/sqrt(3) is an assumption, not a test value; set shear_strength_MPa when known
+    s = num(fd["shear_strength_MPa"], "fdm shear_strength_MPa") if fd.get("shear_strength_MPa") is not None else z / 3 ** 0.5  # ponytail: shear = Z/sqrt(3) is an assumption, not a test value; set shear_strength_MPa when known
     if not z > 0 or not s > 0: raise ValueError("fdm z_strength_MPa and shear_strength_MPa must be > 0")
     req = num(fd.get("sf_required", 1.5), "fdm.sf_required")
     if not req > 0: raise ValueError("fdm.sf_required must be > 0")
@@ -41,11 +41,11 @@ def criterion(t, n, z, s):
 
 def run(pd, tag, setup, size, preloaded=None, raw_out=None):
     n, z, s, req = params(setup)
-    ids, xyz, t, out = load_stress_steps(pd, tag, step_names(setup), preloaded=preloaded)
-    ni, sn, tau = criterion(t, n, z, s)
+    ids, xyz, t, out = load_stress_steps(pd, tag, combine.names(setup), preloaded=preloaded, setup=setup)
+    ni, sn, tau, *axes = in_blocks(t, lambda b: (*criterion(b, n, z, s), *(criterion(b, a, z, s)[0] for a in np.eye(3))))
     if raw_out is not None: raw_out["fdm"] = (ids, ni)
-    open(f"{pd}/fea/{tag}/fdm.json", "w", encoding="utf-8").write(json.dumps({str(i): float(f"{v:.4g}") for i, v in zip(ids.tolist(), ni.tolist())}, separators=(",", ":")))
-    by = {a: round(float(criterion(t, np.eye(3)[j], z, s)[0][~out].min()), 4) for j, a in enumerate("xyz")}
+    write_factors(f"{pd}/fea/{tag}/fdm.json", ids, ni)
+    by = {a: round(float(axes[j][~out].min()), 4) for j, a in enumerate("xyz")}
     sp = spots(ni, xyz, ~out, 5, 2 * size)
     row = lambda i: {"node": int(ids[i]), "xyz": [round(float(x), 3) for x in xyz[i]], "n": round(float(ni[i]), 4), "sn_MPa": round(float(sn[i]), 2), "tau_MPa": round(float(tau[i]), 2)}
     w = row(sp[0])

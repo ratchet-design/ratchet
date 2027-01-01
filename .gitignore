@@ -1,5 +1,6 @@
 .pixi/
 data/
+/native/
 __pycache__/
 *.pyc
 .env
@@ -11,7 +12,10 @@ __pycache__/
 *.msh
 parts/*/mesh/
 parts/*/fea/
-.loop/log.jsonl
 parts/loop-*/viz/
 parts/loop-*/export/
 .uitest/
+dfm_native_*.dll
+libdfm_native_*.so
+libdfm_native_*.dylib
+.tmp_*

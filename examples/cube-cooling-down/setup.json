@@ -1,0 +1,115 @@
+{
+ "analysis": "thermal",
+ "material": {
+  "name": "aluminum",
+  "E_MPa": 68900,
+  "nu": 0.33,
+  "yield_MPa": 276,
+  "density_t_mm3": 2.7e-09,
+  "conductivity_W_mK": 200,
+  "specific_heat_J_kgK": 900
+ },
+ "mesh": {
+  "curvature_pts": 0,
+  "size_mm": 3,
+  "split_planes": [
+   {
+    "axis": "x",
+    "at": 0
+   },
+   {
+    "axis": "y",
+    "at": 0
+   },
+   {
+    "axis": "z",
+    "at": 0
+   }
+  ]
+ },
+ "regions": {
+  "ALLF": {
+   "or": [
+    {
+     "plane": {
+      "axis": "x",
+      "at": -5
+     }
+    },
+    {
+     "plane": {
+      "axis": "x",
+      "at": 5
+     }
+    },
+    {
+     "plane": {
+      "axis": "y",
+      "at": -5
+     }
+    },
+    {
+     "plane": {
+      "axis": "y",
+      "at": 5
+     }
+    },
+    {
+     "plane": {
+      "axis": "z",
+      "at": -5
+     }
+    },
+    {
+     "plane": {
+      "axis": "z",
+      "at": 5
+     }
+    }
+   ]
+  },
+  "C": {
+   "point": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "bcs": [],
+ "loads": [
+  {
+   "type": "film",
+   "region": "ALLF",
+   "h_W_m2K": 100,
+   "sink_C": 20
+  }
+ ],
+ "probes": {
+  "T_tau": {
+   "region": "C",
+   "field": "T",
+   "comp": "T",
+   "reduce": "mean",
+   "time": 40.5
+  },
+  "T_2tau": {
+   "region": "C",
+   "field": "T",
+   "comp": "T",
+   "reduce": "mean",
+   "time": 81
+  }
+ },
+ "thermal": {
+  "initial_C": 200
+ },
+ "time": {
+  "end_s": 81,
+  "dt_s": 0.25,
+  "outputs": [
+   40.5,
+   81
+  ]
+ }
+}

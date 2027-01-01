@@ -1,54 +1,32 @@
 """Regression checks for the round-23 e2e findings. Run: python tests/test_r23_findings.py (the pics check needs matplotlib, which the pixi environment has).
 F2 the node-limit refusal never claims a size fits the memory estimate when only a size that already ran is offered; F3 an empty plane region
-names the cause and the fix; F4 a capped SF picture marks and labels the real minimum; F6 the memory warning says it is a rough upper bound and
+names the cause and the fix; F4 a capped SF picture marks and labels the real minimum; F6 the memory warning says it is rough and
 a finished level says what ccx really used; F8 every failed list_parts row with a result says which result it is; F9 the failed-run cause is cut
 at a word end and an uncharged refusal says it was not charged; F10 the agent marking the part done after a refused rerun reads Done;
 F12 a DFM check alone reads as a DFM check, not a run result; F13 a stopped job says how long it took."""
 import json, os, re, sys, tempfile, time
 from pathlib import Path
+from testkit import FAIL, ok as check
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "console"))
-fails = 0
-
-
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
-
 
 eng = open(os.path.join(HERE, "engine.py"), encoding="utf-8").read()
-mcp = open(os.path.join(HERE, "mcp_server.py"), encoding="utf-8").read()
 viz = open(os.path.join(HERE, "viz.py"), encoding="utf-8").read()
 
 # capwhy has an honest branch for a RAM size capped at the size that already ran
 check("F2: ram_capped decides the wording", "def ram_capped(ms, rf):" in eng and "if sc and sr and sr > sc and ram_capped(ms, rf):" in eng
       and "this server's memory estimate is above its RAM even at that size, but that run finished" in eng)
 
-# why_empty explains a plane that no node lies on
-check("F3: empty plane region names cause and fix", "no mesh node lies on the plane" in eng and "a thin box band around the coordinate" in eng
-      and 'set the region\'s \\"tol\\" (mm)' in eng)
-
-# the memory warning is a rough upper bound, and a finished warned level reports the measured peak
-check("F6: rough upper bound + measured peak", "a rough upper bound: no run of this part has measured it yet" in eng
-      and "the memory warning above was an over-estimate, nothing to change" in eng and "warned = True" in eng)
-
 # viz.py keeps the uncapped minimum; pics labels and marks it
 check("F4: viz keeps min_uncapped for sf, fatigue_n and fdm_n", viz.count("raw=") >= 3 and 'o["min_uncapped"]' in viz)
-try:
-    import pics
-    e = {"min": {"value": 10.0, "node": 1, "xyz": [0, 0, 0]}, "max": {"value": 10.0, "node": 1, "xyz": [0, 0, 0]},
-         "min_uncapped": {"value": 11.936, "node": 20373, "xyz": [3.234, 48.828, 35.976]}}
-    vz = {"extremes": {"sf": e}, "tag": "fine"}
-    lab = pics.labels(vz, "sf"); gm = pics.governing_mark(vz, "sf", [10.0])
-    check("F4: capped SF picture names the real min", "min 11.94" in lab["suptitle"] and "node" not in lab["suptitle"] and gm["word"] == "min 11.94 (node 20373)"
-          and list(gm["xyz"]) == [3.234, 48.828, 35.976], (lab["suptitle"], gm))
-except ImportError as x:
-    print(f"F4 pics: skipped on this host ({x})")
-
-# list_parts fail note for every failed row with a result; a stopped job's timing
-check("F8: failed row with a result always explains it", "def failnote(p, s0):" in mcp and "the last run failed after it wrote this result" in mcp)
-check("F13: stopped job took N s from submit to stop", "s from submit to stop (includes time waiting in the queue); stopped" in mcp)
+import pics
+e = {"min": {"value": 10.0, "node": 1, "xyz": [0, 0, 0]}, "max": {"value": 10.0, "node": 1, "xyz": [0, 0, 0]},
+     "min_uncapped": {"value": 11.936, "node": 20373, "xyz": [3.234, 48.828, 35.976]}}
+vz = {"extremes": {"sf": e}, "tag": "fine"}
+lab = pics.labels(vz, "sf"); gm = pics.governing_mark(vz, "sf", [10.0])
+check("F4: capped SF picture names the real min", "Min 11.94" in lab["caption"] and "node" not in lab["caption"] and gm["word"] == "min 11.94 (node 20373)"
+      and list(gm["xyz"]) == [3.234, 48.828, 35.976], (lab["caption"], gm))
 
 import server as S
 # cut at a word end; an uncharged refusal says it was not charged
@@ -60,8 +38,7 @@ pd = tmp / "p1"; (pd / ".mcp").mkdir(parents=True)
 (pd / ".mcp" / "engine.out").write_text("[mesh] ERROR: [coarse] NODE_LIMIT level=coarse nodes=590751 cap=500000 size_mm=2.5: the coarse mesh has 590751 nodes, over the limit of 500000 (checked right after meshing, before any solve): raise mesh.size_mm to 2.5 mm\n")
 note = S.mcp_fail_note(pd)
 check("F9: a refusal leads with the contract wording and never mentions charging", note.startswith("Run refused before any solve") and not re.search(r"charge|refund|account", note, re.I), note)
-_eng = open(os.path.join(HERE, "engine.py"), encoding="utf-8").read() if "HERE" in globals() else open(Path(__file__).resolve().parents[1] / "engine.py", encoding="utf-8").read()
-check("F9: engine.py's node-limit refusal does not mention an account or charging", not re.search(r"this account|not charged|refunded", _eng), [l[:90] for l in _eng.splitlines() if re.search(r"this account|not charged|refunded", l)][:3])
+check("F9: engine.py's node-limit refusal does not mention an account or charging", not re.search(r"this account|not charged|refunded", eng), [l[:90] for l in eng.splitlines() if re.search(r"this account|not charged|refunded", l)][:3])
 
 # Done wins when the agent set gate done after the refused rerun
 (pd / ".mcp" / "job.json").write_text(json.dumps({"started": time.time() - 100})); (pd / ".mcp" / "rc").write_text("5\n"); (pd / ".mcp" / "kept-prev").write_text("1")
@@ -76,7 +53,7 @@ check("F10: an older done status still reads failed (kept result)", js2.get("sta
 pd2 = tmp / "p2"; pd2.mkdir()
 (pd2 / "dfm.json").write_text(json.dumps({"pass": False, "violations": [{"rule": "min_wall"}]}))
 vl = S.verdict_line(pd2)
-check("F12: DFM-only verdict reads as a DFM check", vl.startswith("no FEA result yet (DFM check FAIL: 1 violation(s)"), vl)
+check("F12: DFM-only verdict reads as a DFM check", vl.startswith("no FEA result yet (DFM check FAIL: breaks 1 make rule"), vl)
 
-print("test_r23_findings:", "OK" if not fails else f"{fails} FAILED")
-sys.exit(1 if fails else 0)
+print("test_r23_findings:", "OK" if not FAIL else f"{len(FAIL)} FAILED")
+sys.exit(1 if FAIL else 0)

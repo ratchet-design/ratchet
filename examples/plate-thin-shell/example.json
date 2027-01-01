@@ -1,0 +1,31 @@
+{
+ "name": "plate-thin-shell",
+ "order": 2,
+ "title": "Thin plate under pressure",
+ "text": [
+  "A 2 mm steel sheet, 200 x 200 mm, clamped on all four edges with 0.01 MPa of pressure on it.",
+  "Sheet metal is solved as a surface with a thickness (shell), which is faster than solid elements and as exact."
+ ],
+ "analysis": "static",
+ "material": "Structural steel A36 (E 200 GPa, yield 250 MPa; Poisson's ratio 0.3 as in the textbook)",
+ "reference": "shell-plate-clamped-pressure",
+ "answers": [
+  {
+   "what": "Middle moves",
+   "value": 0.138173,
+   "kind": "len",
+   "at": {
+    "probe": "w_centre"
+   }
+  },
+  {
+   "what": "Stress at the clamped edge",
+   "value": 30.8004,
+   "kind": "stress",
+   "at": {
+    "probe": "s_edge"
+   }
+  }
+ ],
+ "source": "Timoshenko & Woinowsky-Krieger, Theory of Plates and Shells, art. 44, table 35: w = 0.00126 p a^4/D, edge moment 0.0513 p a^2"
+}

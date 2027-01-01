@@ -1,4 +1,4 @@
-// Ship pass: md.js must not let a caller-supplied base path break out of the img src attribute. Run: node test_md_escape.mjs
+// md.js must not let a caller-supplied base path break out of the img src attribute. Run: node test_md_escape.mjs
 import assert from 'node:assert/strict';
 import { md } from '../static/md.js';
 

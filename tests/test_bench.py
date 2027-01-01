@@ -92,8 +92,7 @@ def beams():
          "bcs": [{"region": "ROOT", "dofs": [1, 2, 3]}], "loads": [{"type": "force", "region": "TIP", "vector": [-P, 0, 0]}],
          "probes": {"tip_ux": pr("TIP", "U", "ux"), "sig_z50": pr("SB", "S", "szz", "max")}},
         [("tip_ux", -(P * L ** 3 / (3 * E * I) + P * L / (kk * Gm * A)), 3, "P L^3/(3EI) + P L/(kGA), k = 6(1+nu)/(7+6nu)"),
-         ("sig_z50", P * (L - 47.5) * r / I, 5, "M r/I, M = P (L - z); the max over the band 47.5 < z < 52.5 sits at its root-side edge z = 47.5")],
-        mesh={"size_mm": 2.5, "refine": 1.5, "curvature_pts": 24})
+         ("sig_z50", P * (L - 47.5) * r / I, 5, "M r/I, M = P (L - z); the max over the band 47.5 < z < 52.5 sits at its root-side edge z = 47.5")])
     # tube cantilever
     Ro, Ri, L, P = 10, 7, 150, 200; I = math.pi * (Ro ** 4 - Ri ** 4) / 4; A = math.pi * (Ro ** 2 - Ri ** 2); kk = k_tube(nu, Ri / Ro)
     add("beam-tube-cantilever", "beam", "Tube cantilever", f"part = Cylinder({Ro}, {L}, align=CZ) - Cylinder({Ri}, {L}, align=CZ)\n",
@@ -117,8 +116,7 @@ def torsion():
                   "bcs": [{"region": "ROOT", "dofs": [1, 2, 3, 4, 5, 6], "coupling": "distributing"}],
                   "loads": [{"type": "remote", "name": "torque", "region": "TIP", "force": [0, 0, 0], "moment": [T, 0, 0], "coupling": "distributing"}],
                   "probes": {"tau": pr("SURF", "S", "szx", "max"), "tip_rim_u": pr("TIPSURF", "U", "umag")}},
-            [("tau", T * Ro / J, 5, "tau = T r/J, Roark Table 10.1"), ("tip_rim_u", T * L / (Gm * J) * Ro, 4, "twist T L/(G J) times the outer radius = rim displacement at the tip")],
-            mesh={"size_mm": 4, "refine": 1.5, "curvature_pts": 24})
+            [("tau", T * Ro / J, 5, "tau = T r/J, Roark Table 10.1"), ("tip_rim_u", T * L / (Gm * J) * Ro, 4, "twist T L/(G J) times the outer radius = rim displacement at the tip")])
 
 
 # ---------- stress concentration (plate with a hole, uniform tension, quarter model) ----------
@@ -133,8 +131,7 @@ def holes():
              "bcs": [{"region": "XSYM", "dofs": [1]}, {"region": "YSYM", "dofs": [2]}, {"region": "CORNER", "dofs": [3]}],
              "loads": [{"type": "distributed", "region": "END", "vector": [F, 0, 0]}], "probes": {"sig_hole": pr("HE", "S", "sxx")},
              "convergence": {"probes": ["sig_hole"], "tol_pct": 3}},
-            [("sig_hole", Kt * sg / (1 - dw), 3, f"Kt(net) = 3.00 - 3.13 d/w + 3.66 (d/w)^2 - 1.53 (d/w)^3 = {Kt:.3f} on sigma_net = sigma_gross/(1 - d/w) (Howland/Heywood, Roark Table 17.1 case 4)")],
-            mesh={"size_mm": 3, "refine": 1.5, "curvature_pts": 24})
+            [("sig_hole", Kt * sg / (1 - dw), 3, f"Kt(net) = 3.00 - 3.13 d/w + 3.66 (d/w)^2 - 1.53 (d/w)^3 = {Kt:.3f} on sigma_net = sigma_gross/(1 - d/w) (Howland/Heywood, Roark Table 17.1 case 4)")])
     # elliptical hole, semi-axis 10 across the load (y) and 20 along it (x): Inglis Kt = 1 + 2 a/b = 2
     ay, bx, t, S = 10, 20, 4, 100.0; Hh = 200
     add("hole-ellipse", "stress concentration", "Elliptical hole, a/b = 0.5", f"part = Box({Hh}, {Hh}, {t}, align=MIN3) - extrude(Ellipse({bx}, {ay}), amount={t})\n",
@@ -143,8 +140,7 @@ def holes():
          "bcs": [{"region": "XSYM", "dofs": [1]}, {"region": "YSYM", "dofs": [2]}, {"region": "CORNER", "dofs": [3]}],
          "loads": [{"type": "distributed", "region": "END", "vector": [S * Hh * t, 0, 0]}], "probes": {"sig_tip": pr("TIPN", "S", "sxx", "max")},
          "convergence": {"probes": ["sig_tip"], "tol_pct": 3}},
-        [("sig_tip", (1 + 2 * ay / bx) * S, 4, "Inglis: sigma_max = sigma (1 + 2a/b) = 2 sigma, a = semi-axis across the load; plate 400 mm wide, 2a/W = 0.05, finite-width effect about +1%")],
-        mesh={"size_mm": 3, "refine": 1.5, "curvature_pts": 24})
+        [("sig_tip", (1 + 2 * ay / bx) * S, 4, "Inglis: sigma_max = sigma (1 + 2a/b) = 2 sigma, a = semi-axis across the load; plate 400 mm wide, 2a/W = 0.05, finite-width effect about +1%")])
 
 
 # ---------- thick-wall cylinders, plane strain (ends held in z) ----------
@@ -168,7 +164,7 @@ def cylinders():
              "regions": {"XSYM": pl("x", 0), "YSYM": pl("y", 0), "Z0": pl("z", 0), "Z1": pl("z", t), "BORE": cyl(a, "z", (0, 0, t / 2)), "OUT": cyl(b, "z", (0, 0, t / 2)),
                          "BOREY0": {"and": ["BORE", "YSYM"]}, "OUTY0": {"and": ["OUT", "YSYM"]}},
              "bcs": [{"region": "XSYM", "dofs": [1]}, {"region": "YSYM", "dofs": [2]}, {"region": "Z0", "dofs": [3]}, {"region": "Z1", "dofs": [3]}],
-             "loads": [load], "probes": probes, "convergence": {"probes": [chk[0][0]], "tol_pct": 2}}, chk, mesh={"size_mm": size, "refine": 1.5, "curvature_pts": 24})
+             "loads": [load], "probes": probes, "convergence": {"probes": [chk[0][0]], "tol_pct": 2}}, chk)
     make("cylinder-lame-b30", 30, True, 2.5); make("cylinder-lame-b60", 60, True, 4); make("cylinder-lame-ext-b40", 40, False, 3)
 
 
@@ -183,9 +179,8 @@ def plates():
          "bcs": [{"region": "XSYM", "dofs": [1]}, {"region": "YSYM", "dofs": [2]}, {"region": "RIM", "dofs": [3]}], "loads": [{"type": "pressure", "region": "TOP", "p_MPa": q}],
          "probes": {"center_uz": pr("CB", "U", "uz"), "sig_center": pr("CBOT", "S", "sxx")}},
         [("center_uz", -w0, 4, "w0 = (5+nu)/(1+nu) q a^4/(64D) + q a^2/(4 k G h), Roark Table 11.2 case 10a + shear (k = 5/6)"),
-         ("sig_center", 3 * (3 + nu) * q * a * a / (8 * t * t), 5, "sigma = 3 (3+nu) q a^2/(8 h^2), Roark Table 11.2 case 10a")],
-        mesh={"size_mm": 2.0, "refine": 1.5, "curvature_pts": 0})
-    # rectangular, quarter model, short side b = 100, t = 4; Roark Table 11.4 coefficients: w = alpha q b^4/(E t^3), sigma = beta q b^2/t^2
+         ("sig_center", 3 * (3 + nu) * q * a * a / (8 * t * t), 5, "sigma = 3 (3+nu) q a^2/(8 h^2), Roark Table 11.2 case 10a")])
+    # rectangular, quarter model, short side b = 100, t = 2; Roark Table 11.4 coefficients: w = alpha q b^4/(E t^3), sigma = beta q b^2/t^2
     b, t = 100, 2; E3 = E * t ** 3
     for tag, ar, alpha, beta in (("ss-a1", 1.0, 0.0444, 0.2874), ("ss-a14", 1.4, 0.0770, 0.4530), ("ss-a2", 2.0, 0.1110, 0.6102)):
         q = 0.4; aa = ar * b
@@ -217,8 +212,7 @@ def ring():
          "bcs": [{"region": "XPL", "dofs": [1]}, {"region": "YPL", "dofs": [2]}, {"region": "ANCH", "dofs": [3]}],
          "loads": [{"type": "distributed", "region": "PATCH", "vector": [0, -P / 2, 0]}], "probes": {"top_uy": pr("XPL", "U", "uy")},
          "convergence": {"probes": ["top_uy"], "tol_pct": 3}},
-        [("top_uy", -0.1488 * P * R ** 3 / (E * I) / 2, 5, "vertical diameter closes by 0.1488 P R^3/(EI) (half at the top), Roark Table 9.2 case 1; thin-ring theory (h/R = 0.1), axial/shear terms about 1-2%")],
-        mesh={"size_mm": 2.0, "refine": 1.5, "curvature_pts": 24})
+        [("top_uy", -0.1488 * P * R ** 3 / (E * I) / 2, 5, "vertical diameter closes by 0.1488 P R^3/(EI) (half at the top), Roark Table 9.2 case 1; thin-ring theory (h/R = 0.1), axial/shear terms about 1-2%")])
 
 
 # ---------- modal ----------
@@ -234,14 +228,14 @@ def modal():
     add("modal-cantilever-slender", "modal", "Slender cantilever, 5 bending modes", f"part = Box({L}, {b}, {h}, align=MIN3)\n",
         {"analysis": "modal", "modes": 5, "mesh": {"size_mm": 4, "refine": 1.5, "curvature_pts": 0}, "regions": {"ROOT": pl("x", 0)}, "bcs": [{"region": "ROOT", "dofs": [1, 2, 3]}],
          "convergence": {"probes": ["f1", "f5"], "tol_pct": 2}},
-        [(f"f{i + 1}", f, 3, f"Euler-Bernoulli cantilever, {lab}, (lambda^2/2pi) sqrt(EI/(rho A L^4)), Roark Table 16.1 case 1, with the first-order Timoshenko correction") for i, (f, lab) in enumerate(ms)], mesh={"size_mm": 4, "refine": 1.5, "curvature_pts": 0})
+        [(f"f{i + 1}", f, 3, f"Euler-Bernoulli cantilever, {lab}, (lambda^2/2pi) sqrt(EI/(rho A L^4)), Roark Table 16.1 case 1, with the first-order Timoshenko correction") for i, (f, lab) in enumerate(ms)])
     # aluminium tube cantilever: bending modes come in degenerate pairs
     Ro, Ri, L = 10, 7, 300; I = math.pi * (Ro ** 4 - Ri ** 4) / 4; A = math.pi * (Ro ** 2 - Ri ** 2); f = beam_freqs(ALU, A, L, I, [1.8751, 4.6941], k_tube(ALU["nu"], Ri / Ro))
     add("modal-tube-aluminium", "modal", "Aluminium tube cantilever, 4 bending modes", f"part = Cylinder({Ro}, {L}, align=CZ) - Cylinder({Ri}, {L}, align=CZ)\n",
         {"analysis": "modal", "modes": 4, "mesh": {"size_mm": 3, "refine": 1.5, "curvature_pts": 24}, "regions": {"ROOT": pl("z", 0)}, "bcs": [{"region": "ROOT", "dofs": [1, 2, 3]}],
          "convergence": {"probes": ["f1", "f3"], "tol_pct": 2}},
         [("f1", f[0], 3, "Euler-Bernoulli cantilever mode 1 (pair), Roark Table 16.1 case 1, Timoshenko-corrected"), ("f2", f[0], 3, "mode 1, second of the degenerate pair"),
-         ("f3", f[1], 3, "mode 2 (pair), Timoshenko-corrected"), ("f4", f[1], 3, "mode 2, second of the pair")], mat=ALU, mesh={"size_mm": 3, "refine": 1.5, "curvature_pts": 24})
+         ("f3", f[1], 3, "mode 2 (pair), Timoshenko-corrected"), ("f4", f[1], 3, "mode 2, second of the pair")], mat=ALU)
     # fixed-fixed
     L, b, h = 300, 20, 10; A = b * h; lam = [4.7300, 7.8532, 10.9956]
     ms = sorted([(f, f"weak-axis bending {i + 1}") for i, f in enumerate(beam_freqs(S, A, L, b * h ** 3 / 12, lam, k_rect(S["nu"])))] +
@@ -249,15 +243,14 @@ def modal():
     add("modal-fixed-fixed", "modal", "Fixed-fixed beam, 4 bending modes", f"part = Box({L}, {b}, {h}, align=MIN3)\n",
         {"analysis": "modal", "modes": 4, "mesh": {"size_mm": 3.5, "refine": 1.5, "curvature_pts": 0}, "regions": {"E0": pl("x", 0), "E1": pl("x", L)},
          "bcs": [{"region": "E0", "dofs": [1, 2, 3]}, {"region": "E1", "dofs": [1, 2, 3]}], "convergence": {"probes": ["f1", "f4"], "tol_pct": 2}},
-        [(f"f{i + 1}", f, 3, f"Euler-Bernoulli fixed-fixed, {lab}, Roark Table 16.1 case 3, with the first-order Timoshenko correction") for i, (f, lab) in enumerate(ms)], mesh={"size_mm": 3.5, "refine": 1.5, "curvature_pts": 0})
+        [(f"f{i + 1}", f, 3, f"Euler-Bernoulli fixed-fixed, {lab}, Roark Table 16.1 case 3, with the first-order Timoshenko correction") for i, (f, lab) in enumerate(ms)])
     # clamped circular plate, quarter model: only modes symmetric about both planes appear: (0,1), (2,1), (0,2)
     a, t = 50, 4; D = E * t ** 3 / (12 * (1 - S["nu"] ** 2)); base = math.sqrt(D / (rho * t)) / (2 * math.pi * a * a); mind = lambda l2: 1 / math.sqrt(1 + l2 / a ** 2 * t * t / 12 * (1 + 2 / (5 / 6 * (1 - S["nu"]))))  # first-order Mindlin factor
     add("modal-circular-plate", "modal", "Clamped circular plate, quarter model, 3 symmetric modes", f"part = (Pos(0, 0, {t / 2}) * Cylinder({a}, {t})) & (Pos({a / 2}, {a / 2}, {t / 2}) * Box({a}, {a}, {t}))\n",
         {"analysis": "modal", "modes": 3, "mesh": {"size_mm": 2.5, "refine": 1.5, "curvature_pts": 0}, "regions": {"XSYM": pl("x", 0), "YSYM": pl("y", 0), "RIM": cyl(a)},
          "bcs": [{"region": "XSYM", "dofs": [1]}, {"region": "YSYM", "dofs": [2]}, {"region": "RIM", "dofs": [1, 2, 3]}], "convergence": {"probes": ["f1", "f2"], "tol_pct": 2}},
         [("f1", 10.216 * base * mind(10.216), 4, "f = (lambda^2/2pi a^2) sqrt(D/(rho h)), lambda^2 = 10.216 (0 nodal diameters), Leissa, times a first-order Mindlin shear + rotary-inertia factor"),
-         ("f2", 34.877 * base * mind(34.877), 4, "lambda^2 = 34.877 (2 nodal diameters), Leissa, Mindlin-corrected"), ("f3", 39.771 * base * mind(39.771), 4, "lambda^2 = 39.771 (0 diameters, 2nd radial mode), Leissa, Mindlin-corrected")],
-        mesh={"size_mm": 2.5, "refine": 1.5, "curvature_pts": 0})
+         ("f2", 34.877 * base * mind(34.877), 4, "lambda^2 = 34.877 (2 nodal diameters), Leissa, Mindlin-corrected"), ("f3", 39.771 * base * mind(39.771), 4, "lambda^2 = 39.771 (0 diameters, 2nd radial mode), Leissa, Mindlin-corrected")])
 
 
 # ---------- buckling ----------
@@ -269,29 +262,27 @@ def buckling():
     add("buckle-rod-fixed-free", "buckling", "Round rod, fixed-free", f"part = Cylinder({r}, {L}, align=CZ)\n",
         {"analysis": "buckle", "buckle": 2, "mesh": {"size_mm": 3, "refine": 1.5, "curvature_pts": 24}, "regions": {"ROOT": pl("z", 0), "TIP": pl("z", L)},
          "bcs": [{"region": "ROOT", "dofs": [1, 2, 3]}], "loads": [{"type": "force", "region": "TIP", "vector": [0, 0, -P]}], "convergence": {"probes": ["bf1"], "tol_pct": 2}},
-        [("bf1", bf, 3, "Euler pi^2 EI/(4L^2) with Engesser shear correction, over 1000 N, Roark Table 15.1 case 1a"), ("bf2", bf, 3, "second of the degenerate pair (round section)")],
-        mesh={"size_mm": 3, "refine": 1.5, "curvature_pts": 24})
+        [("bf1", bf, 3, "Euler pi^2 EI/(4L^2) with Engesser shear correction, over 1000 N, Roark Table 15.1 case 1a"), ("bf2", bf, 3, "second of the degenerate pair (round section)")])
     # fixed-free tube
     Ro, Ri, L, P = 10, 7, 200, 10000; I = math.pi * (Ro ** 4 - Ri ** 4) / 4; A = math.pi * (Ro ** 2 - Ri ** 2); Pe = math.pi ** 2 * S["E_MPa"] * I / (4 * L * L)
     bf = eng(Pe, k_tube(nu, Ri / Ro) * Gm * A) / P
     add("buckle-tube-fixed-free", "buckling", "Tube, fixed-free", f"part = Cylinder({Ro}, {L}, align=CZ) - Cylinder({Ri}, {L}, align=CZ)\n",
         {"analysis": "buckle", "buckle": 2, "mesh": {"size_mm": 2.5, "refine": 1.5, "curvature_pts": 24}, "regions": {"ROOT": pl("z", 0), "TIP": pl("z", L)},
          "bcs": [{"region": "ROOT", "dofs": [1, 2, 3]}], "loads": [{"type": "force", "region": "TIP", "vector": [0, 0, -P]}], "convergence": {"probes": ["bf1"], "tol_pct": 2}},
-        [("bf1", bf, 3, "Euler pi^2 EI/(4L^2) with Engesser shear correction (thick-tube Cowper k) over 10 kN"), ("bf2", bf, 3, "second of the degenerate pair")],
-        mesh={"size_mm": 2.5, "refine": 1.5, "curvature_pts": 24})
+        [("bf1", bf, 3, "Euler pi^2 EI/(4L^2) with Engesser shear correction (thick-tube Cowper k) over 10 kN"), ("bf2", bf, 3, "second of the degenerate pair")])
     # fixed-free aluminium rectangle
     b, h, L, P = 20, 10, 200, 1000; I = b * h ** 3 / 12; A = b * h; Pe = math.pi ** 2 * ALU["E_MPa"] * I / (4 * L * L); bf = eng(Pe, k_rect(ALU["nu"]) * G(ALU) * A) / P
     add("buckle-rect-aluminium", "buckling", "Aluminium bar, fixed-free", f"part = Box({L}, {b}, {h}, align=MIN3)\n",
         {"analysis": "buckle", "buckle": 2, "mesh": {"size_mm": 3, "refine": 1.5, "curvature_pts": 0}, "regions": {"ROOT": pl("x", 0), "TIP": pl("x", L)},
          "bcs": [{"region": "ROOT", "dofs": [1, 2, 3]}], "loads": [{"type": "force", "region": "TIP", "vector": [-P, 0, 0]}], "convergence": {"probes": ["bf1"], "tol_pct": 2}},
-        [("bf1", bf, 3, "Euler pi^2 E I_weak/(4L^2) with Engesser shear correction, over 1000 N")], mat=ALU, mesh={"size_mm": 3, "refine": 1.5, "curvature_pts": 0})
+        [("bf1", bf, 3, "Euler pi^2 E I_weak/(4L^2) with Engesser shear correction, over 1000 N")], mat=ALU)
     # fixed-pinned rectangle: top face held laterally (uy, uz) and loaded by pressure so it can still rotate
     b, h, L, p = 20, 10, 300, 5.0; I = b * h ** 3 / 12; A = b * h; Pe = 20.19 * S["E_MPa"] * I / (L * L); bf = eng(Pe, k_rect(nu) * Gm * A) / (p * A)
     add("buckle-rect-fixed-pinned", "buckling", "Bar, fixed-pinned", f"part = Box({L}, {b}, {h}, align=MIN3)\n",
         {"analysis": "buckle", "buckle": 2, "mesh": {"size_mm": 3, "refine": 1.5, "curvature_pts": 0}, "regions": {"ROOT": pl("x", 0), "TOP": pl("x", L)},
          "bcs": [{"region": "ROOT", "dofs": [1, 2, 3]}, {"region": "TOP", "dofs": [2, 3]}], "loads": [{"type": "pressure", "region": "TOP", "p_MPa": p}],
          "convergence": {"probes": ["bf1"], "tol_pct": 2}},
-        [("bf1", bf, 3, "Pcr = 20.19 EI/L^2 (K = 0.699) with Engesser shear correction, over 1000 N, Roark Table 15.1 case 1c")], mesh={"size_mm": 3, "refine": 1.5, "curvature_pts": 0})
+        [("bf1", bf, 3, "Pcr = 20.19 EI/L^2 (K = 0.699) with Engesser shear correction, over 1000 N, Roark Table 15.1 case 1c")])
     # simply supported plate under uniaxial compression, quarter model; k = (m b/a + a/(m b))^2 with m = 1
     E = S["E_MPa"]; t, b = 2, 100
     for tag, ar in (("a1", 1.0), ("a15", 1.5)):
@@ -301,8 +292,7 @@ def buckling():
              "regions": {"XSYM": pl("x", 0), "YSYM": pl("y", 0), "XEND": pl("x", a / 2), "YEND": pl("y", b / 2)},
              "bcs": [{"region": "XSYM", "dofs": [1]}, {"region": "YSYM", "dofs": [2]}, {"region": "XEND", "dofs": [3]}, {"region": "YEND", "dofs": [3]}],
              "loads": [{"type": "pressure", "region": "XEND", "p_MPa": 1.0}], "convergence": {"probes": ["bf1"], "tol_pct": 2}},
-            [("bf1", bf, 4, f"sigma_cr = k pi^2 E/(12 (1-nu^2)) (t/b)^2, k = {k:.3f}, with the Mindlin shear correction 1/(1 + sigma_cr b^2/((a^2+b^2) 5/6 G)); the 3D hard-support model sits about 1.1% per mm of thickness below it; over 1 MPa, Roark Table 15.1 case 5a")],
-            mesh={"size_mm": 1.2, "refine": 1.5, "curvature_pts": 0})
+            [("bf1", bf, 4, f"sigma_cr = k pi^2 E/(12 (1-nu^2)) (t/b)^2, k = {k:.3f}, with the Mindlin shear correction 1/(1 + sigma_cr b^2/((a^2+b^2) 5/6 G)); the 3D hard-support model sits about 1.1% per mm of thickness below it; over 1 MPa, Roark Table 15.1 case 5a")])
 
 
 # ---------- NAFEMS plane-stress cases as half-thickness solids (mid-plane z = 0 held in z: exact for in-plane load, removes bending modes) ----------
@@ -344,9 +334,6 @@ def stage(tmp, src, part):
         if os.path.exists(os.path.join(src, f)):
             os.makedirs(os.path.dirname(os.path.join(tmp, part, f)), exist_ok=True); shutil.copy(os.path.join(src, f), os.path.join(tmp, part, f))
 
-def run_part(tmp, part):
-    return testkit.run("engine.py", os.path.join(tmp, part), timeout=3600)
-
 def read_results(d, name, group, title, t0, r):
     out = {"name": name, "group": group, "title": title, "exit": r.returncode, "seconds": round(time.time() - t0), "checks": [], "converged": None, "nodes": None}
     p = os.path.join(d, name, "results.json")
@@ -364,7 +351,7 @@ def run_case(c):
             open(os.path.join(d, "cad", "part.py"), "w").write(c["cad"]); json.dump(c["setup"], open(os.path.join(d, "setup.json"), "w"), indent=1)
             json.dump({"part": c["name"], "title": c["title"], "objective": "benchmark"}, open(os.path.join(d, "brief.json"), "w"))
         else: stage(tmp, os.path.join(APP, "parts", c["name"]), c["name"])
-        return read_results(tmp, c["name"], c["group"], c["title"], t0, run_part(tmp, c["name"]))
+        return read_results(tmp, c["name"], c["group"], c["title"], t0, testkit.run("engine.py", os.path.join(tmp, c["name"]), timeout=3600))
     except Exception as e:
         return {"name": c["name"], "group": c["group"], "title": c["title"], "exit": -1, "seconds": round(time.time() - t0), "checks": [], "error": repr(e)}
     finally: shutil.rmtree(tmp, ignore_errors=True)
@@ -377,13 +364,16 @@ def old_cases():
                     "checks": [(c["probe"], c["target"], c["tol_pct"], c.get("source", "")) for c in s["checks"]]})
     return out
 
+TEXTBOOK = [ "## Textbook cases of 1.0", "", "`tests/reference/` holds 107 more cases, each with its source, for the analyses added for 1.0. They are not part of `pixi run bench`: run them with `pixi run python tests/run_reference.py`. The numbers below are the largest difference from the known answer in each group, from one run of all cases on CalculiX on 2026-12-25; every value is in `docs/textbook-cases.md`. Fatigue and topology optimization have no textbook case.", "", "| Analysis | Cases | Largest difference |", "|---|---|---|", "| Static: loads and supports | 17 | 0.85 % |", "| Contact (flat blocks, Hertz) | 3 | 1.57 % |", "| Friction | 3 | 0.51 % |", "| Preloaded bolts | 3 | 0.16 % |", "| Natural frequencies | 6 | 1.31 % |", "| Frequencies of a preloaded part | 4 | 0.54 % |", "| Buckling | 5 | 1.44 % |", "| Harmonic response | 4 | 0.48 % |", "| Random vibration | 3 | 0.35 % |", "| Shock spectrum | 4 | 0.47 % |", "| Heat, steady and over time | 8 | 0.46 % |", "| Thermal stress | 4 | 0.23 % |", "| Properties that change with temperature | 4 | 0.89 % |", "| Plasticity | 4 | 6.82 % |", "| Reversing loads with plasticity | 3 | 2.88 % |", "| Large deflection | 4 | 0.73 % |", "| Rubber | 12 | 0.01 % |", "| Orthotropic material | 6 | 0.54 % |", "| Motion over time | 4 | 0.77 % |", "| Thin shells | 3 | 0.84 % |", "| Tube frames | 3 | 0.41 % |", "" ]
+
 def write_report(results):
     rows = [(r, c) for r in results for c in (r["checks"] or [None])]; n_ok = sum(1 for r, c in rows if c and c["pass"]); n_chk = sum(1 for r, c in rows if c)
     errs = sorted(abs(c["err_pct"]) for r, c in rows if c and c["err_pct"] is not None)
-    L = ["# FEA benchmark table", "", f"Generated by `pixi run bench` on {time.strftime('%Y-%m-%d')}. Solver: CalculiX 2.24 (SPOOLES), native; coarse + fine C3D10 mesh, results from the fine level. "
-         "Your CalculiX version or solver (the Windows MKL build uses PARDISO) may differ in the last digits. Run `pixi run bench` to regenerate this table; it takes about an hour. "
+    L = ["# FEA benchmark table", "", f"Generated by `pixi run bench` on {time.strftime('%Y-%m-%d')}. Solver: CalculiX 2.24; coarse + fine C3D10 mesh, results from the fine level. "
+         "Another build of CalculiX (with SPOOLES or with PARDISO) may differ in the last digits. Run `pixi run bench` to regenerate this table; it takes about an hour. "
          "These cases show agreement with textbook values, not a certification. The `loop-b-` prefix on case names marks the second set of closed-form cases; the names match the folders in `parts/`.", "",
          f"**{len({r['name'] for r in results})} cases, {n_chk} checks, {n_ok} within tolerance.** Median |error| {errs[len(errs) // 2]:.2f}%, 90th percentile {errs[int(len(errs) * 0.9)]:.2f}%, worst {errs[-1]:.2f}%." if errs else "No results.", ""]
+    L += TEXTBOOK
     for g in dict.fromkeys(r["group"] for r in results):
         L += [f"## {g}", ""] + ([NOTES[g], ""] if g in NOTES else []) + ["| Case | Check | FEA | Target | Error % | Tol % | Mesh conv. | Result | Source |", "|---|---|---|---|---|---|---|---|---|"]
         for r in [r for r in results if r["group"] == g]:
@@ -391,7 +381,7 @@ def write_report(results):
             for c in r["checks"]:
                 L.append(f"| `{r['name']}` | {c['probe']} | {c['fea']:.5g} | {c['target']:.5g} | {c['err_pct']:+.2f} | {c['tol_pct']} | {'yes' if r['converged'] else 'no'} | {'PASS' if c['pass'] else 'FAIL'} | {c['source'].replace('|', '/')} |")
         L.append("")
-    open(os.path.join(APP, "BENCH.md"), "w", encoding="utf-8").write("\n".join(L))
+    open(os.path.join(APP, "BENCH.md"), "w", encoding="utf-8", newline="\n").write("\n".join(L))
     return n_ok, n_chk
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 import sys
 import types
 from pathlib import Path
+from unittest import mock
 
 APP = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(APP))
@@ -80,7 +81,7 @@ def test_window_stays_open_while_an_update_restarts_both(monkeypatch):
         while len(starts) < 4:
             ratchet.threading.Event().wait(0.05)
     fake = types.SimpleNamespace(settings={}, start=lambda **kw: show(),
-                                 create_window=lambda *a, **kw: types.SimpleNamespace(destroy=lambda: destroyed.append(1)))
+                                 create_window=lambda *a, **kw: types.SimpleNamespace(destroy=lambda: destroyed.append(1), expose=lambda *f: None, events=mock.MagicMock()))
     monkeypatch.setitem(sys.modules, "webview", fake)
     monkeypatch.setattr(ratchet, "gui_available", lambda: True)
     code, opened, starts, procs = run_main(monkeypatch, [ratchet.RESTART_EXIT, None], argv=(), starts=starts)

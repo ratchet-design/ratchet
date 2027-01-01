@@ -1,0 +1,93 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 250,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 8,
+  "curvature_pts": 24
+ },
+ "shell": {
+  "faces": [
+   6
+  ],
+  "thickness_mm": 2
+ },
+ "regions": {
+  "SKIN": {
+   "faces": [
+    6
+   ]
+  },
+  "X0": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "X1": {
+   "plane": {
+    "axis": "x",
+    "at": 200
+   }
+  },
+  "Y0": {
+   "plane": {
+    "axis": "y",
+    "at": 0
+   }
+  },
+  "Y1": {
+   "plane": {
+    "axis": "y",
+    "at": 200
+   }
+  },
+  "EDGE": {
+   "or": [
+    "X0",
+    "X1",
+    "Y0",
+    "Y1"
+   ]
+  }
+ },
+ "bcs": [
+  {
+   "region": "EDGE",
+   "dofs": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "pressure",
+   "region": "SKIN",
+   "p_MPa": 0.01
+  }
+ ],
+ "probes": {
+  "w_centre": {
+   "region": "ALL",
+   "field": "U",
+   "comp": "uz",
+   "reduce": "maxabs"
+  },
+  "s_edge": {
+   "region": "X0",
+   "field": "S",
+   "comp": "sxx",
+   "reduce": "maxabs"
+  }
+ }
+}

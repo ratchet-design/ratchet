@@ -1,0 +1,77 @@
+{
+ "analysis": "frame",
+ "material": {
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "frame": {
+  "nodes": {
+   "A": [
+    0,
+    0,
+    0
+   ],
+   "B": [
+    400,
+    0,
+    0
+   ],
+   "C": [
+    400,
+    300,
+    0
+   ]
+  },
+  "sections": {
+   "S": {
+    "tube": {
+     "od_mm": 30,
+     "wall_mm": 2
+    }
+   }
+  },
+  "members": [
+   {
+    "name": "AB",
+    "a": "A",
+    "b": "B",
+    "section": "S"
+   },
+   {
+    "name": "BC",
+    "a": "B",
+    "b": "C",
+    "section": "S"
+   }
+  ],
+  "supports": [
+   {
+    "node": "A",
+    "dofs": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  ],
+  "loads": [
+   {
+    "node": "C",
+    "force": [
+     0,
+     0,
+     -500
+    ]
+   }
+  ]
+ },
+ "criteria": {
+  "sf_required": 1,
+  "buckle_required": 1
+ }
+}

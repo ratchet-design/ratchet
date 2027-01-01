@@ -1,0 +1,23 @@
+{
+ "name": "rubber-block",
+ "order": 19,
+ "title": "Rubber block stretched to double",
+ "text": [
+  "One eighth of a 20 mm rubber block, pulled with 70 N until it is twice as long.",
+  "Rubber has its own material law with constants from a test, here one constant (neo-Hooke)."
+ ],
+ "analysis": "static",
+ "material": "Rubber (C10 0.2 MPa)",
+ "reference": "rubber-neo-hookean-uniaxial",
+ "answers": [
+  {
+   "what": "Loaded face moves",
+   "value": 10.0132,
+   "kind": "len",
+   "at": {
+    "probe": "ux"
+   }
+  }
+ ],
+ "source": "Treloar (1943); Rivlin (1948)"
+}

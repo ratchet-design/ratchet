@@ -1,0 +1,6550 @@
+{
+ "date": "2026-12-22",
+ "commit": "8dfed2c6",
+ "names_pct": {
+  "live": null,
+  "refined": 6
+ },
+ "first_mesh_of_an_upload": {
+  "summary": {
+   "live": {
+    "compared": 56,
+    "peak_at_a_place_that_keeps_growing": 28,
+    "says_too_coarse": 5,
+    "too_coarse_checked_higher_pct": [
+     -3.09,
+     85.14
+    ],
+    "names_a_range": 0,
+    "holds": 0,
+    "settled": 0,
+    "holds_settled": 0,
+    "checked_higher_pct": {
+     "lowest": -7.47,
+     "median": 2.19,
+     "p90": 18.14,
+     "highest": 26.63
+    }
+   },
+   "refined": {
+    "compared": 55,
+    "peak_at_a_place_that_keeps_growing": 16,
+    "says_too_coarse": 8,
+    "too_coarse_checked_higher_pct": [
+     -7.02,
+     26.47
+    ],
+    "names_a_range": 31,
+    "holds": 29,
+    "settled": 25,
+    "holds_settled": 25,
+    "checked_higher_pct": {
+     "lowest": -5.99,
+     "median": 0.02,
+     "p90": 4.37,
+     "highest": 12.06
+    }
+   }
+  },
+  "parts": [
+   {
+    "part": "blade-impeller",
+    "setup": "judged",
+    "checked": {
+     "sf": 9.5735997251959,
+     "stress_MPa": 26.113479482753743,
+     "move_mm": 0.0010250512074208781,
+     "mass_kg": 0.19061843670277176,
+     "settled": false,
+     "nodes": 178842,
+     "change_pct": {
+      "verdict": 40.30725022553256,
+      "umax": 0.1677193476271821
+     },
+     "stop": "singular",
+     "s": 267.8,
+     "note": null
+    },
+    "live": {
+     "sf": 30.467558273498472,
+     "stress_MPa": 8.2054491454754,
+     "move_mm": 0.0010173702822102138,
+     "mass_kg": 0.19061843670277176,
+     "nodes": 6046,
+     "t_s": 45.657,
+     "peak_at": "a support",
+     "checked_higher_pct": 218.25,
+     "move_pct": 0.75,
+     "too_coarse": true,
+     "spread_pct": 260.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 18.284020923161176,
+     "stress_MPa": 13.673141211696711,
+     "move_mm": 0.001031186071199083,
+     "mass_kg": 0.19061843670277176,
+     "nodes": 14343,
+     "t_s": 100.364,
+     "peak_at": "a sharp corner",
+     "checked_higher_pct": 90.98,
+     "move_pct": -0.59,
+     "too_coarse": true,
+     "spread_pct": 167.7,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "blade-turbine",
+    "setup": "judged",
+    "checked": {
+     "sf": 2.6387433730076317,
+     "stress_MPa": 94.74206645379492,
+     "move_mm": 0.31816959051839006,
+     "mass_kg": 0.2144390558570494,
+     "settled": true,
+     "nodes": 16469,
+     "change_pct": {
+      "verdict": -0.010544577140292333,
+      "umax": 0.7010097910184365
+     },
+     "stop": null,
+     "s": 22.6,
+     "note": null
+    },
+    "live": {
+     "sf": 2.6747079333882247,
+     "stress_MPa": 93.468149131075,
+     "move_mm": 0.3153972645233468,
+     "mass_kg": 0.2144390558570494,
+     "nodes": 6355,
+     "t_s": 3.496,
+     "peak_at": "a support",
+     "checked_higher_pct": 1.36,
+     "move_pct": 0.88,
+     "too_coarse": false,
+     "spread_pct": 27.2,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 2.64514000552205,
+     "stress_MPa": 94.51295563867876,
+     "move_mm": 0.31825181987922707,
+     "mass_kg": 0.2144390558570494,
+     "nodes": 9850,
+     "t_s": 29.934,
+     "peak_at": "a support",
+     "checked_higher_pct": 0.24,
+     "move_pct": -0.03,
+     "too_coarse": false,
+     "spread_pct": 10.0,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "conn-bearing-01",
+    "setup": "own",
+    "checked": {
+     "sf": null,
+     "stress_MPa": -9.533069999999999,
+     "probe": "syy_top",
+     "move_mm": null,
+     "mass_kg": 0.22217271915561604,
+     "settled": true,
+     "nodes": 11445,
+     "change_pct": {},
+     "stop": null,
+     "s": 1005.0,
+     "note": "over 30 min: run again with at most 200,000 nodes from a 1.5 x coarser mesh"
+    },
+    "live": {
+     "sf": null,
+     "stress_MPa": -9.186667499999999,
+     "move_mm": null,
+     "mass_kg": 0.22217271915561604,
+     "nodes": 3891,
+     "t_s": 37.035,
+     "peak_at": "a support",
+     "checked_higher_pct": 3.77,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 2.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": null,
+     "stress_MPa": -9.573976875,
+     "move_mm": null,
+     "mass_kg": 0.22217271915561604,
+     "nodes": 8155,
+     "t_s": 545.249,
+     "peak_at": "a support",
+     "checked_higher_pct": -0.43,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 0.8,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "conn-shaft-01",
+    "setup": "own",
+    "checked": {
+     "sf": null,
+     "stress_MPa": 110.96343514021046,
+     "probe": "vm_max",
+     "move_mm": null,
+     "mass_kg": 0.49302565506995577,
+     "settled": true,
+     "nodes": 25632,
+     "change_pct": {},
+     "stop": null,
+     "s": 23.5,
+     "note": null
+    },
+    "live": {
+     "sf": null,
+     "stress_MPa": 113.59629611905582,
+     "move_mm": null,
+     "mass_kg": 0.49302565506995577,
+     "nodes": 3099,
+     "t_s": 3.204,
+     "peak_at": "",
+     "checked_higher_pct": -2.32,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 8.3,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": null,
+     "stress_MPa": 112.65460390238786,
+     "move_mm": null,
+     "mass_kg": 0.49302565506995577,
+     "nodes": 5072,
+     "t_s": 8.549,
+     "peak_at": "",
+     "checked_higher_pct": -1.5,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 17.5,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc-corner-bracket",
+    "setup": "plain",
+    "checked": {
+     "sf": 21.980114864739576,
+     "stress_MPa": 11.373916903457548,
+     "move_mm": 0.0011852705713220084,
+     "mass_kg": 0.017395485862325064,
+     "settled": true,
+     "nodes": 52277,
+     "change_pct": {
+      "vm_max": -0.8310295046776384,
+      "umax": 0.35647101458420316
+     },
+     "stop": null,
+     "s": 11.6,
+     "note": null
+    },
+    "live": {
+     "sf": 22.54547036992006,
+     "stress_MPa": 11.088701894352468,
+     "move_mm": 0.0011710264870159856,
+     "mass_kg": 0.017395485862325064,
+     "nodes": 6312,
+     "t_s": 1.02,
+     "peak_at": "",
+     "checked_higher_pct": 2.57,
+     "move_pct": 1.22,
+     "too_coarse": false,
+     "spread_pct": 17.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 21.605137980140032,
+     "stress_MPa": 11.571321610156161,
+     "move_mm": 0.0011765552952071568,
+     "mass_kg": 0.017395485862325064,
+     "nodes": 10022,
+     "t_s": 3.623,
+     "peak_at": "",
+     "checked_higher_pct": -1.71,
+     "move_pct": 0.74,
+     "too_coarse": false,
+     "spread_pct": 8.7,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc-corner-bracket",
+    "setup": "judged",
+    "checked": {
+     "sf": 21.980114864739576,
+     "stress_MPa": 11.373916903457548,
+     "move_mm": 0.0011852705713220084,
+     "mass_kg": 0.017395485862325064,
+     "settled": true,
+     "nodes": 52277,
+     "change_pct": {
+      "verdict": -0.8310295046776384,
+      "umax": 0.35647101458420316
+     },
+     "stop": null,
+     "s": 27.1,
+     "note": null
+    },
+    "live": {
+     "sf": 22.54547036992006,
+     "stress_MPa": 11.088701894352468,
+     "move_mm": 0.0011710264870159856,
+     "mass_kg": 0.017395485862325064,
+     "nodes": 6312,
+     "t_s": 0.332,
+     "peak_at": "",
+     "checked_higher_pct": 2.57,
+     "move_pct": 1.22,
+     "too_coarse": false,
+     "spread_pct": 17.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 21.743411306619425,
+     "stress_MPa": 11.497735864652094,
+     "move_mm": 0.0011760743773273866,
+     "mass_kg": 0.017395485862325064,
+     "nodes": 9780,
+     "t_s": 2.807,
+     "peak_at": "",
+     "checked_higher_pct": -1.08,
+     "move_pct": 0.78,
+     "too_coarse": false,
+     "spread_pct": 7.9,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc-linear-bearing",
+    "setup": "plain",
+    "checked": {
+     "sf": 45.80381901750446,
+     "stress_MPa": 5.458060165342537,
+     "move_mm": 0.0009111795524370393,
+     "mass_kg": 0.04353195905287064,
+     "settled": false,
+     "nodes": 68027,
+     "change_pct": {
+      "vm_max": 3.695411204769772,
+      "umax": 0.7738033665116495
+     },
+     "stop": "node_limit",
+     "s": 6.6,
+     "note": null
+    },
+    "live": {
+     "sf": 60.596333741781,
+     "stress_MPa": 4.125662140969194,
+     "move_mm": 0.0008885602835213616,
+     "mass_kg": 0.04353195905287064,
+     "nodes": 5813,
+     "t_s": 6.84,
+     "peak_at": "a support",
+     "checked_higher_pct": 32.3,
+     "move_pct": 2.55,
+     "too_coarse": true,
+     "spread_pct": 75.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 43.584426128173895,
+     "stress_MPa": 5.735993844792067,
+     "move_mm": 0.0009034127705949699,
+     "mass_kg": 0.04353195905287064,
+     "nodes": 11779,
+     "t_s": 16.949,
+     "peak_at": "a support",
+     "checked_higher_pct": -4.85,
+     "move_pct": 0.86,
+     "too_coarse": true,
+     "spread_pct": 37.3,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc-linear-bearing",
+    "setup": "judged",
+    "checked": {
+     "sf": 58.456950902451936,
+     "stress_MPa": 4.276651384318335,
+     "move_mm": 0.0009111795524370393,
+     "mass_kg": 0.04353195905287064,
+     "settled": false,
+     "nodes": 68027,
+     "change_pct": {
+      "verdict": -4.689369098745044,
+      "umax": 0.7738033665116495
+     },
+     "stop": "node_limit",
+     "s": 66.7,
+     "note": null
+    },
+    "live": {
+     "sf": 63.674400242821164,
+     "stress_MPa": 3.926224653025856,
+     "move_mm": 0.0008885602835213616,
+     "mass_kg": 0.04353195905287064,
+     "nodes": 5813,
+     "t_s": 1.936,
+     "peak_at": "a support",
+     "checked_higher_pct": 8.93,
+     "move_pct": 2.55,
+     "too_coarse": false,
+     "spread_pct": 26.1,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 55.53636778181468,
+     "stress_MPa": 4.501554746651296,
+     "move_mm": 0.0009016877443320495,
+     "mass_kg": 0.04353195905287064,
+     "nodes": 10520,
+     "t_s": 9.571,
+     "peak_at": "",
+     "checked_higher_pct": -5.0,
+     "move_pct": 1.05,
+     "too_coarse": false,
+     "spread_pct": 29.2,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc-motor-bracket",
+    "setup": "plain",
+    "checked": {
+     "sf": 15.30650924339941,
+     "stress_MPa": 16.33292059114046,
+     "move_mm": 0.003103731607640873,
+     "mass_kg": 0.10287293498626847,
+     "settled": false,
+     "nodes": 63213,
+     "change_pct": {
+      "vm_max": 28.962355272378517,
+      "umax": 0.7646316758642469
+     },
+     "stop": "singular",
+     "s": 30.6,
+     "note": null
+    },
+    "live": {
+     "sf": 28.33837606864239,
+     "stress_MPa": 8.82195928921402,
+     "move_mm": 0.00305778036639259,
+     "mass_kg": 0.10287293498626847,
+     "nodes": 6939,
+     "t_s": 1.31,
+     "peak_at": "",
+     "checked_higher_pct": 85.14,
+     "move_pct": 1.5,
+     "too_coarse": true,
+     "spread_pct": 99.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 18.972951639937893,
+     "stress_MPa": 13.176652992344756,
+     "move_mm": 0.0030768206181643084,
+     "mass_kg": 0.10287293498626847,
+     "nodes": 13415,
+     "t_s": 3.467,
+     "peak_at": "a support",
+     "checked_higher_pct": 23.95,
+     "move_pct": 0.87,
+     "too_coarse": true,
+     "spread_pct": 85.1,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc-motor-bracket",
+    "setup": "judged",
+    "checked": {
+     "sf": 22.596307974808735,
+     "stress_MPa": 11.063754321224067,
+     "move_mm": 0.003080179578907048,
+     "mass_kg": 0.10287293498626847,
+     "settled": true,
+     "nodes": 23989,
+     "change_pct": {
+      "verdict": 1.5508020470250017,
+      "umax": 0.2399519233053482
+     },
+     "stop": null,
+     "s": 10.6,
+     "note": null
+    },
+    "live": {
+     "sf": 28.33837606864239,
+     "stress_MPa": 8.82195928921402,
+     "move_mm": 0.00305778036639259,
+     "mass_kg": 0.10287293498626847,
+     "nodes": 6939,
+     "t_s": 0.806,
+     "peak_at": "",
+     "checked_higher_pct": 25.41,
+     "move_pct": 0.73,
+     "too_coarse": true,
+     "spread_pct": 99.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 22.281270777198184,
+     "stress_MPa": 11.220185890646803,
+     "move_mm": 0.0030779556905849055,
+     "mass_kg": 0.10287293498626847,
+     "nodes": 13261,
+     "t_s": 4.039,
+     "peak_at": "a support",
+     "checked_higher_pct": -1.39,
+     "move_pct": 0.07,
+     "too_coarse": true,
+     "spread_pct": 60.6,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc-rect-tube",
+    "setup": "judged",
+    "checked": {
+     "sf": 5.779073572749057,
+     "stress_MPa": 43.25952885923843,
+     "move_mm": 0.007214788505853793,
+     "mass_kg": 0.33128422373254085,
+     "settled": false,
+     "nodes": 94602,
+     "change_pct": {
+      "verdict": 6.271719409616905,
+      "umax": 3.263168156145557
+     },
+     "stop": "singular",
+     "s": 50.1,
+     "note": null
+    },
+    "live": {
+     "sf": 8.21258877781053,
+     "stress_MPa": 30.441071233892924,
+     "move_mm": 0.006596336436492608,
+     "mass_kg": 0.33128422373254085,
+     "nodes": 5215,
+     "t_s": 0.356,
+     "peak_at": "a support",
+     "checked_higher_pct": 42.11,
+     "move_pct": 9.38,
+     "too_coarse": false,
+     "spread_pct": 19.2,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 6.093448263920458,
+     "stress_MPa": 41.02767253810287,
+     "move_mm": 0.006959109452135381,
+     "mass_kg": 0.33128422373254085,
+     "nodes": 10720,
+     "t_s": 2.294,
+     "peak_at": "a support",
+     "checked_higher_pct": 5.44,
+     "move_pct": 3.67,
+     "too_coarse": true,
+     "spread_pct": 49.9,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc-servo-horn",
+    "setup": "judged",
+    "checked": {
+     "sf": 146.94410239838373,
+     "stress_MPa": 1.701327211637381,
+     "move_mm": 2.9544821700047536e-05,
+     "mass_kg": 0.0075732917323250906,
+     "settled": false,
+     "nodes": 49580,
+     "change_pct": {
+      "verdict": 1.0100662419611162,
+      "umax": 2.402539499779044
+     },
+     "stop": "stalled",
+     "s": 53.3,
+     "note": null
+    },
+    "live": {
+     "sf": 142.40382156742552,
+     "stress_MPa": 1.7555708635363394,
+     "move_mm": 2.7632008173024634e-05,
+     "mass_kg": 0.0075732917323250906,
+     "nodes": 10807,
+     "t_s": 0.376,
+     "peak_at": "",
+     "checked_higher_pct": -3.09,
+     "move_pct": 6.92,
+     "too_coarse": true,
+     "spread_pct": 34.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 138.135088411555,
+     "stress_MPa": 1.8098225648153818,
+     "move_mm": 2.89962443590545e-05,
+     "mass_kg": 0.0075732917323250906,
+     "nodes": 11896,
+     "t_s": 3.411,
+     "peak_at": "",
+     "checked_higher_pct": -5.99,
+     "move_pct": 1.89,
+     "too_coarse": false,
+     "spread_pct": 28.5,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc-servo-screw",
+    "setup": "judged",
+    "checked": {
+     "sf": 4.782215453533043,
+     "stress_MPa": 52.27702566501955,
+     "move_mm": 0.0036954800473862452,
+     "mass_kg": 0.0001268311412299217,
+     "settled": true,
+     "nodes": 89493,
+     "change_pct": {
+      "verdict": -0.4890363820924226,
+      "umax": 1.113610987381164
+     },
+     "stop": null,
+     "s": 130.6,
+     "note": null
+    },
+    "live": {
+     "sf": 4.652761533515184,
+     "stress_MPa": 53.73153087670148,
+     "move_mm": 0.003518532050466621,
+     "mass_kg": 0.0001268311412299217,
+     "nodes": 4169,
+     "t_s": 60.678,
+     "peak_at": "",
+     "checked_higher_pct": -2.71,
+     "move_pct": 5.03,
+     "too_coarse": false,
+     "spread_pct": 1.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 4.755019825351191,
+     "stress_MPa": 52.57601633270494,
+     "move_mm": 0.0036274475188985953,
+     "mass_kg": 0.0001268311412299217,
+     "nodes": 8280,
+     "t_s": 417.331,
+     "peak_at": "",
+     "checked_higher_pct": -0.57,
+     "move_pct": 1.88,
+     "too_coarse": false,
+     "spread_pct": 9.4,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc-shaft-support-shf",
+    "setup": "judged",
+    "checked": {
+     "sf": 34.18297895574771,
+     "stress_MPa": 7.313581426699023,
+     "move_mm": 0.00035500973025752404,
+     "mass_kg": 0.04562352658375305,
+     "settled": true,
+     "nodes": 320979,
+     "change_pct": {
+      "verdict": 0.3523828035159493,
+      "umax": 0.25161229356363
+     },
+     "stop": null,
+     "s": 662.3,
+     "note": null
+    },
+    "live": {
+     "sf": 41.81527620098418,
+     "stress_MPa": 5.978676280849626,
+     "move_mm": 0.000342397299411736,
+     "mass_kg": 0.04562352658375305,
+     "nodes": 5911,
+     "t_s": 2.523,
+     "peak_at": "a support",
+     "checked_higher_pct": 22.33,
+     "move_pct": 3.68,
+     "too_coarse": true,
+     "spread_pct": 75.3,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 35.512986579935784,
+     "stress_MPa": 7.039678271983062,
+     "move_mm": 0.00035262735793152805,
+     "mass_kg": 0.04562352658375305,
+     "nodes": 10906,
+     "t_s": 9.671,
+     "peak_at": "",
+     "checked_higher_pct": 3.89,
+     "move_pct": 0.68,
+     "too_coarse": false,
+     "spread_pct": 5.5,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc-tab-washer",
+    "setup": "judged",
+    "checked": {
+     "sf": 176.6061502573785,
+     "stress_MPa": 1.4155792402227236,
+     "move_mm": 1.7873963849770423e-05,
+     "mass_kg": 0.031332400483818364,
+     "settled": false,
+     "nodes": 49533,
+     "change_pct": {
+      "verdict": 4.716042260071163,
+      "umax": 2.9877570186798152
+     },
+     "stop": "pass_cap",
+     "s": 22.1,
+     "note": null
+    },
+    "live": {
+     "sf": 236.87795123285926,
+     "stress_MPa": 1.0553958217674777,
+     "move_mm": 1.4689284175997142e-05,
+     "mass_kg": 0.031332400483818364,
+     "nodes": 5156,
+     "t_s": 0.748,
+     "peak_at": "a support",
+     "checked_higher_pct": 34.13,
+     "move_pct": 21.68,
+     "too_coarse": true,
+     "spread_pct": 51.6,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 192.40676070424254,
+     "stress_MPa": 1.2993306424626456,
+     "move_mm": 1.627856776494173e-05,
+     "mass_kg": 0.031332400483818364,
+     "nodes": 6241,
+     "t_s": 2.118,
+     "peak_at": "a support",
+     "checked_higher_pct": 8.95,
+     "move_pct": 9.8,
+     "too_coarse": false,
+     "spread_pct": 25.6,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fillet-ribbed-boss",
+    "setup": "judged",
+    "checked": {
+     "sf": 186.9789183143803,
+     "stress_MPa": 1.3370491296759888,
+     "move_mm": 5.362102957932084e-05,
+     "mass_kg": 0.14625901631733654,
+     "settled": false,
+     "nodes": 85831,
+     "change_pct": {
+      "verdict": 1.9111530972104607,
+      "umax": 3.5946063696860486
+     },
+     "stop": "node_limit",
+     "s": 103.7,
+     "note": null
+    },
+    "live": {
+     "sf": 187.25617987407335,
+     "stress_MPa": 1.335069422905673,
+     "move_mm": 4.421522616633324e-05,
+     "mass_kg": 0.14625901631733654,
+     "nodes": 5473,
+     "t_s": 0.531,
+     "peak_at": "a support",
+     "checked_higher_pct": 0.15,
+     "move_pct": 21.27,
+     "too_coarse": false,
+     "spread_pct": 18.9,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 190.99653921490864,
+     "stress_MPa": 1.3089242403429147,
+     "move_mm": 5.160852735965347e-05,
+     "mass_kg": 0.14625901631733654,
+     "nodes": 8891,
+     "t_s": 4.009,
+     "peak_at": "a support",
+     "checked_higher_pct": 2.15,
+     "move_pct": 3.9,
+     "too_coarse": false,
+     "spread_pct": 20.6,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fillet-rounded-block",
+    "setup": "judged",
+    "checked": {
+     "sf": 54.79128038809054,
+     "stress_MPa": 4.562769809890044,
+     "move_mm": 0.0005119766676954723,
+     "mass_kg": 0.19846053359572977,
+     "settled": false,
+     "nodes": 71449,
+     "change_pct": {
+      "verdict": 3.1313515392291658,
+      "umax": 0.20918268226484127
+     },
+     "stop": "node_limit",
+     "s": 130.3,
+     "note": null
+    },
+    "live": {
+     "sf": 60.58885751449545,
+     "stress_MPa": 4.12617121787103,
+     "move_mm": 0.0005045819066365837,
+     "mass_kg": 0.19846053359572977,
+     "nodes": 5306,
+     "t_s": 1.36,
+     "peak_at": "a support",
+     "checked_higher_pct": 10.58,
+     "move_pct": 1.47,
+     "too_coarse": false,
+     "spread_pct": 16.0,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 55.28504971648961,
+     "stress_MPa": 4.522018181805735,
+     "move_mm": 0.0005102937721700707,
+     "mass_kg": 0.19846053359572977,
+     "nodes": 9518,
+     "t_s": 9.876,
+     "peak_at": "",
+     "checked_higher_pct": 0.9,
+     "move_pct": 0.33,
+     "too_coarse": false,
+     "spread_pct": 4.8,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "free-bone",
+    "setup": "plain",
+    "checked": {
+     "sf": 1.0629501302416102,
+     "stress_MPa": 235.19447703832972,
+     "move_mm": 0.37054546941055766,
+     "mass_kg": 0.23089144914275184,
+     "settled": true,
+     "nodes": 13876,
+     "change_pct": {
+      "vm_max": 1.8192226977016945,
+      "umax": 0.13918624013826708
+     },
+     "stop": null,
+     "s": 6.6,
+     "note": null
+    },
+    "live": {
+     "sf": 1.0883010589046578,
+     "stress_MPa": 229.71584742517612,
+     "move_mm": 0.36946838844493324,
+     "mass_kg": 0.23089144914275184,
+     "nodes": 2976,
+     "t_s": 2.003,
+     "peak_at": "",
+     "checked_higher_pct": 2.38,
+     "move_pct": 0.29,
+     "too_coarse": false,
+     "spread_pct": 4.6,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.0855956359759356,
+     "stress_MPa": 230.28832441395494,
+     "move_mm": 0.37037649784033294,
+     "mass_kg": 0.23089144914275184,
+     "nodes": 6052,
+     "t_s": 12.845,
+     "peak_at": "",
+     "checked_higher_pct": 2.13,
+     "move_pct": 0.05,
+     "too_coarse": false,
+     "spread_pct": 2.7,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "free-bone",
+    "setup": "judged",
+    "checked": {
+     "sf": 1.0629501302416102,
+     "stress_MPa": 235.19447703832972,
+     "move_mm": 0.37054546941055766,
+     "mass_kg": 0.23089144914275184,
+     "settled": true,
+     "nodes": 13876,
+     "change_pct": {
+      "verdict": 1.8192226977016945,
+      "umax": 0.13918624013826708
+     },
+     "stop": null,
+     "s": 28.7,
+     "note": null
+    },
+    "live": {
+     "sf": 1.0883010589046578,
+     "stress_MPa": 229.71584742517612,
+     "move_mm": 0.36946838844493324,
+     "mass_kg": 0.23089144914275184,
+     "nodes": 2976,
+     "t_s": 8.559,
+     "peak_at": "",
+     "checked_higher_pct": 2.38,
+     "move_pct": 0.29,
+     "too_coarse": false,
+     "spread_pct": 4.6,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.0855956359759356,
+     "stress_MPa": 230.28832441395494,
+     "move_mm": 0.37037649784033294,
+     "mass_kg": 0.23089144914275184,
+     "nodes": 6052,
+     "t_s": 19.171,
+     "peak_at": "",
+     "checked_higher_pct": 2.13,
+     "move_pct": 0.05,
+     "too_coarse": false,
+     "spread_pct": 2.7,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "free-ergo-grip",
+    "setup": "plain",
+    "checked": {
+     "sf": 5.819597549204421,
+     "stress_MPa": 42.958297010448206,
+     "move_mm": 0.07791672603538374,
+     "mass_kg": 0.4330878701393206,
+     "settled": true,
+     "nodes": 24516,
+     "change_pct": {
+      "vm_max": 0.5863992529220985,
+      "umax": 0.06978559886503533
+     },
+     "stop": null,
+     "s": 16.1,
+     "note": null
+    },
+    "live": {
+     "sf": 5.877066071045685,
+     "stress_MPa": 42.53823199838868,
+     "move_mm": 0.0777717463888124,
+     "mass_kg": 0.4330878701393206,
+     "nodes": 3639,
+     "t_s": 12.864,
+     "peak_at": "",
+     "checked_higher_pct": 0.99,
+     "move_pct": 0.19,
+     "too_coarse": false,
+     "spread_pct": 2.1,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 5.832322526985261,
+     "stress_MPa": 42.864570476562015,
+     "move_mm": 0.07785233876331243,
+     "mass_kg": 0.4330878701393206,
+     "nodes": 7119,
+     "t_s": 42.049,
+     "peak_at": "",
+     "checked_higher_pct": 0.22,
+     "move_pct": 0.08,
+     "too_coarse": false,
+     "spread_pct": 0.6,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "free-ergo-grip",
+    "setup": "judged",
+    "checked": {
+     "sf": 5.819597549204421,
+     "stress_MPa": 42.958297010448206,
+     "move_mm": 0.07791672603538374,
+     "mass_kg": 0.4330878701393206,
+     "settled": true,
+     "nodes": 24516,
+     "change_pct": {
+      "verdict": 0.5863992529220985,
+      "umax": 0.06978559886503533
+     },
+     "stop": null,
+     "s": 32.2,
+     "note": null
+    },
+    "live": {
+     "sf": 5.877066071045685,
+     "stress_MPa": 42.53823199838868,
+     "move_mm": 0.0777717463888124,
+     "mass_kg": 0.4330878701393206,
+     "nodes": 3639,
+     "t_s": 3.008,
+     "peak_at": "",
+     "checked_higher_pct": 0.99,
+     "move_pct": 0.19,
+     "too_coarse": false,
+     "spread_pct": 2.1,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 5.818487148953289,
+     "stress_MPa": 42.966495173057744,
+     "move_mm": 0.07786148448016368,
+     "mass_kg": 0.4330878701393206,
+     "nodes": 6894,
+     "t_s": 138.937,
+     "peak_at": "",
+     "checked_higher_pct": -0.02,
+     "move_pct": 0.07,
+     "too_coarse": false,
+     "spread_pct": 0.3,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "free-spline-pipe",
+    "setup": "plain",
+    "checked": {
+     "sf": 6.3253993381135265,
+     "stress_MPa": 39.523196344874485,
+     "move_mm": 0.19061797173666495,
+     "mass_kg": 0.09993943922390244,
+     "settled": true,
+     "nodes": 66655,
+     "change_pct": {
+      "vm_max": 0.5356409384365213,
+      "umax": 0.09002510227880123
+     },
+     "stop": null,
+     "s": 8.6,
+     "note": null
+    },
+    "live": {
+     "sf": 7.095900177118408,
+     "stress_MPa": 35.23161174196832,
+     "move_mm": 0.18302053336940094,
+     "mass_kg": 0.09993943922390244,
+     "nodes": 6171,
+     "t_s": 2.587,
+     "peak_at": "",
+     "checked_higher_pct": 12.18,
+     "move_pct": 4.15,
+     "too_coarse": false,
+     "spread_pct": 23.0,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 6.527744473656228,
+     "stress_MPa": 38.298067733643,
+     "move_mm": 0.1895599159434821,
+     "mass_kg": 0.09993943922390244,
+     "nodes": 12321,
+     "t_s": 12.021,
+     "peak_at": "",
+     "checked_higher_pct": 3.2,
+     "move_pct": 0.56,
+     "too_coarse": false,
+     "spread_pct": 12.2,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "free-spline-pipe",
+    "setup": "judged",
+    "checked": {
+     "sf": 6.359687806194045,
+     "stress_MPa": 39.31010571879196,
+     "move_mm": 0.19061797173666495,
+     "mass_kg": 0.09993943922390244,
+     "settled": true,
+     "nodes": 66655,
+     "change_pct": {
+      "verdict": -0.00640030954967008,
+      "umax": 0.09002510227880123
+     },
+     "stop": null,
+     "s": 156.7,
+     "note": null
+    },
+    "live": {
+     "sf": 7.095900177118408,
+     "stress_MPa": 35.23161174196832,
+     "move_mm": 0.18302053336940094,
+     "mass_kg": 0.09993943922390244,
+     "nodes": 6171,
+     "t_s": 1.507,
+     "peak_at": "",
+     "checked_higher_pct": 11.58,
+     "move_pct": 4.15,
+     "too_coarse": false,
+     "spread_pct": 23.0,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 6.686007890920227,
+     "stress_MPa": 37.39152033300866,
+     "move_mm": 0.18963835582827118,
+     "mass_kg": 0.09993943922390244,
+     "nodes": 11912,
+     "t_s": 10.573,
+     "peak_at": "",
+     "checked_higher_pct": 5.13,
+     "move_pct": 0.52,
+     "too_coarse": false,
+     "spread_pct": 12.4,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "free-twisted-lever",
+    "setup": "plain",
+    "checked": {
+     "sf": 1.6342541099658079,
+     "stress_MPa": 152.97498624937253,
+     "move_mm": 0.4121753430398281,
+     "mass_kg": 0.1383996401601168,
+     "settled": true,
+     "nodes": 11914,
+     "change_pct": {
+      "vm_max": 1.6046417059778273,
+      "umax": -0.3166827726280963
+     },
+     "stop": null,
+     "s": 15.6,
+     "note": null
+    },
+    "live": {
+     "sf": 1.5121556960461044,
+     "stress_MPa": 165.326891042824,
+     "move_mm": 0.4182005461844831,
+     "mass_kg": 0.1383996401601168,
+     "nodes": 4266,
+     "t_s": 1.313,
+     "peak_at": "",
+     "checked_higher_pct": -7.47,
+     "move_pct": -1.44,
+     "too_coarse": false,
+     "spread_pct": 6.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.6402941462427738,
+     "stress_MPa": 152.4116882161929,
+     "move_mm": 0.41191360219589734,
+     "mass_kg": 0.1383996401601168,
+     "nodes": 9060,
+     "t_s": 6.038,
+     "peak_at": "",
+     "checked_higher_pct": 0.37,
+     "move_pct": 0.06,
+     "too_coarse": false,
+     "spread_pct": 9.6,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "free-twisted-lever",
+    "setup": "judged",
+    "checked": {
+     "sf": 1.6342541099658079,
+     "stress_MPa": 152.97498624937253,
+     "move_mm": 0.4121753430398281,
+     "mass_kg": 0.1383996401601168,
+     "settled": true,
+     "nodes": 11914,
+     "change_pct": {
+      "verdict": 1.6046417059778273,
+      "umax": -0.3166827726280963
+     },
+     "stop": null,
+     "s": 39.8,
+     "note": null
+    },
+    "live": {
+     "sf": 1.5121556960461044,
+     "stress_MPa": 165.326891042824,
+     "move_mm": 0.4182005461844831,
+     "mass_kg": 0.1383996401601168,
+     "nodes": 4266,
+     "t_s": 1.3,
+     "peak_at": "",
+     "checked_higher_pct": -7.47,
+     "move_pct": -1.44,
+     "too_coarse": false,
+     "spread_pct": 6.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.6221346804806194,
+     "stress_MPa": 154.1179058732213,
+     "move_mm": 0.41172302663926874,
+     "mass_kg": 0.1383996401601168,
+     "nodes": 9474,
+     "t_s": 8.967,
+     "peak_at": "",
+     "checked_higher_pct": -0.74,
+     "move_pct": 0.11,
+     "too_coarse": false,
+     "spread_pct": 7.7,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "free-volute",
+    "setup": "judged",
+    "checked": {
+     "sf": 0.8300679983986226,
+     "stress_MPa": 301.18014485837676,
+     "move_mm": 0.5730327086774402,
+     "mass_kg": 0.3110334330103141,
+     "settled": false,
+     "nodes": 66863,
+     "change_pct": {
+      "verdict": 30.041079583173037,
+      "umax": 1.7621765803418787
+     },
+     "stop": "node_limit",
+     "s": 127.5,
+     "note": null
+    },
+    "live": {
+     "sf": 1.4485656859672118,
+     "stress_MPa": 172.5845106106281,
+     "move_mm": 0.5362330140224869,
+     "mass_kg": 0.3110334330103141,
+     "nodes": 3833,
+     "t_s": 18.666,
+     "peak_at": "a support",
+     "checked_higher_pct": 74.51,
+     "move_pct": 6.86,
+     "too_coarse": true,
+     "spread_pct": 67.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.049801493384414,
+     "stress_MPa": 238.14025944470205,
+     "move_mm": 0.5630769810296913,
+     "mass_kg": 0.3110334330103141,
+     "nodes": 9416,
+     "t_s": 50.896,
+     "peak_at": "",
+     "checked_higher_pct": 26.47,
+     "move_pct": 1.77,
+     "too_coarse": true,
+     "spread_pct": 66.1,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "loop-b-clamped-plate-01",
+    "setup": "own",
+    "checked": {
+     "sf": null,
+     "stress_MPa": 284.7485202862168,
+     "probe": "vm_max",
+     "move_mm": null,
+     "mass_kg": 0.07705708911794999,
+     "settled": true,
+     "nodes": 34456,
+     "change_pct": {
+      "center_uz": 0.17046046596518316,
+      "sig_center": 0.07494959331946216
+     },
+     "stop": null,
+     "s": 29.1,
+     "note": null
+    },
+    "live": {
+     "sf": null,
+     "stress_MPa": 249.41961300657073,
+     "move_mm": null,
+     "mass_kg": 0.07705708911794999,
+     "nodes": 3417,
+     "t_s": 3.906,
+     "peak_at": "a support",
+     "checked_higher_pct": 14.16,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 19.2,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": null,
+     "stress_MPa": 272.7097999651232,
+     "move_mm": null,
+     "mass_kg": 0.07705708911794999,
+     "nodes": 10581,
+     "t_s": 44.644,
+     "peak_at": "a support",
+     "checked_higher_pct": 4.41,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 20.1,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "loop-b-lame-cylinder-01",
+    "setup": "own",
+    "checked": {
+     "sf": null,
+     "stress_MPa": 231.67085011116708,
+     "probe": "vm_max",
+     "move_mm": null,
+     "mass_kg": 0.0739761057664347,
+     "settled": true,
+     "nodes": 10127,
+     "change_pct": {
+      "hoop_bore": -0.11840599826926645
+     },
+     "stop": null,
+     "s": 12.6,
+     "note": null
+    },
+    "live": {
+     "sf": null,
+     "stress_MPa": 232.05925783236538,
+     "move_mm": null,
+     "mass_kg": 0.0739761057664347,
+     "nodes": 3454,
+     "t_s": 3.337,
+     "peak_at": "a support",
+     "checked_higher_pct": -0.17,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 1.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": null,
+     "stress_MPa": 231.6538003529745,
+     "move_mm": null,
+     "mass_kg": 0.0739761057664347,
+     "nodes": 6403,
+     "t_s": 9.633,
+     "peak_at": "a support",
+     "checked_higher_pct": 0.01,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 1.0,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "loop-b-rotating-ring-01",
+    "setup": "own",
+    "checked": {
+     "sf": null,
+     "stress_MPa": 89.84286277437177,
+     "probe": "vm_max",
+     "move_mm": null,
+     "mass_kg": 0.0739761057664347,
+     "settled": true,
+     "nodes": 10127,
+     "change_pct": {
+      "hoop_bore": -0.07471476135358923
+     },
+     "stop": null,
+     "s": 30.6,
+     "note": null
+    },
+    "live": {
+     "sf": null,
+     "stress_MPa": 90.00281185725231,
+     "move_mm": null,
+     "mass_kg": 0.0739761057664347,
+     "nodes": 3454,
+     "t_s": 4.913,
+     "peak_at": "a support",
+     "checked_higher_pct": -0.18,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 1.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": null,
+     "stress_MPa": 89.78606217941378,
+     "move_mm": null,
+     "mass_kg": 0.0739761057664347,
+     "nodes": 5938,
+     "t_s": 15.541,
+     "peak_at": "a support",
+     "checked_higher_pct": 0.06,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 0.9,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "loop-b-shaft-torsion-01",
+    "setup": "own",
+    "checked": {
+     "sf": null,
+     "stress_MPa": 221.0456463230889,
+     "probe": "vm_max",
+     "move_mm": null,
+     "mass_kg": 0.24651282753497789,
+     "settled": true,
+     "nodes": 42703,
+     "change_pct": {
+      "tau_surface": -0.4648982302613569
+     },
+     "stop": null,
+     "s": 57.2,
+     "note": null
+    },
+    "live": {
+     "sf": null,
+     "stress_MPa": 225.72984421622164,
+     "move_mm": null,
+     "mass_kg": 0.24651282753497789,
+     "nodes": 2412,
+     "t_s": 2.389,
+     "peak_at": "",
+     "checked_higher_pct": -2.08,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 7.0,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": null,
+     "stress_MPa": 223.10789288355934,
+     "move_mm": null,
+     "mass_kg": 0.24651282753497789,
+     "nodes": 6246,
+     "t_s": 34.289,
+     "peak_at": "",
+     "checked_higher_pct": -0.92,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 7.2,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "loop-f-battery-bracket-01",
+    "setup": "own",
+    "checked": {
+     "sf": 4.327615685694489,
+     "stress_MPa": 63.77645799564753,
+     "move_mm": null,
+     "mass_kg": 0.14538355338649323,
+     "settled": true,
+     "nodes": 155996,
+     "change_pct": {
+      "verdict": 0.3725910800424973
+     },
+     "stop": null,
+     "s": 366.3,
+     "note": null
+    },
+    "live": {
+     "sf": 4.138388352809222,
+     "stress_MPa": 66.6926292242838,
+     "move_mm": null,
+     "mass_kg": 0.14538355338649323,
+     "nodes": 5450,
+     "t_s": 10.091,
+     "peak_at": "a support",
+     "checked_higher_pct": -4.37,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 8.9,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 4.348804577799523,
+     "stress_MPa": 63.46571685675856,
+     "move_mm": null,
+     "mass_kg": 0.14538355338649323,
+     "nodes": 9639,
+     "t_s": 36.79,
+     "peak_at": "",
+     "checked_higher_pct": 0.49,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 2.6,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "loop-f-brake-pedal-01",
+    "setup": "own",
+    "checked": {
+     "sf": 6.759674198507157,
+     "stress_MPa": 74.41187034000622,
+     "move_mm": null,
+     "mass_kg": 0.17811710228766903,
+     "settled": true,
+     "nodes": 197824,
+     "change_pct": {
+      "verdict": 0.2247053031287286
+     },
+     "stop": null,
+     "s": 640.5,
+     "note": "full Check of the round before; same setup"
+    },
+    "live": {
+     "sf": 6.516517168513578,
+     "stress_MPa": 77.18847153973427,
+     "move_mm": null,
+     "mass_kg": 0.17811710228766903,
+     "nodes": 5643,
+     "t_s": 1.29,
+     "peak_at": "a support",
+     "checked_higher_pct": -3.6,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 10.0,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 6.7609066492486125,
+     "stress_MPa": 74.39830574437852,
+     "move_mm": null,
+     "mass_kg": 0.17811710228766903,
+     "nodes": 12877,
+     "t_s": 7.548,
+     "peak_at": "",
+     "checked_higher_pct": 0.02,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 6.5,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "loop-f-rocker-arm-01",
+    "setup": "own",
+    "checked": {
+     "sf": 1.6242457204694662,
+     "stress_MPa": 267.81662067379136,
+     "move_mm": null,
+     "mass_kg": 0.22439104727293124,
+     "settled": true,
+     "nodes": 51276,
+     "change_pct": {
+      "vm_max": 0.7693420803368323
+     },
+     "stop": null,
+     "s": 107.0,
+     "note": null
+    },
+    "live": {
+     "sf": 1.6548441060774681,
+     "stress_MPa": 262.86463987903664,
+     "move_mm": null,
+     "mass_kg": 0.22439104727293124,
+     "nodes": 6356,
+     "t_s": 8.863,
+     "peak_at": "",
+     "checked_higher_pct": 1.88,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 9.0,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.630394857305365,
+     "stress_MPa": 266.80653343015706,
+     "move_mm": null,
+     "mass_kg": 0.22439104727293124,
+     "nodes": 13326,
+     "t_s": 25.942,
+     "peak_at": "",
+     "checked_higher_pct": 0.38,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 1.9,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "nafems-le10",
+    "setup": "own",
+    "checked": {
+     "sf": null,
+     "stress_MPa": -5.39116,
+     "probe": "syy_D",
+     "move_mm": null,
+     "mass_kg": 25663.3396296743,
+     "settled": true,
+     "nodes": 30008,
+     "change_pct": {
+      "syy_D": -0.8011481774523044,
+      "uz_D": 1.2993871755268893
+     },
+     "stop": null,
+     "s": 22.6,
+     "note": null
+    },
+    "live": {
+     "sf": null,
+     "stress_MPa": -5.43685,
+     "move_mm": null,
+     "mass_kg": 25663.3396296743,
+     "nodes": 3790,
+     "t_s": 7.151,
+     "peak_at": "a support",
+     "checked_higher_pct": -0.84,
+     "move_pct": null,
+     "too_coarse": true,
+     "spread_pct": 82.2,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": null,
+     "stress_MPa": -5.48912,
+     "move_mm": null,
+     "mass_kg": 25663.3396296743,
+     "nodes": 9369,
+     "t_s": 10.909,
+     "peak_at": "",
+     "checked_higher_pct": -1.78,
+     "move_pct": null,
+     "too_coarse": true,
+     "spread_pct": 55.9,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "nasty-knife-edge",
+    "setup": "judged",
+    "checked": {
+     "sf": 43.532767846630165,
+     "stress_MPa": 5.742800478039264,
+     "move_mm": 0.0006283848533414853,
+     "mass_kg": 0.033676269537113286,
+     "settled": false,
+     "nodes": 59379,
+     "change_pct": {
+      "verdict": -5.902098342560613,
+      "umax": 0.1924341064890811
+     },
+     "stop": "stalled",
+     "s": 79.7,
+     "note": null
+    },
+    "live": {
+     "sf": 40.92265971630265,
+     "stress_MPa": 6.109084837914525,
+     "move_mm": 0.0006213655138724711,
+     "mass_kg": 0.033676269537113286,
+     "nodes": 5795,
+     "t_s": 1.171,
+     "peak_at": "a support",
+     "checked_higher_pct": -6.0,
+     "move_pct": 1.13,
+     "too_coarse": false,
+     "spread_pct": 18.6,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 41.14596182805342,
+     "stress_MPa": 6.075930392506935,
+     "move_mm": 0.0006251668946593381,
+     "mass_kg": 0.033676269537113286,
+     "nodes": 16036,
+     "t_s": 11.648,
+     "peak_at": "",
+     "checked_higher_pct": -5.48,
+     "move_pct": 0.51,
+     "too_coarse": false,
+     "spread_pct": 24.5,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "nasty-sliver-steps",
+    "setup": "judged",
+    "checked": {
+     "sf": 11.41331324817981,
+     "stress_MPa": 21.90424415450701,
+     "move_mm": 0.007273406101153778,
+     "mass_kg": 0.09416944210646333,
+     "settled": true,
+     "nodes": 53665,
+     "change_pct": {
+      "verdict": -1.4491049887869867,
+      "umax": 0.41722842614080324
+     },
+     "stop": null,
+     "s": 48.2,
+     "note": null
+    },
+    "live": {
+     "sf": 8.839206334400798,
+     "stress_MPa": 28.283082274823634,
+     "move_mm": 0.007173165506398762,
+     "mass_kg": 0.09416944210646333,
+     "nodes": 4345,
+     "t_s": 1.188,
+     "peak_at": "a support",
+     "checked_higher_pct": -22.55,
+     "move_pct": 1.4,
+     "too_coarse": false,
+     "spread_pct": 18.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 11.50964680732964,
+     "stress_MPa": 21.720909788543082,
+     "move_mm": 0.007248062206179042,
+     "mass_kg": 0.09416944210646333,
+     "nodes": 9663,
+     "t_s": 4.517,
+     "peak_at": "",
+     "checked_higher_pct": 0.84,
+     "move_pct": 0.35,
+     "too_coarse": false,
+     "spread_pct": 4.9,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "nist-ctc-05",
+    "setup": "plain",
+    "checked": {
+     "sf": 2.3536923059184183,
+     "stress_MPa": 106.21609263512003,
+     "move_mm": 0.23086809785595533,
+     "mass_kg": 99.65341655861606,
+     "settled": false,
+     "nodes": 69790,
+     "change_pct": {
+      "vm_max": 5.372693492075853,
+      "umax": 1.6994039641694991
+     },
+     "stop": "node_limit",
+     "s": 12.6,
+     "note": null
+    },
+    "live": {
+     "sf": 2.980367784718293,
+     "stress_MPa": 83.88226489424031,
+     "move_mm": 0.2103201019228395,
+     "mass_kg": 99.65341655861606,
+     "nodes": 8233,
+     "t_s": 1.699,
+     "peak_at": "",
+     "checked_higher_pct": 26.63,
+     "move_pct": 9.77,
+     "too_coarse": false,
+     "spread_pct": 15.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 2.882888026041606,
+     "stress_MPa": 86.71859529114849,
+     "move_mm": 0.22388422810188507,
+     "mass_kg": 99.65341655861606,
+     "nodes": 17586,
+     "t_s": 7.693,
+     "peak_at": "",
+     "checked_higher_pct": 22.48,
+     "move_pct": 3.12,
+     "too_coarse": true,
+     "spread_pct": 37.7,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "nist-ctc-05",
+    "setup": "judged",
+    "checked": {
+     "sf": 2.9535336547827056,
+     "stress_MPa": 84.64437152939527,
+     "move_mm": 0.23086809785595533,
+     "mass_kg": 99.65341655861606,
+     "settled": false,
+     "nodes": 69790,
+     "change_pct": {
+      "verdict": -3.1517743846118274,
+      "umax": 1.6994039641694991
+     },
+     "stop": "stalled",
+     "s": 61.2,
+     "note": null
+    },
+    "live": {
+     "sf": 3.1106782091617733,
+     "stress_MPa": 80.36832587301497,
+     "move_mm": 0.2103201019228395,
+     "mass_kg": 99.65341655861606,
+     "nodes": 8233,
+     "t_s": 0.366,
+     "peak_at": "",
+     "checked_higher_pct": 5.32,
+     "move_pct": 9.77,
+     "too_coarse": false,
+     "spread_pct": 11.9,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 2.8922638939011063,
+     "stress_MPa": 86.4374791412267,
+     "move_mm": 0.22428684694705128,
+     "mass_kg": 99.65341655861606,
+     "nodes": 17520,
+     "t_s": 6.452,
+     "peak_at": "",
+     "checked_higher_pct": -2.07,
+     "move_pct": 2.93,
+     "too_coarse": true,
+     "spread_pct": 38.2,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "nist-d2mi-bracket",
+    "setup": "judged",
+    "checked": {
+     "sf": 160.53848965334052,
+     "stress_MPa": 1.5572589510455628,
+     "move_mm": 2.5675539926722808e-05,
+     "mass_kg": 0.17951817147565838,
+     "settled": true,
+     "nodes": 28346,
+     "change_pct": {
+      "verdict": -1.8936266695367299,
+      "umax": 0.11692570208368114
+     },
+     "stop": null,
+     "s": 28.2,
+     "note": null
+    },
+    "live": {
+     "sf": 144.0759530538617,
+     "stress_MPa": 1.735195878985714,
+     "move_mm": 2.530902822951944e-05,
+     "mass_kg": 0.17951817147565838,
+     "nodes": 7033,
+     "t_s": 1.049,
+     "peak_at": "a support",
+     "checked_higher_pct": -10.25,
+     "move_pct": 1.45,
+     "too_coarse": true,
+     "spread_pct": 32.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 154.71809584327528,
+     "stress_MPa": 1.6158420166522887,
+     "move_mm": 2.5812879911561893e-05,
+     "mass_kg": 0.17951817147565838,
+     "nodes": 10562,
+     "t_s": 5.746,
+     "peak_at": "a support",
+     "checked_higher_pct": -3.63,
+     "move_pct": -0.53,
+     "too_coarse": false,
+     "spread_pct": 16.8,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "nist-ftc-06",
+    "setup": "plain",
+    "checked": {
+     "sf": 33.23158464719316,
+     "stress_MPa": 7.522963549711909,
+     "move_mm": 0.0028842816537921465,
+     "mass_kg": 26.089107561232396,
+     "settled": false,
+     "nodes": 70712,
+     "change_pct": {
+      "vm_max": 0.9028306129765351,
+      "umax": 3.3380256530050945
+     },
+     "stop": "node_limit",
+     "s": 47.3,
+     "note": null
+    },
+    "live": {
+     "sf": 33.96305824943187,
+     "stress_MPa": 7.3609389991898615,
+     "move_mm": 0.002584322440516324,
+     "mass_kg": 26.089107561232396,
+     "nodes": 19246,
+     "t_s": 7.112,
+     "peak_at": "",
+     "checked_higher_pct": 2.2,
+     "move_pct": 11.61,
+     "too_coarse": true,
+     "spread_pct": 60.6,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 36.2159809283845,
+     "stress_MPa": 6.903029921911102,
+     "move_mm": 0.002865691017739917,
+     "mass_kg": 26.089107561232396,
+     "nodes": 17827,
+     "t_s": 27.744,
+     "peak_at": "",
+     "checked_higher_pct": 8.98,
+     "move_pct": 0.65,
+     "too_coarse": true,
+     "spread_pct": 56.4,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "nist-ftc-06",
+    "setup": "judged",
+    "checked": {
+     "sf": 33.23158464719316,
+     "stress_MPa": 7.522963549711909,
+     "move_mm": 0.0028842816537921465,
+     "mass_kg": 26.089107561232396,
+     "settled": false,
+     "nodes": 70712,
+     "change_pct": {
+      "verdict": 0.9028306129765351,
+      "umax": 3.3380256530050945
+     },
+     "stop": "node_limit",
+     "s": 78.2,
+     "note": null
+    },
+    "live": {
+     "sf": 33.96305824943187,
+     "stress_MPa": 7.3609389991898615,
+     "move_mm": 0.002584322440516324,
+     "mass_kg": 26.089107561232396,
+     "nodes": 19246,
+     "t_s": 2.604,
+     "peak_at": "",
+     "checked_higher_pct": 2.2,
+     "move_pct": 11.61,
+     "too_coarse": true,
+     "spread_pct": 60.6,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 30.897611994756144,
+     "stress_MPa": 8.09124019171544,
+     "move_mm": 0.00286547197079162,
+     "mass_kg": 26.089107561232396,
+     "nodes": 23316,
+     "t_s": 23.823,
+     "peak_at": "",
+     "checked_higher_pct": -7.02,
+     "move_pct": 0.66,
+     "too_coarse": true,
+     "spread_pct": 35.5,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "nist-ftc-09",
+    "setup": "judged",
+    "checked": {
+     "sf": 86.60851146269319,
+     "stress_MPa": 2.886552323528711,
+     "move_mm": 6.622181910138758e-05,
+     "mass_kg": 1.0711117159672217,
+     "settled": false,
+     "nodes": 62588,
+     "change_pct": {
+      "verdict": -10.425430965991689,
+      "umax": -1.3547571264043823
+     },
+     "stop": "stalled",
+     "s": 60.1,
+     "note": null
+    },
+    "live": {
+     "sf": 85.50630779573245,
+     "stress_MPa": 2.9237609065898327,
+     "move_mm": 6.598346602989948e-05,
+     "mass_kg": 1.0711117159672217,
+     "nodes": 31295,
+     "t_s": 26.625,
+     "peak_at": "a support",
+     "checked_higher_pct": -1.27,
+     "move_pct": 0.36,
+     "too_coarse": false,
+     "spread_pct": 27.6,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": null
+   },
+   {
+    "part": "nist-ftc-11",
+    "setup": "judged",
+    "checked": {
+     "sf": 145.4211546189519,
+     "stress_MPa": 1.7191446502751047,
+     "move_mm": 2.4694500632742433e-05,
+     "mass_kg": 0.040256355614206304,
+     "settled": true,
+     "nodes": 24382,
+     "change_pct": {
+      "verdict": -0.11914672889011824,
+      "umax": -0.14247755161000963
+     },
+     "stop": null,
+     "s": 33.6,
+     "note": null
+    },
+    "live": {
+     "sf": 141.94205553801837,
+     "stress_MPa": 1.7612820883310298,
+     "move_mm": 2.484473810732645e-05,
+     "mass_kg": 0.040256355614206304,
+     "nodes": 4844,
+     "t_s": 6.144,
+     "peak_at": "a support",
+     "checked_higher_pct": -2.39,
+     "move_pct": -0.6,
+     "too_coarse": false,
+     "spread_pct": 9.6,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 145.05798008517306,
+     "stress_MPa": 1.723448788223913,
+     "move_mm": 2.4683520799290806e-05,
+     "mass_kg": 0.040256355614206304,
+     "nodes": 10677,
+     "t_s": 90.287,
+     "peak_at": "",
+     "checked_higher_pct": -0.25,
+     "move_pct": 0.04,
+     "too_coarse": false,
+     "spread_pct": 2.9,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "occt-linkrods",
+    "setup": "plain",
+    "checked": {
+     "sf": 1.0255745275321657,
+     "stress_MPa": 243.76580471589284,
+     "move_mm": 0.009372266514531049,
+     "mass_kg": 3.019371473689246e-05,
+     "settled": false,
+     "nodes": 57316,
+     "change_pct": {
+      "vm_max": 11.892741487203073,
+      "umax": 0.5173405402900455
+     },
+     "stop": "node_limit",
+     "s": 22.2,
+     "note": "full Check of the round before; same setup"
+    },
+    "live": {
+     "sf": 1.2116190875231112,
+     "stress_MPa": 206.33547504692257,
+     "move_mm": 0.009224691502202119,
+     "mass_kg": 3.019371473689246e-05,
+     "nodes": 6096,
+     "t_s": 1.6,
+     "peak_at": "",
+     "checked_higher_pct": 18.14,
+     "move_pct": 1.6,
+     "too_coarse": false,
+     "spread_pct": 12.0,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.133167122860646,
+     "stress_MPa": 220.62059069352682,
+     "move_mm": 0.009285496057928194,
+     "mass_kg": 3.019371473689246e-05,
+     "nodes": 11492,
+     "t_s": 9.787,
+     "peak_at": "",
+     "checked_higher_pct": 10.49,
+     "move_pct": 0.93,
+     "too_coarse": false,
+     "spread_pct": 10.2,
+     "names_pct": 6,
+     "holds": false
+    }
+   },
+   {
+    "part": "occt-linkrods",
+    "setup": "judged",
+    "checked": {
+     "sf": 1.0255745275321657,
+     "stress_MPa": 243.76580471589284,
+     "move_mm": 0.009372266514531049,
+     "mass_kg": 3.019371473689246e-05,
+     "settled": false,
+     "nodes": 57316,
+     "change_pct": {
+      "verdict": 11.892741487203073,
+      "umax": 0.5173405402900455
+     },
+     "stop": "node_limit",
+     "s": 95.8,
+     "note": "full Check of the round before; same setup"
+    },
+    "live": {
+     "sf": 1.2116190875231112,
+     "stress_MPa": 206.33547504692257,
+     "move_mm": 0.009224691502202119,
+     "mass_kg": 3.019371473689246e-05,
+     "nodes": 6096,
+     "t_s": 0.727,
+     "peak_at": "",
+     "checked_higher_pct": 18.14,
+     "move_pct": 1.6,
+     "too_coarse": false,
+     "spread_pct": 12.0,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.149279990099681,
+     "stress_MPa": 217.52749734928963,
+     "move_mm": 0.009271305363744634,
+     "mass_kg": 3.019371473689246e-05,
+     "nodes": 10853,
+     "t_s": 7.247,
+     "peak_at": "",
+     "checked_higher_pct": 12.06,
+     "move_pct": 1.09,
+     "too_coarse": false,
+     "spread_pct": 11.6,
+     "names_pct": 6,
+     "holds": false
+    }
+   },
+   {
+    "part": "plate-hole-01",
+    "setup": "own",
+    "checked": {
+     "sf": null,
+     "stress_MPa": 240.5884102564102,
+     "probe": "sig_hole",
+     "move_mm": null,
+     "mass_kg": 0.1853185896558128,
+     "settled": true,
+     "nodes": 40588,
+     "change_pct": {
+      "tip_ux": 0.030766927968972624,
+      "sig_hole": -0.47843378088060495
+     },
+     "stop": null,
+     "s": 35.8,
+     "note": null
+    },
+    "live": {
+     "sf": null,
+     "stress_MPa": 241.02533333333335,
+     "move_mm": null,
+     "mass_kg": 0.1853185896558128,
+     "nodes": 5734,
+     "t_s": 7.234,
+     "peak_at": "",
+     "checked_higher_pct": -0.18,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 4.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": null,
+     "stress_MPa": 241.4950149253731,
+     "move_mm": null,
+     "mass_kg": 0.1853185896558128,
+     "nodes": 10991,
+     "t_s": 13.39,
+     "peak_at": "",
+     "checked_higher_pct": -0.38,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 2.2,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "plate-size-01",
+    "setup": "own",
+    "checked": {
+     "sf": 1.4314667065785798,
+     "stress_MPa": 244.5044641216648,
+     "move_mm": null,
+     "mass_kg": 0.1853185896558128,
+     "settled": true,
+     "nodes": 40588,
+     "change_pct": {
+      "tip_ux": 0.030766927968972624,
+      "sig_hole": -0.47843378088060495
+     },
+     "stop": null,
+     "s": 29.1,
+     "note": null
+    },
+    "live": {
+     "sf": 1.4339425144007847,
+     "stress_MPa": 244.0823090779604,
+     "move_mm": null,
+     "mass_kg": 0.1853185896558128,
+     "nodes": 5734,
+     "t_s": 1.49,
+     "peak_at": "",
+     "checked_higher_pct": 0.17,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 4.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.4349236638512142,
+     "stress_MPa": 243.91541432986722,
+     "move_mm": null,
+     "mass_kg": 0.1853185896558128,
+     "nodes": 10373,
+     "t_s": 7.155,
+     "peak_at": "",
+     "checked_higher_pct": 0.24,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 2.0,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "sheet-l-bracket",
+    "setup": "judged",
+    "checked": {
+     "sf": 4.818870531463161,
+     "stress_MPa": 51.879376789168916,
+     "move_mm": 0.010019033821761458,
+     "mass_kg": 0.03265185035219707,
+     "settled": true,
+     "nodes": 34147,
+     "change_pct": {
+      "verdict": 1.410439861853896,
+      "umax": 1.7643895681546784
+     },
+     "stop": null,
+     "s": 28.7,
+     "note": null
+    },
+    "live": {
+     "sf": 7.327997641711187,
+     "stress_MPa": 34.11573150310425,
+     "move_mm": 0.009072416499984996,
+     "mass_kg": 0.03265185035219707,
+     "nodes": 6360,
+     "t_s": 1.762,
+     "peak_at": "a support",
+     "checked_higher_pct": 52.07,
+     "move_pct": 10.43,
+     "too_coarse": true,
+     "spread_pct": 34.2,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 4.821224901770323,
+     "stress_MPa": 51.85404230120059,
+     "move_mm": 0.009856675724512804,
+     "mass_kg": 0.03265185035219707,
+     "nodes": 10405,
+     "t_s": 6.08,
+     "peak_at": "a support",
+     "checked_higher_pct": 0.05,
+     "move_pct": 1.65,
+     "too_coarse": true,
+     "spread_pct": 44.4,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "sheet-u-channel-slots",
+    "setup": "plain",
+    "checked": {
+     "sf": 1.8382920266321376,
+     "stress_MPa": 135.995802831183,
+     "move_mm": 0.18346745679876988,
+     "mass_kg": 0.1125383128557305,
+     "settled": true,
+     "nodes": 108617,
+     "change_pct": {
+      "vm_max": 1.1286963618611479,
+      "umax": 0.4852137052320238
+     },
+     "stop": null,
+     "s": 16.1,
+     "note": null
+    },
+    "live": {
+     "sf": 1.9526465968405735,
+     "stress_MPa": 128.03136031092654,
+     "move_mm": 0.149920868506819,
+     "mass_kg": 0.1125383128557305,
+     "nodes": 3831,
+     "t_s": 0.412,
+     "peak_at": "a support",
+     "checked_higher_pct": 6.22,
+     "move_pct": 22.38,
+     "too_coarse": true,
+     "spread_pct": 41.0,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.9002974277858284,
+     "stress_MPa": 131.55835310017378,
+     "move_mm": 0.18105731917191997,
+     "mass_kg": 0.1125383128557305,
+     "nodes": 9046,
+     "t_s": 1.908,
+     "peak_at": "",
+     "checked_higher_pct": 3.37,
+     "move_pct": 1.33,
+     "too_coarse": true,
+     "spread_pct": 54.3,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "sheet-u-channel-slots",
+    "setup": "judged",
+    "checked": {
+     "sf": 1.8382920266321376,
+     "stress_MPa": 135.995802831183,
+     "move_mm": 0.18346745679876988,
+     "mass_kg": 0.1125383128557305,
+     "settled": true,
+     "nodes": 108617,
+     "change_pct": {
+      "verdict": 1.1286963618611479,
+      "umax": 0.4852137052320238
+     },
+     "stop": null,
+     "s": 60.1,
+     "note": null
+    },
+    "live": {
+     "sf": 2.505637470329585,
+     "stress_MPa": 99.77500853988892,
+     "move_mm": 0.149920868506819,
+     "mass_kg": 0.1125383128557305,
+     "nodes": 3831,
+     "t_s": 0.187,
+     "peak_at": "a support",
+     "checked_higher_pct": 36.3,
+     "move_pct": 22.38,
+     "too_coarse": false,
+     "spread_pct": 25.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.877031187835425,
+     "stress_MPa": 133.18904961206195,
+     "move_mm": 0.1814332499695494,
+     "mass_kg": 0.1125383128557305,
+     "nodes": 10530,
+     "t_s": 1.825,
+     "peak_at": "a support",
+     "checked_higher_pct": 2.11,
+     "move_pct": 1.12,
+     "too_coarse": false,
+     "spread_pct": 10.9,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "sheet-z-bracket",
+    "setup": "plain",
+    "checked": {
+     "sf": 2.447149108184575,
+     "stress_MPa": 102.159692339084,
+     "move_mm": 0.1415426849767942,
+     "mass_kg": 0.0494456195080185,
+     "settled": false,
+     "nodes": 120629,
+     "change_pct": {
+      "vm_max": 10.665344207427307,
+      "umax": 0.3774014605476772
+     },
+     "stop": "pass_cap",
+     "s": 8.1,
+     "note": null
+    },
+    "live": {
+     "sf": 3.040045359110438,
+     "stress_MPa": 82.23561508738597,
+     "move_mm": 0.13823319621397026,
+     "mass_kg": 0.0494456195080185,
+     "nodes": 5668,
+     "t_s": 8.522,
+     "peak_at": "a support",
+     "checked_higher_pct": 24.23,
+     "move_pct": 2.39,
+     "too_coarse": false,
+     "spread_pct": 6.6,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 2.8448026727674587,
+     "stress_MPa": 87.87955747974497,
+     "move_mm": 0.13962163926043125,
+     "mass_kg": 0.0494456195080185,
+     "nodes": 14491,
+     "t_s": 19.316,
+     "peak_at": "",
+     "checked_higher_pct": 16.25,
+     "move_pct": 1.38,
+     "too_coarse": true,
+     "spread_pct": 48.1,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "sheet-z-bracket",
+    "setup": "judged",
+    "checked": {
+     "sf": 2.7254874584626148,
+     "stress_MPa": 91.72671083983607,
+     "move_mm": 0.1415426849767942,
+     "mass_kg": 0.0494456195080185,
+     "settled": true,
+     "nodes": 120629,
+     "change_pct": {
+      "verdict": 0.4264720868802696,
+      "umax": 0.3774014605476772
+     },
+     "stop": null,
+     "s": 81.7,
+     "note": null
+    },
+    "live": {
+     "sf": 3.040045359110438,
+     "stress_MPa": 82.23561508738597,
+     "move_mm": 0.13823319621397026,
+     "mass_kg": 0.0494456195080185,
+     "nodes": 5668,
+     "t_s": 2.732,
+     "peak_at": "a support",
+     "checked_higher_pct": 11.54,
+     "move_pct": 2.39,
+     "too_coarse": false,
+     "spread_pct": 6.6,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 2.8445836143031684,
+     "stress_MPa": 87.88632499426176,
+     "move_mm": 0.139622125212482,
+     "mass_kg": 0.0494456195080185,
+     "nodes": 14470,
+     "t_s": 14.339,
+     "peak_at": "",
+     "checked_higher_pct": 4.37,
+     "move_pct": 1.38,
+     "too_coarse": false,
+     "spread_pct": 24.2,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "thin-enclosure",
+    "setup": "judged",
+    "checked": {
+     "sf": 20.411492901584033,
+     "stress_MPa": 12.248001711849248,
+     "move_mm": 0.0017376900753356451,
+     "mass_kg": 0.21385935417667407,
+     "settled": true,
+     "nodes": 38048,
+     "change_pct": {
+      "verdict": -0.5094718745433213,
+      "umax": 0.7229141124207361
+     },
+     "stop": null,
+     "s": 94.4,
+     "note": null
+    },
+    "live": {
+     "sf": 20.187321637196778,
+     "stress_MPa": 12.384010345352339,
+     "move_mm": 0.0017232772763502106,
+     "mass_kg": 0.21385935417667407,
+     "nodes": 17625,
+     "t_s": 2.904,
+     "peak_at": "a support",
+     "checked_higher_pct": -1.1,
+     "move_pct": 0.84,
+     "too_coarse": false,
+     "spread_pct": 1.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 20.35146390739364,
+     "stress_MPa": 12.28412860802488,
+     "move_mm": 0.00173389914747427,
+     "mass_kg": 0.21385935417667407,
+     "nodes": 19822,
+     "t_s": 20.722,
+     "peak_at": "a support",
+     "checked_higher_pct": -0.29,
+     "move_pct": 0.22,
+     "too_coarse": false,
+     "spread_pct": 3.1,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "turned-flange",
+    "setup": "judged",
+    "checked": {
+     "sf": 249.51871046755048,
+     "stress_MPa": 1.0019288715124717,
+     "move_mm": 6.729640831270269e-05,
+     "mass_kg": 0.8154571056316307,
+     "settled": true,
+     "nodes": 29027,
+     "change_pct": {
+      "verdict": -1.261226906189561,
+      "umax": 0.5768696159693221
+     },
+     "stop": null,
+     "s": 32.7,
+     "note": null
+    },
+    "live": {
+     "sf": 249.91328204718698,
+     "stress_MPa": 1.0003469921730557,
+     "move_mm": 6.656330319275329e-05,
+     "mass_kg": 0.8154571056316307,
+     "nodes": 6871,
+     "t_s": 11.358,
+     "peak_at": "",
+     "checked_higher_pct": 0.16,
+     "move_pct": 1.1,
+     "too_coarse": false,
+     "spread_pct": 11.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 249.3295920002362,
+     "stress_MPa": 1.0026888424851037,
+     "move_mm": 6.746187505369236e-05,
+     "mass_kg": 0.8154571056316307,
+     "nodes": 10533,
+     "t_s": 87.906,
+     "peak_at": "",
+     "checked_higher_pct": -0.08,
+     "move_pct": -0.25,
+     "too_coarse": false,
+     "spread_pct": 5.0,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "turned-stepped-shaft",
+    "setup": "plain",
+    "checked": {
+     "sf": 15.78356231572927,
+     "stress_MPa": 15.839263342398944,
+     "move_mm": 0.0069440531710456355,
+     "mass_kg": 0.30567083458546995,
+     "settled": true,
+     "nodes": 17297,
+     "change_pct": {
+      "vm_max": 1.8602394172048342,
+      "umax": 1.539555271373927
+     },
+     "stop": null,
+     "s": 17.6,
+     "note": null
+    },
+    "live": {
+     "sf": 16.12991879591899,
+     "stress_MPa": 15.499148083947711,
+     "move_mm": 0.0067902225536456435,
+     "mass_kg": 0.30567083458546995,
+     "nodes": 4192,
+     "t_s": 6.483,
+     "peak_at": "",
+     "checked_higher_pct": 2.19,
+     "move_pct": 2.27,
+     "too_coarse": false,
+     "spread_pct": 3.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 15.649911437597387,
+     "stress_MPa": 15.974531293474246,
+     "move_mm": 0.006936913459400447,
+     "mass_kg": 0.30567083458546995,
+     "nodes": 10380,
+     "t_s": 13.817,
+     "peak_at": "",
+     "checked_higher_pct": -0.85,
+     "move_pct": 0.1,
+     "too_coarse": false,
+     "spread_pct": 13.3,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "turned-stepped-shaft",
+    "setup": "judged",
+    "checked": {
+     "sf": 15.78356231572927,
+     "stress_MPa": 15.839263342398944,
+     "move_mm": 0.0069440531710456355,
+     "mass_kg": 0.30567083458546995,
+     "settled": true,
+     "nodes": 17297,
+     "change_pct": {
+      "verdict": 1.8602394172048342,
+      "umax": 1.539555271373927
+     },
+     "stop": null,
+     "s": 20.2,
+     "note": null
+    },
+    "live": {
+     "sf": 16.12991879591899,
+     "stress_MPa": 15.499148083947711,
+     "move_mm": 0.0067902225536456435,
+     "mass_kg": 0.30567083458546995,
+     "nodes": 4192,
+     "t_s": 0.655,
+     "peak_at": "",
+     "checked_higher_pct": 2.19,
+     "move_pct": 2.27,
+     "too_coarse": false,
+     "spread_pct": 3.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 15.442014206649969,
+     "stress_MPa": 16.18959785002268,
+     "move_mm": 0.006930974179417131,
+     "mass_kg": 0.30567083458546995,
+     "nodes": 9587,
+     "t_s": 5.916,
+     "peak_at": "",
+     "checked_higher_pct": -2.16,
+     "move_pct": 0.19,
+     "too_coarse": false,
+     "spread_pct": 12.5,
+     "names_pct": 6,
+     "holds": true
+    }
+   }
+  ]
+ },
+ "mesh_after_a_change": {
+  "summary": {
+   "live": {
+    "compared": 56,
+    "peak_at_a_place_that_keeps_growing": 27,
+    "says_too_coarse": 7,
+    "too_coarse_checked_higher_pct": [
+     -3.09,
+     41.84
+    ],
+    "names_a_range": 0,
+    "holds": 0,
+    "settled": 0,
+    "holds_settled": 0,
+    "checked_higher_pct": {
+     "lowest": -7.47,
+     "median": 1.72,
+     "p90": 14.7,
+     "highest": 26.63
+    }
+   },
+   "refined": {
+    "compared": 55,
+    "peak_at_a_place_that_keeps_growing": 18,
+    "says_too_coarse": 8,
+    "too_coarse_checked_higher_pct": [
+     -7.02,
+     26.47
+    ],
+    "names_a_range": 29,
+    "holds": 27,
+    "settled": 24,
+    "holds_settled": 24,
+    "checked_higher_pct": {
+     "lowest": -5.99,
+     "median": -0.01,
+     "p90": 4.28,
+     "highest": 16.5
+    }
+   }
+  },
+  "parts": [
+   {
+    "part": "blade-impeller",
+    "setup": "judged",
+    "checked": {
+     "sf": 9.5735997251959,
+     "stress_MPa": 26.113479482753743,
+     "move_mm": 0.0010250512074208781,
+     "mass_kg": 0.19061843670277176,
+     "settled": false,
+     "nodes": 178842,
+     "change_pct": {
+      "verdict": 40.30725022553256,
+      "umax": 0.1677193476271821
+     },
+     "stop": "singular",
+     "s": 267.8,
+     "note": null
+    },
+    "live": {
+     "sf": 34.291088942203345,
+     "stress_MPa": 7.290523798219645,
+     "move_mm": 0.0009723247357934654,
+     "mass_kg": 0.19061843670277176,
+     "nodes": 4141,
+     "t_s": 105.4,
+     "peak_at": "a support",
+     "checked_higher_pct": 258.18,
+     "move_pct": 5.42,
+     "too_coarse": true,
+     "spread_pct": 89.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 16.007906968730914,
+     "stress_MPa": 15.617282164891272,
+     "move_mm": 0.001025915248419186,
+     "mass_kg": 0.19061843670277176,
+     "nodes": 14502,
+     "t_s": 163.96,
+     "peak_at": "a sharp corner",
+     "checked_higher_pct": 67.21,
+     "move_pct": -0.08,
+     "too_coarse": true,
+     "spread_pct": 152.3,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "blade-turbine",
+    "setup": "judged",
+    "checked": {
+     "sf": 2.6387433730076317,
+     "stress_MPa": 94.74206645379492,
+     "move_mm": 0.31816959051839006,
+     "mass_kg": 0.2144390558570494,
+     "settled": true,
+     "nodes": 16469,
+     "change_pct": {
+      "verdict": -0.010544577140292333,
+      "umax": 0.7010097910184365
+     },
+     "stop": null,
+     "s": 22.6,
+     "note": null
+    },
+    "live": {
+     "sf": 2.7394660519947758,
+     "stress_MPa": 91.2586596274699,
+     "move_mm": 0.31554064458107456,
+     "mass_kg": 0.2144390558570494,
+     "nodes": 5804,
+     "t_s": 11.066,
+     "peak_at": "a support",
+     "checked_higher_pct": 3.82,
+     "move_pct": 0.83,
+     "too_coarse": true,
+     "spread_pct": 30.9,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 2.615274798926342,
+     "stress_MPa": 95.59224908320662,
+     "move_mm": 0.3193011757880638,
+     "mass_kg": 0.2144390558570494,
+     "nodes": 9638,
+     "t_s": 39.245,
+     "peak_at": "a support",
+     "checked_higher_pct": -0.89,
+     "move_pct": -0.35,
+     "too_coarse": false,
+     "spread_pct": 11.9,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "conn-bearing-01",
+    "setup": "own",
+    "checked": {
+     "sf": null,
+     "stress_MPa": -9.533069999999999,
+     "probe": "syy_top",
+     "move_mm": null,
+     "mass_kg": 0.22217271915561604,
+     "settled": true,
+     "nodes": 11445,
+     "change_pct": {},
+     "stop": null,
+     "s": 1005.0,
+     "note": "over 30 min: run again with at most 200,000 nodes from a 1.5 x coarser mesh"
+    },
+    "live": {
+     "sf": null,
+     "stress_MPa": -9.186667499999999,
+     "move_mm": null,
+     "mass_kg": 0.22217271915561604,
+     "nodes": 3891,
+     "t_s": 1.664,
+     "peak_at": "a support",
+     "checked_higher_pct": 3.77,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 2.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": null,
+     "stress_MPa": -9.573976875,
+     "move_mm": null,
+     "mass_kg": 0.22217271915561604,
+     "nodes": 8155,
+     "t_s": 6.157,
+     "peak_at": "a support",
+     "checked_higher_pct": -0.43,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 0.8,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "conn-shaft-01",
+    "setup": "own",
+    "checked": {
+     "sf": null,
+     "stress_MPa": 110.96343514021046,
+     "probe": "vm_max",
+     "move_mm": null,
+     "mass_kg": 0.49302565506995577,
+     "settled": true,
+     "nodes": 25632,
+     "change_pct": {},
+     "stop": null,
+     "s": 23.5,
+     "note": null
+    },
+    "live": {
+     "sf": null,
+     "stress_MPa": 113.59629611905582,
+     "move_mm": null,
+     "mass_kg": 0.49302565506995577,
+     "nodes": 3099,
+     "t_s": 2.333,
+     "peak_at": "",
+     "checked_higher_pct": -2.32,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 8.3,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": null,
+     "stress_MPa": 112.65460390238786,
+     "move_mm": null,
+     "mass_kg": 0.49302565506995577,
+     "nodes": 5072,
+     "t_s": 6.74,
+     "peak_at": "",
+     "checked_higher_pct": -1.5,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 17.5,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc-corner-bracket",
+    "setup": "plain",
+    "checked": {
+     "sf": 21.980114864739576,
+     "stress_MPa": 11.373916903457548,
+     "move_mm": 0.0011852705713220084,
+     "mass_kg": 0.017395485862325064,
+     "settled": true,
+     "nodes": 52277,
+     "change_pct": {
+      "vm_max": -0.8310295046776384,
+      "umax": 0.35647101458420316
+     },
+     "stop": null,
+     "s": 11.6,
+     "note": null
+    },
+    "live": {
+     "sf": 22.357357603110625,
+     "stress_MPa": 11.18200122027019,
+     "move_mm": 0.0011685513164093394,
+     "mass_kg": 0.017395485862325064,
+     "nodes": 4944,
+     "t_s": 0.944,
+     "peak_at": "",
+     "checked_higher_pct": 1.72,
+     "move_pct": 1.43,
+     "too_coarse": false,
+     "spread_pct": 20.0,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 21.520789299764754,
+     "stress_MPa": 11.616674301194555,
+     "move_mm": 0.0011773598510081784,
+     "mass_kg": 0.017395485862325064,
+     "nodes": 11027,
+     "t_s": 3.855,
+     "peak_at": "",
+     "checked_higher_pct": -2.09,
+     "move_pct": 0.67,
+     "too_coarse": false,
+     "spread_pct": 7.3,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc-corner-bracket",
+    "setup": "judged",
+    "checked": {
+     "sf": 21.980114864739576,
+     "stress_MPa": 11.373916903457548,
+     "move_mm": 0.0011852705713220084,
+     "mass_kg": 0.017395485862325064,
+     "settled": true,
+     "nodes": 52277,
+     "change_pct": {
+      "verdict": -0.8310295046776384,
+      "umax": 0.35647101458420316
+     },
+     "stop": null,
+     "s": 27.1,
+     "note": null
+    },
+    "live": {
+     "sf": 25.435578857789427,
+     "stress_MPa": 9.828752134864022,
+     "move_mm": 0.0011606985405853666,
+     "mass_kg": 0.017395485862325064,
+     "nodes": 3324,
+     "t_s": 0.803,
+     "peak_at": "",
+     "checked_higher_pct": 15.72,
+     "move_pct": 2.12,
+     "too_coarse": true,
+     "spread_pct": 32.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 21.684438279248,
+     "stress_MPa": 11.52900512250068,
+     "move_mm": 0.0011744778373307008,
+     "mass_kg": 0.017395485862325064,
+     "nodes": 10416,
+     "t_s": 3.73,
+     "peak_at": "",
+     "checked_higher_pct": -1.35,
+     "move_pct": 0.92,
+     "too_coarse": false,
+     "spread_pct": 9.2,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc-linear-bearing",
+    "setup": "plain",
+    "checked": {
+     "sf": 45.80381901750446,
+     "stress_MPa": 5.458060165342537,
+     "move_mm": 0.0009111795524370393,
+     "mass_kg": 0.04353195905287064,
+     "settled": false,
+     "nodes": 68027,
+     "change_pct": {
+      "vm_max": 3.695411204769772,
+      "umax": 0.7738033665116495
+     },
+     "stop": "node_limit",
+     "s": 6.6,
+     "note": null
+    },
+    "live": {
+     "sf": 64.96831048948457,
+     "stress_MPa": 3.848029879743659,
+     "move_mm": 0.0008814180805813205,
+     "mass_kg": 0.04353195905287064,
+     "nodes": 4038,
+     "t_s": 2.047,
+     "peak_at": "",
+     "checked_higher_pct": 41.84,
+     "move_pct": 3.38,
+     "too_coarse": true,
+     "spread_pct": 48.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 47.41276333897033,
+     "stress_MPa": 5.272841791832783,
+     "move_mm": 0.0009039522144345936,
+     "mass_kg": 0.04353195905287064,
+     "nodes": 10925,
+     "t_s": 10.518,
+     "peak_at": "a support",
+     "checked_higher_pct": 3.51,
+     "move_pct": 0.8,
+     "too_coarse": true,
+     "spread_pct": 43.8,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc-linear-bearing",
+    "setup": "judged",
+    "checked": {
+     "sf": 58.456950902451936,
+     "stress_MPa": 4.276651384318335,
+     "move_mm": 0.0009111795524370393,
+     "mass_kg": 0.04353195905287064,
+     "settled": false,
+     "nodes": 68027,
+     "change_pct": {
+      "verdict": -4.689369098745044,
+      "umax": 0.7738033665116495
+     },
+     "stop": "node_limit",
+     "s": 66.7,
+     "note": null
+    },
+    "live": {
+     "sf": 66.92533606242661,
+     "stress_MPa": 3.735506083477938,
+     "move_mm": 0.0008814180805813205,
+     "mass_kg": 0.04353195905287064,
+     "nodes": 4038,
+     "t_s": 1.67,
+     "peak_at": "a support",
+     "checked_higher_pct": 14.49,
+     "move_pct": 3.38,
+     "too_coarse": true,
+     "spread_pct": 34.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 55.25176945522567,
+     "stress_MPa": 4.524741966908269,
+     "move_mm": 0.0009002516745120462,
+     "mass_kg": 0.04353195905287064,
+     "nodes": 9660,
+     "t_s": 7.009,
+     "peak_at": "",
+     "checked_higher_pct": -5.48,
+     "move_pct": 1.21,
+     "too_coarse": false,
+     "spread_pct": 22.8,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc-motor-bracket",
+    "setup": "plain",
+    "checked": {
+     "sf": 15.30650924339941,
+     "stress_MPa": 16.33292059114046,
+     "move_mm": 0.003103731607640873,
+     "mass_kg": 0.10287293498626847,
+     "settled": false,
+     "nodes": 63213,
+     "change_pct": {
+      "vm_max": 28.962355272378517,
+      "umax": 0.7646316758642469
+     },
+     "stop": "singular",
+     "s": 30.6,
+     "note": null
+    },
+    "live": {
+     "sf": 28.770395507188095,
+     "stress_MPa": 8.68948777355317,
+     "move_mm": 0.0030379078019421523,
+     "mass_kg": 0.10287293498626847,
+     "nodes": 4368,
+     "t_s": 1.09,
+     "peak_at": "a support",
+     "checked_higher_pct": 87.96,
+     "move_pct": 2.17,
+     "too_coarse": true,
+     "spread_pct": 68.0,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 18.50376859442628,
+     "stress_MPa": 13.510761265967474,
+     "move_mm": 0.003084693120444236,
+     "mass_kg": 0.10287293498626847,
+     "nodes": 12839,
+     "t_s": 3.259,
+     "peak_at": "a support",
+     "checked_higher_pct": 20.89,
+     "move_pct": 0.62,
+     "too_coarse": true,
+     "spread_pct": 78.6,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc-motor-bracket",
+    "setup": "judged",
+    "checked": {
+     "sf": 22.596307974808735,
+     "stress_MPa": 11.063754321224067,
+     "move_mm": 0.003080179578907048,
+     "mass_kg": 0.10287293498626847,
+     "settled": true,
+     "nodes": 23989,
+     "change_pct": {
+      "verdict": 1.5508020470250017,
+      "umax": 0.2399519233053482
+     },
+     "stop": null,
+     "s": 10.6,
+     "note": null
+    },
+    "live": {
+     "sf": 28.770395507188095,
+     "stress_MPa": 8.68948777355317,
+     "move_mm": 0.0030379078019421523,
+     "mass_kg": 0.10287293498626847,
+     "nodes": 4368,
+     "t_s": 0.574,
+     "peak_at": "a support",
+     "checked_higher_pct": 27.32,
+     "move_pct": 1.39,
+     "too_coarse": true,
+     "spread_pct": 46.2,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 21.409390497439645,
+     "stress_MPa": 11.677118974026728,
+     "move_mm": 0.003088045949739738,
+     "mass_kg": 0.10287293498626847,
+     "nodes": 12241,
+     "t_s": 3.469,
+     "peak_at": "a support",
+     "checked_higher_pct": -5.25,
+     "move_pct": -0.25,
+     "too_coarse": true,
+     "spread_pct": 56.9,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc-rect-tube",
+    "setup": "judged",
+    "checked": {
+     "sf": 5.779073572749057,
+     "stress_MPa": 43.25952885923843,
+     "move_mm": 0.007214788505853793,
+     "mass_kg": 0.33128422373254085,
+     "settled": false,
+     "nodes": 94602,
+     "change_pct": {
+      "verdict": 6.271719409616905,
+      "umax": 3.263168156145557
+     },
+     "stop": "singular",
+     "s": 50.1,
+     "note": null
+    },
+    "live": {
+     "sf": 8.375586126234063,
+     "stress_MPa": 29.84865730374958,
+     "move_mm": 0.0065919898335707406,
+     "mass_kg": 0.33128422373254085,
+     "nodes": 3462,
+     "t_s": 0.26,
+     "peak_at": "a support",
+     "checked_higher_pct": 44.93,
+     "move_pct": 9.45,
+     "too_coarse": true,
+     "spread_pct": 37.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 6.093320022853033,
+     "stress_MPa": 41.02853601359744,
+     "move_mm": 0.006975417590137525,
+     "mass_kg": 0.33128422373254085,
+     "nodes": 9401,
+     "t_s": 2.03,
+     "peak_at": "a support",
+     "checked_higher_pct": 5.44,
+     "move_pct": 3.43,
+     "too_coarse": true,
+     "spread_pct": 63.8,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc-servo-horn",
+    "setup": "judged",
+    "checked": {
+     "sf": 146.94410239838373,
+     "stress_MPa": 1.701327211637381,
+     "move_mm": 2.9544821700047536e-05,
+     "mass_kg": 0.0075732917323250906,
+     "settled": false,
+     "nodes": 49580,
+     "change_pct": {
+      "verdict": 1.0100662419611162,
+      "umax": 2.402539499779044
+     },
+     "stop": "stalled",
+     "s": 53.3,
+     "note": null
+    },
+    "live": {
+     "sf": 142.40382156742552,
+     "stress_MPa": 1.7555708635363394,
+     "move_mm": 2.7632008173024634e-05,
+     "mass_kg": 0.0075732917323250906,
+     "nodes": 10807,
+     "t_s": 0.642,
+     "peak_at": "",
+     "checked_higher_pct": -3.09,
+     "move_pct": 6.92,
+     "too_coarse": true,
+     "spread_pct": 34.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 138.135088411555,
+     "stress_MPa": 1.8098225648153818,
+     "move_mm": 2.89962443590545e-05,
+     "mass_kg": 0.0075732917323250906,
+     "nodes": 11896,
+     "t_s": 3.075,
+     "peak_at": "",
+     "checked_higher_pct": -5.99,
+     "move_pct": 1.89,
+     "too_coarse": false,
+     "spread_pct": 28.5,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc-servo-screw",
+    "setup": "judged",
+    "checked": {
+     "sf": 4.782215453533043,
+     "stress_MPa": 52.27702566501955,
+     "move_mm": 0.0036954800473862452,
+     "mass_kg": 0.0001268311412299217,
+     "settled": true,
+     "nodes": 89493,
+     "change_pct": {
+      "verdict": -0.4890363820924226,
+      "umax": 1.113610987381164
+     },
+     "stop": null,
+     "s": 130.6,
+     "note": null
+    },
+    "live": {
+     "sf": 4.652761533515184,
+     "stress_MPa": 53.73153087670148,
+     "move_mm": 0.003518532050466621,
+     "mass_kg": 0.0001268311412299217,
+     "nodes": 4169,
+     "t_s": 70.591,
+     "peak_at": "",
+     "checked_higher_pct": -2.71,
+     "move_pct": 5.03,
+     "too_coarse": false,
+     "spread_pct": 1.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 4.755019825351191,
+     "stress_MPa": 52.57601633270494,
+     "move_mm": 0.0036274475188985953,
+     "mass_kg": 0.0001268311412299217,
+     "nodes": 8280,
+     "t_s": 394.119,
+     "peak_at": "",
+     "checked_higher_pct": -0.57,
+     "move_pct": 1.88,
+     "too_coarse": false,
+     "spread_pct": 9.4,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc-shaft-support-shf",
+    "setup": "judged",
+    "checked": {
+     "sf": 34.18297895574771,
+     "stress_MPa": 7.313581426699023,
+     "move_mm": 0.00035500973025752404,
+     "mass_kg": 0.04562352658375305,
+     "settled": true,
+     "nodes": 320979,
+     "change_pct": {
+      "verdict": 0.3523828035159493,
+      "umax": 0.25161229356363
+     },
+     "stop": null,
+     "s": 662.3,
+     "note": null
+    },
+    "live": {
+     "sf": 41.56439964919393,
+     "stress_MPa": 6.014762684172399,
+     "move_mm": 0.00034037887241416734,
+     "mass_kg": 0.04562352658375305,
+     "nodes": 4345,
+     "t_s": 1.504,
+     "peak_at": "",
+     "checked_higher_pct": 21.59,
+     "move_pct": 4.3,
+     "too_coarse": false,
+     "spread_pct": 19.0,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 35.64522709732874,
+     "stress_MPa": 7.01356171241044,
+     "move_mm": 0.00035243242147749404,
+     "mass_kg": 0.04562352658375305,
+     "nodes": 9868,
+     "t_s": 6.274,
+     "peak_at": "",
+     "checked_higher_pct": 4.28,
+     "move_pct": 0.73,
+     "too_coarse": false,
+     "spread_pct": 15.1,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc-tab-washer",
+    "setup": "judged",
+    "checked": {
+     "sf": 176.6061502573785,
+     "stress_MPa": 1.4155792402227236,
+     "move_mm": 1.7873963849770423e-05,
+     "mass_kg": 0.031332400483818364,
+     "settled": false,
+     "nodes": 49533,
+     "change_pct": {
+      "verdict": 4.716042260071163,
+      "umax": 2.9877570186798152
+     },
+     "stop": "pass_cap",
+     "s": 22.1,
+     "note": null
+    },
+    "live": {
+     "sf": 265.7646819702063,
+     "stress_MPa": 0.9406818022118769,
+     "move_mm": 1.3434758076620844e-05,
+     "mass_kg": 0.031332400483818364,
+     "nodes": 3882,
+     "t_s": 0.335,
+     "peak_at": "a support",
+     "checked_higher_pct": 50.48,
+     "move_pct": 33.04,
+     "too_coarse": true,
+     "spread_pct": 42.1,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 182.87904077174258,
+     "stress_MPa": 1.3670237931312934,
+     "move_mm": 1.686219766811254e-05,
+     "mass_kg": 0.031332400483818364,
+     "nodes": 5766,
+     "t_s": 1.618,
+     "peak_at": "a support",
+     "checked_higher_pct": 3.55,
+     "move_pct": 6.0,
+     "too_coarse": true,
+     "spread_pct": 35.7,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fillet-ribbed-boss",
+    "setup": "judged",
+    "checked": {
+     "sf": 186.9789183143803,
+     "stress_MPa": 1.3370491296759888,
+     "move_mm": 5.362102957932084e-05,
+     "mass_kg": 0.14625901631733654,
+     "settled": false,
+     "nodes": 85831,
+     "change_pct": {
+      "verdict": 1.9111530972104607,
+      "umax": 3.5946063696860486
+     },
+     "stop": "node_limit",
+     "s": 103.7,
+     "note": null
+    },
+    "live": {
+     "sf": 187.25617987407335,
+     "stress_MPa": 1.335069422905673,
+     "move_mm": 4.421522616633324e-05,
+     "mass_kg": 0.14625901631733654,
+     "nodes": 5473,
+     "t_s": 1.231,
+     "peak_at": "a support",
+     "checked_higher_pct": 0.15,
+     "move_pct": 21.27,
+     "too_coarse": false,
+     "spread_pct": 18.9,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 190.99653921490864,
+     "stress_MPa": 1.3089242403429147,
+     "move_mm": 5.160852735965347e-05,
+     "mass_kg": 0.14625901631733654,
+     "nodes": 8891,
+     "t_s": 4.511,
+     "peak_at": "a support",
+     "checked_higher_pct": 2.15,
+     "move_pct": 3.9,
+     "too_coarse": false,
+     "spread_pct": 20.6,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fillet-rounded-block",
+    "setup": "judged",
+    "checked": {
+     "sf": 54.79128038809054,
+     "stress_MPa": 4.562769809890044,
+     "move_mm": 0.0005119766676954723,
+     "mass_kg": 0.19846053359572977,
+     "settled": false,
+     "nodes": 71449,
+     "change_pct": {
+      "verdict": 3.1313515392291658,
+      "umax": 0.20918268226484127
+     },
+     "stop": "node_limit",
+     "s": 130.3,
+     "note": null
+    },
+    "live": {
+     "sf": 60.80568076819368,
+     "stress_MPa": 4.1114579565857,
+     "move_mm": 0.0005015328212948381,
+     "mass_kg": 0.19846053359572977,
+     "nodes": 3847,
+     "t_s": 4.095,
+     "peak_at": "",
+     "checked_higher_pct": 10.98,
+     "move_pct": 2.08,
+     "too_coarse": true,
+     "spread_pct": 89.2,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 55.796815287393706,
+     "stress_MPa": 4.480542459499172,
+     "move_mm": 0.000509788073764226,
+     "mass_kg": 0.19846053359572977,
+     "nodes": 9251,
+     "t_s": 16.744,
+     "peak_at": "",
+     "checked_higher_pct": 1.84,
+     "move_pct": 0.43,
+     "too_coarse": false,
+     "spread_pct": 6.6,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "free-bone",
+    "setup": "plain",
+    "checked": {
+     "sf": 1.0629501302416102,
+     "stress_MPa": 235.19447703832972,
+     "move_mm": 0.37054546941055766,
+     "mass_kg": 0.23089144914275184,
+     "settled": true,
+     "nodes": 13876,
+     "change_pct": {
+      "vm_max": 1.8192226977016945,
+      "umax": 0.13918624013826708
+     },
+     "stop": null,
+     "s": 6.6,
+     "note": null
+    },
+    "live": {
+     "sf": 1.0883010589046578,
+     "stress_MPa": 229.71584742517612,
+     "move_mm": 0.36946838844493324,
+     "mass_kg": 0.23089144914275184,
+     "nodes": 2976,
+     "t_s": 6.717,
+     "peak_at": "",
+     "checked_higher_pct": 2.38,
+     "move_pct": 0.29,
+     "too_coarse": false,
+     "spread_pct": 4.6,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.0855956359759356,
+     "stress_MPa": 230.28832441395494,
+     "move_mm": 0.37037649784033294,
+     "mass_kg": 0.23089144914275184,
+     "nodes": 6052,
+     "t_s": 19.948,
+     "peak_at": "",
+     "checked_higher_pct": 2.13,
+     "move_pct": 0.05,
+     "too_coarse": false,
+     "spread_pct": 2.7,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "free-bone",
+    "setup": "judged",
+    "checked": {
+     "sf": 1.0629501302416102,
+     "stress_MPa": 235.19447703832972,
+     "move_mm": 0.37054546941055766,
+     "mass_kg": 0.23089144914275184,
+     "settled": true,
+     "nodes": 13876,
+     "change_pct": {
+      "verdict": 1.8192226977016945,
+      "umax": 0.13918624013826708
+     },
+     "stop": null,
+     "s": 28.7,
+     "note": null
+    },
+    "live": {
+     "sf": 1.0883010589046578,
+     "stress_MPa": 229.71584742517612,
+     "move_mm": 0.36946838844493324,
+     "mass_kg": 0.23089144914275184,
+     "nodes": 2976,
+     "t_s": 4.378,
+     "peak_at": "",
+     "checked_higher_pct": 2.38,
+     "move_pct": 0.29,
+     "too_coarse": false,
+     "spread_pct": 4.6,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.0855956359759356,
+     "stress_MPa": 230.28832441395494,
+     "move_mm": 0.37037649784033294,
+     "mass_kg": 0.23089144914275184,
+     "nodes": 6052,
+     "t_s": 20.344,
+     "peak_at": "",
+     "checked_higher_pct": 2.13,
+     "move_pct": 0.05,
+     "too_coarse": false,
+     "spread_pct": 2.7,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "free-ergo-grip",
+    "setup": "plain",
+    "checked": {
+     "sf": 5.819597549204421,
+     "stress_MPa": 42.958297010448206,
+     "move_mm": 0.07791672603538374,
+     "mass_kg": 0.4330878701393206,
+     "settled": true,
+     "nodes": 24516,
+     "change_pct": {
+      "vm_max": 0.5863992529220985,
+      "umax": 0.06978559886503533
+     },
+     "stop": null,
+     "s": 16.1,
+     "note": null
+    },
+    "live": {
+     "sf": 5.877066071045685,
+     "stress_MPa": 42.53823199838868,
+     "move_mm": 0.0777717463888124,
+     "mass_kg": 0.4330878701393206,
+     "nodes": 3639,
+     "t_s": 30.369,
+     "peak_at": "",
+     "checked_higher_pct": 0.99,
+     "move_pct": 0.19,
+     "too_coarse": false,
+     "spread_pct": 2.1,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 5.832322526985261,
+     "stress_MPa": 42.864570476562015,
+     "move_mm": 0.07785233876331243,
+     "mass_kg": 0.4330878701393206,
+     "nodes": 7119,
+     "t_s": 137.327,
+     "peak_at": "",
+     "checked_higher_pct": 0.22,
+     "move_pct": 0.08,
+     "too_coarse": false,
+     "spread_pct": 0.6,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "free-ergo-grip",
+    "setup": "judged",
+    "checked": {
+     "sf": 5.819597549204421,
+     "stress_MPa": 42.958297010448206,
+     "move_mm": 0.07791672603538374,
+     "mass_kg": 0.4330878701393206,
+     "settled": true,
+     "nodes": 24516,
+     "change_pct": {
+      "verdict": 0.5863992529220985,
+      "umax": 0.06978559886503533
+     },
+     "stop": null,
+     "s": 32.2,
+     "note": null
+    },
+    "live": {
+     "sf": 5.877066071045685,
+     "stress_MPa": 42.53823199838868,
+     "move_mm": 0.0777717463888124,
+     "mass_kg": 0.4330878701393206,
+     "nodes": 3639,
+     "t_s": 25.635,
+     "peak_at": "",
+     "checked_higher_pct": 0.99,
+     "move_pct": 0.19,
+     "too_coarse": false,
+     "spread_pct": 2.1,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 5.818487148953289,
+     "stress_MPa": 42.966495173057744,
+     "move_mm": 0.07786148448016368,
+     "mass_kg": 0.4330878701393206,
+     "nodes": 6894,
+     "t_s": 99.922,
+     "peak_at": "",
+     "checked_higher_pct": -0.02,
+     "move_pct": 0.07,
+     "too_coarse": false,
+     "spread_pct": 0.3,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "free-spline-pipe",
+    "setup": "plain",
+    "checked": {
+     "sf": 6.3253993381135265,
+     "stress_MPa": 39.523196344874485,
+     "move_mm": 0.19061797173666495,
+     "mass_kg": 0.09993943922390244,
+     "settled": true,
+     "nodes": 66655,
+     "change_pct": {
+      "vm_max": 0.5356409384365213,
+      "umax": 0.09002510227880123
+     },
+     "stop": null,
+     "s": 8.6,
+     "note": null
+    },
+    "live": {
+     "sf": 7.2035566370565745,
+     "stress_MPa": 34.70507869875676,
+     "move_mm": 0.1689967521418385,
+     "mass_kg": 0.09993943922390244,
+     "nodes": 4381,
+     "t_s": 3.42,
+     "peak_at": "",
+     "checked_higher_pct": 13.88,
+     "move_pct": 12.79,
+     "too_coarse": false,
+     "spread_pct": 17.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 6.3623704935213015,
+     "stress_MPa": 39.293530650969,
+     "move_mm": 0.18944206750159798,
+     "mass_kg": 0.09993943922390244,
+     "nodes": 12029,
+     "t_s": 12.519,
+     "peak_at": "",
+     "checked_higher_pct": 0.58,
+     "move_pct": 0.62,
+     "too_coarse": false,
+     "spread_pct": 9.3,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "free-spline-pipe",
+    "setup": "judged",
+    "checked": {
+     "sf": 6.359687806194045,
+     "stress_MPa": 39.31010571879196,
+     "move_mm": 0.19061797173666495,
+     "mass_kg": 0.09993943922390244,
+     "settled": true,
+     "nodes": 66655,
+     "change_pct": {
+      "verdict": -0.00640030954967008,
+      "umax": 0.09002510227880123
+     },
+     "stop": null,
+     "s": 156.7,
+     "note": null
+    },
+    "live": {
+     "sf": 8.163733927374007,
+     "stress_MPa": 30.623242039003642,
+     "move_mm": 0.16146153992712942,
+     "mass_kg": 0.09993943922390244,
+     "nodes": 3408,
+     "t_s": 2.901,
+     "peak_at": "",
+     "checked_higher_pct": 28.37,
+     "move_pct": 18.06,
+     "too_coarse": true,
+     "spread_pct": 35.6,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 6.5943749514728545,
+     "stress_MPa": 37.91109875306112,
+     "move_mm": 0.18936737665271175,
+     "mass_kg": 0.09993943922390244,
+     "nodes": 11816,
+     "t_s": 11.929,
+     "peak_at": "",
+     "checked_higher_pct": 3.69,
+     "move_pct": 0.66,
+     "too_coarse": false,
+     "spread_pct": 11.1,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "free-twisted-lever",
+    "setup": "plain",
+    "checked": {
+     "sf": 1.6342541099658079,
+     "stress_MPa": 152.97498624937253,
+     "move_mm": 0.4121753430398281,
+     "mass_kg": 0.1383996401601168,
+     "settled": true,
+     "nodes": 11914,
+     "change_pct": {
+      "vm_max": 1.6046417059778273,
+      "umax": -0.3166827726280963
+     },
+     "stop": null,
+     "s": 15.6,
+     "note": null
+    },
+    "live": {
+     "sf": 1.5121556960461044,
+     "stress_MPa": 165.326891042824,
+     "move_mm": 0.4182005461844831,
+     "mass_kg": 0.1383996401601168,
+     "nodes": 4266,
+     "t_s": 5.881,
+     "peak_at": "",
+     "checked_higher_pct": -7.47,
+     "move_pct": -1.44,
+     "too_coarse": false,
+     "spread_pct": 6.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.6402941462427738,
+     "stress_MPa": 152.4116882161929,
+     "move_mm": 0.41191360219589734,
+     "mass_kg": 0.1383996401601168,
+     "nodes": 9060,
+     "t_s": 18.728,
+     "peak_at": "",
+     "checked_higher_pct": 0.37,
+     "move_pct": 0.06,
+     "too_coarse": false,
+     "spread_pct": 9.6,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "free-twisted-lever",
+    "setup": "judged",
+    "checked": {
+     "sf": 1.6342541099658079,
+     "stress_MPa": 152.97498624937253,
+     "move_mm": 0.4121753430398281,
+     "mass_kg": 0.1383996401601168,
+     "settled": true,
+     "nodes": 11914,
+     "change_pct": {
+      "verdict": 1.6046417059778273,
+      "umax": -0.3166827726280963
+     },
+     "stop": null,
+     "s": 39.8,
+     "note": null
+    },
+    "live": {
+     "sf": 1.5121556960461044,
+     "stress_MPa": 165.326891042824,
+     "move_mm": 0.4182005461844831,
+     "mass_kg": 0.1383996401601168,
+     "nodes": 4266,
+     "t_s": 2.01,
+     "peak_at": "",
+     "checked_higher_pct": -7.47,
+     "move_pct": -1.44,
+     "too_coarse": false,
+     "spread_pct": 6.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.6221346804806194,
+     "stress_MPa": 154.1179058732213,
+     "move_mm": 0.41172302663926874,
+     "mass_kg": 0.1383996401601168,
+     "nodes": 9474,
+     "t_s": 17.05,
+     "peak_at": "",
+     "checked_higher_pct": -0.74,
+     "move_pct": 0.11,
+     "too_coarse": false,
+     "spread_pct": 7.7,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "free-volute",
+    "setup": "judged",
+    "checked": {
+     "sf": 0.8300679983986226,
+     "stress_MPa": 301.18014485837676,
+     "move_mm": 0.5730327086774402,
+     "mass_kg": 0.3110334330103141,
+     "settled": false,
+     "nodes": 66863,
+     "change_pct": {
+      "verdict": 30.041079583173037,
+      "umax": 1.7621765803418787
+     },
+     "stop": "node_limit",
+     "s": 127.5,
+     "note": null
+    },
+    "live": {
+     "sf": 1.4485656859672118,
+     "stress_MPa": 172.5845106106281,
+     "move_mm": 0.5362330140224869,
+     "mass_kg": 0.3110334330103141,
+     "nodes": 3833,
+     "t_s": 14.223,
+     "peak_at": "a support",
+     "checked_higher_pct": 74.51,
+     "move_pct": 6.86,
+     "too_coarse": true,
+     "spread_pct": 67.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.049801493384414,
+     "stress_MPa": 238.14025944470205,
+     "move_mm": 0.5630769810296913,
+     "mass_kg": 0.3110334330103141,
+     "nodes": 9416,
+     "t_s": 44.783,
+     "peak_at": "",
+     "checked_higher_pct": 26.47,
+     "move_pct": 1.77,
+     "too_coarse": true,
+     "spread_pct": 66.1,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "loop-b-clamped-plate-01",
+    "setup": "own",
+    "checked": {
+     "sf": null,
+     "stress_MPa": 284.7485202862168,
+     "probe": "vm_max",
+     "move_mm": null,
+     "mass_kg": 0.07705708911794999,
+     "settled": true,
+     "nodes": 34456,
+     "change_pct": {
+      "center_uz": 0.17046046596518316,
+      "sig_center": 0.07494959331946216
+     },
+     "stop": null,
+     "s": 29.1,
+     "note": null
+    },
+    "live": {
+     "sf": null,
+     "stress_MPa": 249.41961300657073,
+     "move_mm": null,
+     "mass_kg": 0.07705708911794999,
+     "nodes": 3417,
+     "t_s": 4.192,
+     "peak_at": "a support",
+     "checked_higher_pct": 14.16,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 19.2,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": null,
+     "stress_MPa": 272.7097999651232,
+     "move_mm": null,
+     "mass_kg": 0.07705708911794999,
+     "nodes": 10581,
+     "t_s": 25.246,
+     "peak_at": "a support",
+     "checked_higher_pct": 4.41,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 20.1,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "loop-b-lame-cylinder-01",
+    "setup": "own",
+    "checked": {
+     "sf": null,
+     "stress_MPa": 231.67085011116708,
+     "probe": "vm_max",
+     "move_mm": null,
+     "mass_kg": 0.0739761057664347,
+     "settled": true,
+     "nodes": 10127,
+     "change_pct": {
+      "hoop_bore": -0.11840599826926645
+     },
+     "stop": null,
+     "s": 12.6,
+     "note": null
+    },
+    "live": {
+     "sf": null,
+     "stress_MPa": 232.05925783236538,
+     "move_mm": null,
+     "mass_kg": 0.0739761057664347,
+     "nodes": 3454,
+     "t_s": 2.913,
+     "peak_at": "a support",
+     "checked_higher_pct": -0.17,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 1.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": null,
+     "stress_MPa": 231.6538003529745,
+     "move_mm": null,
+     "mass_kg": 0.0739761057664347,
+     "nodes": 6403,
+     "t_s": 6.279,
+     "peak_at": "a support",
+     "checked_higher_pct": 0.01,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 1.0,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "loop-b-rotating-ring-01",
+    "setup": "own",
+    "checked": {
+     "sf": null,
+     "stress_MPa": 89.84286277437177,
+     "probe": "vm_max",
+     "move_mm": null,
+     "mass_kg": 0.0739761057664347,
+     "settled": true,
+     "nodes": 10127,
+     "change_pct": {
+      "hoop_bore": -0.07471476135358923
+     },
+     "stop": null,
+     "s": 30.6,
+     "note": null
+    },
+    "live": {
+     "sf": null,
+     "stress_MPa": 90.00281185725231,
+     "move_mm": null,
+     "mass_kg": 0.0739761057664347,
+     "nodes": 3454,
+     "t_s": 5.364,
+     "peak_at": "a support",
+     "checked_higher_pct": -0.18,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 1.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": null,
+     "stress_MPa": 89.78606217941378,
+     "move_mm": null,
+     "mass_kg": 0.0739761057664347,
+     "nodes": 5938,
+     "t_s": 17.814,
+     "peak_at": "a support",
+     "checked_higher_pct": 0.06,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 0.9,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "loop-b-shaft-torsion-01",
+    "setup": "own",
+    "checked": {
+     "sf": null,
+     "stress_MPa": 221.0456463230889,
+     "probe": "vm_max",
+     "move_mm": null,
+     "mass_kg": 0.24651282753497789,
+     "settled": true,
+     "nodes": 42703,
+     "change_pct": {
+      "tau_surface": -0.4648982302613569
+     },
+     "stop": null,
+     "s": 57.2,
+     "note": null
+    },
+    "live": {
+     "sf": null,
+     "stress_MPa": 223.6793629454966,
+     "move_mm": null,
+     "mass_kg": 0.24651282753497789,
+     "nodes": 3984,
+     "t_s": 12.735,
+     "peak_at": "",
+     "checked_higher_pct": -1.18,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 6.2,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": null,
+     "stress_MPa": 222.96060432202225,
+     "move_mm": null,
+     "mass_kg": 0.24651282753497789,
+     "nodes": 7285,
+     "t_s": 27.416,
+     "peak_at": "",
+     "checked_higher_pct": -0.86,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 6.4,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "loop-f-battery-bracket-01",
+    "setup": "own",
+    "checked": {
+     "sf": 4.327615685694489,
+     "stress_MPa": 63.77645799564753,
+     "move_mm": null,
+     "mass_kg": 0.14538355338649323,
+     "settled": true,
+     "nodes": 155996,
+     "change_pct": {
+      "verdict": 0.3725910800424973
+     },
+     "stop": null,
+     "s": 366.3,
+     "note": null
+    },
+    "live": {
+     "sf": 4.129458227918192,
+     "stress_MPa": 66.8368548043508,
+     "move_mm": null,
+     "mass_kg": 0.14538355338649323,
+     "nodes": 4612,
+     "t_s": 6.103,
+     "peak_at": "a support",
+     "checked_higher_pct": -4.58,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 8.9,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 4.353873899635349,
+     "stress_MPa": 63.391822170852464,
+     "move_mm": null,
+     "mass_kg": 0.14538355338649323,
+     "nodes": 10479,
+     "t_s": 30.95,
+     "peak_at": "",
+     "checked_higher_pct": 0.61,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 2.7,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "loop-f-brake-pedal-01",
+    "setup": "own",
+    "checked": {
+     "sf": 6.759674198507157,
+     "stress_MPa": 74.41187034000622,
+     "move_mm": null,
+     "mass_kg": 0.17811710228766903,
+     "settled": true,
+     "nodes": 197824,
+     "change_pct": {
+      "verdict": 0.2247053031287286
+     },
+     "stop": null,
+     "s": 640.5,
+     "note": "full Check of the round before; same setup"
+    },
+    "live": {
+     "sf": 6.504393407229363,
+     "stress_MPa": 77.33234577123461,
+     "move_mm": null,
+     "mass_kg": 0.17811710228766903,
+     "nodes": 3501,
+     "t_s": 1.222,
+     "peak_at": "a support",
+     "checked_higher_pct": -3.78,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 10.1,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 6.789792894152614,
+     "stress_MPa": 74.08178833159769,
+     "move_mm": null,
+     "mass_kg": 0.17811710228766903,
+     "nodes": 10120,
+     "t_s": 5.943,
+     "peak_at": "",
+     "checked_higher_pct": 0.45,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 2.7,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "loop-f-rocker-arm-01",
+    "setup": "own",
+    "checked": {
+     "sf": 1.6242457204694662,
+     "stress_MPa": 267.81662067379136,
+     "move_mm": null,
+     "mass_kg": 0.22439104727293124,
+     "settled": true,
+     "nodes": 51276,
+     "change_pct": {
+      "vm_max": 0.7693420803368323
+     },
+     "stop": null,
+     "s": 107.0,
+     "note": null
+    },
+    "live": {
+     "sf": 1.6096214535829143,
+     "stress_MPa": 270.2498770948398,
+     "move_mm": null,
+     "mass_kg": 0.22439104727293124,
+     "nodes": 3405,
+     "t_s": 2.44,
+     "peak_at": "",
+     "checked_higher_pct": -0.9,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 8.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.6240550569508116,
+     "stress_MPa": 267.84806225517946,
+     "move_mm": null,
+     "mass_kg": 0.22439104727293124,
+     "nodes": 13762,
+     "t_s": 14.315,
+     "peak_at": "",
+     "checked_higher_pct": -0.01,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 0.5,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "nafems-le10",
+    "setup": "own",
+    "checked": {
+     "sf": null,
+     "stress_MPa": -5.39116,
+     "probe": "syy_D",
+     "move_mm": null,
+     "mass_kg": 25663.3396296743,
+     "settled": true,
+     "nodes": 30008,
+     "change_pct": {
+      "syy_D": -0.8011481774523044,
+      "uz_D": 1.2993871755268893
+     },
+     "stop": null,
+     "s": 22.6,
+     "note": null
+    },
+    "live": {
+     "sf": null,
+     "stress_MPa": -5.43685,
+     "move_mm": null,
+     "mass_kg": 25663.3396296743,
+     "nodes": 3790,
+     "t_s": 2.204,
+     "peak_at": "a support",
+     "checked_higher_pct": -0.84,
+     "move_pct": null,
+     "too_coarse": true,
+     "spread_pct": 82.2,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": null,
+     "stress_MPa": -5.48912,
+     "move_mm": null,
+     "mass_kg": 25663.3396296743,
+     "nodes": 9369,
+     "t_s": 3.076,
+     "peak_at": "",
+     "checked_higher_pct": -1.78,
+     "move_pct": null,
+     "too_coarse": true,
+     "spread_pct": 55.9,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "nasty-knife-edge",
+    "setup": "judged",
+    "checked": {
+     "sf": 43.532767846630165,
+     "stress_MPa": 5.742800478039264,
+     "move_mm": 0.0006283848533414853,
+     "mass_kg": 0.033676269537113286,
+     "settled": false,
+     "nodes": 59379,
+     "change_pct": {
+      "verdict": -5.902098342560613,
+      "umax": 0.1924341064890811
+     },
+     "stop": "stalled",
+     "s": 79.7,
+     "note": null
+    },
+    "live": {
+     "sf": 42.173035766251054,
+     "stress_MPa": 5.927958361490836,
+     "move_mm": 0.0006180271795495727,
+     "mass_kg": 0.033676269537113286,
+     "nodes": 3129,
+     "t_s": 2.797,
+     "peak_at": "a support",
+     "checked_higher_pct": -3.12,
+     "move_pct": 1.68,
+     "too_coarse": false,
+     "spread_pct": 23.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 39.607798840174624,
+     "stress_MPa": 6.311888247281802,
+     "move_mm": 0.0006240295987515336,
+     "mass_kg": 0.033676269537113286,
+     "nodes": 15339,
+     "t_s": 16.303,
+     "peak_at": "a support",
+     "checked_higher_pct": -9.02,
+     "move_pct": 0.7,
+     "too_coarse": false,
+     "spread_pct": 18.0,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "nasty-sliver-steps",
+    "setup": "judged",
+    "checked": {
+     "sf": 11.41331324817981,
+     "stress_MPa": 21.90424415450701,
+     "move_mm": 0.007273406101153778,
+     "mass_kg": 0.09416944210646333,
+     "settled": true,
+     "nodes": 53665,
+     "change_pct": {
+      "verdict": -1.4491049887869867,
+      "umax": 0.41722842614080324
+     },
+     "stop": null,
+     "s": 48.2,
+     "note": null
+    },
+    "live": {
+     "sf": 8.839206334400798,
+     "stress_MPa": 28.283082274823634,
+     "move_mm": 0.007173165506398762,
+     "mass_kg": 0.09416944210646333,
+     "nodes": 4345,
+     "t_s": 1.342,
+     "peak_at": "a support",
+     "checked_higher_pct": -22.55,
+     "move_pct": 1.4,
+     "too_coarse": false,
+     "spread_pct": 18.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 11.50964680732964,
+     "stress_MPa": 21.720909788543082,
+     "move_mm": 0.007248062206179042,
+     "mass_kg": 0.09416944210646333,
+     "nodes": 9663,
+     "t_s": 5.55,
+     "peak_at": "",
+     "checked_higher_pct": 0.84,
+     "move_pct": 0.35,
+     "too_coarse": false,
+     "spread_pct": 4.9,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "nist-ctc-05",
+    "setup": "plain",
+    "checked": {
+     "sf": 2.3536923059184183,
+     "stress_MPa": 106.21609263512003,
+     "move_mm": 0.23086809785595533,
+     "mass_kg": 99.65341655861606,
+     "settled": false,
+     "nodes": 69790,
+     "change_pct": {
+      "vm_max": 5.372693492075853,
+      "umax": 1.6994039641694991
+     },
+     "stop": "node_limit",
+     "s": 12.6,
+     "note": null
+    },
+    "live": {
+     "sf": 2.980367784718293,
+     "stress_MPa": 83.88226489424031,
+     "move_mm": 0.2103201019228395,
+     "mass_kg": 99.65341655861606,
+     "nodes": 8233,
+     "t_s": 0.436,
+     "peak_at": "",
+     "checked_higher_pct": 26.63,
+     "move_pct": 9.77,
+     "too_coarse": false,
+     "spread_pct": 15.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 2.882888026041606,
+     "stress_MPa": 86.71859529114849,
+     "move_mm": 0.22388422810188507,
+     "mass_kg": 99.65341655861606,
+     "nodes": 17586,
+     "t_s": 4.337,
+     "peak_at": "",
+     "checked_higher_pct": 22.48,
+     "move_pct": 3.12,
+     "too_coarse": true,
+     "spread_pct": 37.7,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "nist-ctc-05",
+    "setup": "judged",
+    "checked": {
+     "sf": 2.9535336547827056,
+     "stress_MPa": 84.64437152939527,
+     "move_mm": 0.23086809785595533,
+     "mass_kg": 99.65341655861606,
+     "settled": false,
+     "nodes": 69790,
+     "change_pct": {
+      "verdict": -3.1517743846118274,
+      "umax": 1.6994039641694991
+     },
+     "stop": "stalled",
+     "s": 61.2,
+     "note": null
+    },
+    "live": {
+     "sf": 3.1106782091617733,
+     "stress_MPa": 80.36832587301497,
+     "move_mm": 0.2103201019228395,
+     "mass_kg": 99.65341655861606,
+     "nodes": 8233,
+     "t_s": 0.326,
+     "peak_at": "",
+     "checked_higher_pct": 5.32,
+     "move_pct": 9.77,
+     "too_coarse": false,
+     "spread_pct": 11.9,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 2.8922638939011063,
+     "stress_MPa": 86.4374791412267,
+     "move_mm": 0.22428684694705128,
+     "mass_kg": 99.65341655861606,
+     "nodes": 17520,
+     "t_s": 4.113,
+     "peak_at": "",
+     "checked_higher_pct": -2.07,
+     "move_pct": 2.93,
+     "too_coarse": true,
+     "spread_pct": 38.2,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "nist-d2mi-bracket",
+    "setup": "judged",
+    "checked": {
+     "sf": 160.53848965334052,
+     "stress_MPa": 1.5572589510455628,
+     "move_mm": 2.5675539926722808e-05,
+     "mass_kg": 0.17951817147565838,
+     "settled": true,
+     "nodes": 28346,
+     "change_pct": {
+      "verdict": -1.8936266695367299,
+      "umax": 0.11692570208368114
+     },
+     "stop": null,
+     "s": 28.2,
+     "note": null
+    },
+    "live": {
+     "sf": 144.0759530538617,
+     "stress_MPa": 1.735195878985714,
+     "move_mm": 2.530902822951944e-05,
+     "mass_kg": 0.17951817147565838,
+     "nodes": 7033,
+     "t_s": 0.604,
+     "peak_at": "a support",
+     "checked_higher_pct": -10.25,
+     "move_pct": 1.45,
+     "too_coarse": true,
+     "spread_pct": 32.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 154.71809584327528,
+     "stress_MPa": 1.6158420166522887,
+     "move_mm": 2.5812879911561893e-05,
+     "mass_kg": 0.17951817147565838,
+     "nodes": 10562,
+     "t_s": 5.307,
+     "peak_at": "a support",
+     "checked_higher_pct": -3.63,
+     "move_pct": -0.53,
+     "too_coarse": false,
+     "spread_pct": 16.8,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "nist-ftc-06",
+    "setup": "plain",
+    "checked": {
+     "sf": 33.23158464719316,
+     "stress_MPa": 7.522963549711909,
+     "move_mm": 0.0028842816537921465,
+     "mass_kg": 26.089107561232396,
+     "settled": false,
+     "nodes": 70712,
+     "change_pct": {
+      "vm_max": 0.9028306129765351,
+      "umax": 3.3380256530050945
+     },
+     "stop": "node_limit",
+     "s": 47.3,
+     "note": null
+    },
+    "live": {
+     "sf": 33.96305824943187,
+     "stress_MPa": 7.3609389991898615,
+     "move_mm": 0.002584322440516324,
+     "mass_kg": 26.089107561232396,
+     "nodes": 19246,
+     "t_s": 4.388,
+     "peak_at": "",
+     "checked_higher_pct": 2.2,
+     "move_pct": 11.61,
+     "too_coarse": true,
+     "spread_pct": 60.6,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 36.2159809283845,
+     "stress_MPa": 6.903029921911102,
+     "move_mm": 0.002865691017739917,
+     "mass_kg": 26.089107561232396,
+     "nodes": 17827,
+     "t_s": 28.272,
+     "peak_at": "",
+     "checked_higher_pct": 8.98,
+     "move_pct": 0.65,
+     "too_coarse": true,
+     "spread_pct": 56.4,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "nist-ftc-06",
+    "setup": "judged",
+    "checked": {
+     "sf": 33.23158464719316,
+     "stress_MPa": 7.522963549711909,
+     "move_mm": 0.0028842816537921465,
+     "mass_kg": 26.089107561232396,
+     "settled": false,
+     "nodes": 70712,
+     "change_pct": {
+      "verdict": 0.9028306129765351,
+      "umax": 3.3380256530050945
+     },
+     "stop": "node_limit",
+     "s": 78.2,
+     "note": null
+    },
+    "live": {
+     "sf": 33.96305824943187,
+     "stress_MPa": 7.3609389991898615,
+     "move_mm": 0.002584322440516324,
+     "mass_kg": 26.089107561232396,
+     "nodes": 19246,
+     "t_s": 4.581,
+     "peak_at": "",
+     "checked_higher_pct": 2.2,
+     "move_pct": 11.61,
+     "too_coarse": true,
+     "spread_pct": 60.6,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 30.897611994756144,
+     "stress_MPa": 8.09124019171544,
+     "move_mm": 0.00286547197079162,
+     "mass_kg": 26.089107561232396,
+     "nodes": 23316,
+     "t_s": 19.42,
+     "peak_at": "",
+     "checked_higher_pct": -7.02,
+     "move_pct": 0.66,
+     "too_coarse": true,
+     "spread_pct": 35.5,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "nist-ftc-09",
+    "setup": "judged",
+    "checked": {
+     "sf": 86.60851146269319,
+     "stress_MPa": 2.886552323528711,
+     "move_mm": 6.622181910138758e-05,
+     "mass_kg": 1.0711117159672217,
+     "settled": false,
+     "nodes": 62588,
+     "change_pct": {
+      "verdict": -10.425430965991689,
+      "umax": -1.3547571264043823
+     },
+     "stop": "stalled",
+     "s": 60.1,
+     "note": null
+    },
+    "live": {
+     "sf": 85.50630779573245,
+     "stress_MPa": 2.9237609065898327,
+     "move_mm": 6.598346602989948e-05,
+     "mass_kg": 1.0711117159672217,
+     "nodes": 31295,
+     "t_s": 17.114,
+     "peak_at": "a support",
+     "checked_higher_pct": -1.27,
+     "move_pct": 0.36,
+     "too_coarse": false,
+     "spread_pct": 27.6,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": null
+   },
+   {
+    "part": "nist-ftc-11",
+    "setup": "judged",
+    "checked": {
+     "sf": 145.4211546189519,
+     "stress_MPa": 1.7191446502751047,
+     "move_mm": 2.4694500632742433e-05,
+     "mass_kg": 0.040256355614206304,
+     "settled": true,
+     "nodes": 24382,
+     "change_pct": {
+      "verdict": -0.11914672889011824,
+      "umax": -0.14247755161000963
+     },
+     "stop": null,
+     "s": 33.6,
+     "note": null
+    },
+    "live": {
+     "sf": 140.00763139031915,
+     "stress_MPa": 1.7856169518577134,
+     "move_mm": 2.4806337597155644e-05,
+     "mass_kg": 0.040256355614206304,
+     "nodes": 4182,
+     "t_s": 7.385,
+     "peak_at": "a support",
+     "checked_higher_pct": -3.72,
+     "move_pct": -0.45,
+     "too_coarse": false,
+     "spread_pct": 10.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 144.85679576545556,
+     "stress_MPa": 1.725842399584668,
+     "move_mm": 2.468408063108292e-05,
+     "mass_kg": 0.040256355614206304,
+     "nodes": 10663,
+     "t_s": 16.248,
+     "peak_at": "a support",
+     "checked_higher_pct": -0.39,
+     "move_pct": 0.04,
+     "too_coarse": false,
+     "spread_pct": 7.1,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "occt-linkrods",
+    "setup": "plain",
+    "checked": {
+     "sf": 1.0255745275321657,
+     "stress_MPa": 243.76580471589284,
+     "move_mm": 0.009372266514531049,
+     "mass_kg": 3.019371473689246e-05,
+     "settled": false,
+     "nodes": 57316,
+     "change_pct": {
+      "vm_max": 11.892741487203073,
+      "umax": 0.5173405402900455
+     },
+     "stop": "node_limit",
+     "s": 22.2,
+     "note": "full Check of the round before; same setup"
+    },
+    "live": {
+     "sf": 1.1762995982059126,
+     "stress_MPa": 212.53088956359332,
+     "move_mm": 0.00918946495574688,
+     "mass_kg": 3.019371473689246e-05,
+     "nodes": 4635,
+     "t_s": 2.835,
+     "peak_at": "",
+     "checked_higher_pct": 14.7,
+     "move_pct": 1.99,
+     "too_coarse": false,
+     "spread_pct": 7.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.194764655179278,
+     "stress_MPa": 209.24623013934635,
+     "move_mm": 0.009308559283852684,
+     "mass_kg": 3.019371473689246e-05,
+     "nodes": 9538,
+     "t_s": 7.312,
+     "peak_at": "",
+     "checked_higher_pct": 16.5,
+     "move_pct": 0.68,
+     "too_coarse": false,
+     "spread_pct": 16.1,
+     "names_pct": 6,
+     "holds": false
+    }
+   },
+   {
+    "part": "occt-linkrods",
+    "setup": "judged",
+    "checked": {
+     "sf": 1.0255745275321657,
+     "stress_MPa": 243.76580471589284,
+     "move_mm": 0.009372266514531049,
+     "mass_kg": 3.019371473689246e-05,
+     "settled": false,
+     "nodes": 57316,
+     "change_pct": {
+      "verdict": 11.892741487203073,
+      "umax": 0.5173405402900455
+     },
+     "stop": "node_limit",
+     "s": 95.8,
+     "note": "full Check of the round before; same setup"
+    },
+    "live": {
+     "sf": 1.1750607360922827,
+     "stress_MPa": 212.75496008094547,
+     "move_mm": 0.009138182653755614,
+     "mass_kg": 3.019371473689246e-05,
+     "nodes": 3548,
+     "t_s": 2.434,
+     "peak_at": "",
+     "checked_higher_pct": 14.58,
+     "move_pct": 2.56,
+     "too_coarse": false,
+     "spread_pct": 5.2,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.1844538886106482,
+     "stress_MPa": 211.06773543818355,
+     "move_mm": 0.009271117225005841,
+     "mass_kg": 3.019371473689246e-05,
+     "nodes": 8900,
+     "t_s": 6.181,
+     "peak_at": "",
+     "checked_higher_pct": 15.49,
+     "move_pct": 1.09,
+     "too_coarse": false,
+     "spread_pct": 10.8,
+     "names_pct": 6,
+     "holds": false
+    }
+   },
+   {
+    "part": "plate-hole-01",
+    "setup": "own",
+    "checked": {
+     "sf": null,
+     "stress_MPa": 240.5884102564102,
+     "probe": "sig_hole",
+     "move_mm": null,
+     "mass_kg": 0.1853185896558128,
+     "settled": true,
+     "nodes": 40588,
+     "change_pct": {
+      "tip_ux": 0.030766927968972624,
+      "sig_hole": -0.47843378088060495
+     },
+     "stop": null,
+     "s": 35.8,
+     "note": null
+    },
+    "live": {
+     "sf": null,
+     "stress_MPa": 240.4263333333333,
+     "move_mm": null,
+     "mass_kg": 0.1853185896558128,
+     "nodes": 4140,
+     "t_s": 2.571,
+     "peak_at": "",
+     "checked_higher_pct": 0.07,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 5.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": null,
+     "stress_MPa": 241.55009523809522,
+     "move_mm": null,
+     "mass_kg": 0.1853185896558128,
+     "nodes": 9424,
+     "t_s": 8.282,
+     "peak_at": "",
+     "checked_higher_pct": -0.4,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 3.7,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "plate-size-01",
+    "setup": "own",
+    "checked": {
+     "sf": 1.4314667065785798,
+     "stress_MPa": 244.5044641216648,
+     "move_mm": null,
+     "mass_kg": 0.1853185896558128,
+     "settled": true,
+     "nodes": 40588,
+     "change_pct": {
+      "tip_ux": 0.030766927968972624,
+      "sig_hole": -0.47843378088060495
+     },
+     "stop": null,
+     "s": 29.1,
+     "note": null
+    },
+    "live": {
+     "sf": 1.4345340161703601,
+     "stress_MPa": 243.98166655842846,
+     "move_mm": null,
+     "mass_kg": 0.1853185896558128,
+     "nodes": 4140,
+     "t_s": 1.64,
+     "peak_at": "",
+     "checked_higher_pct": 0.21,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 5.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.4281052840290118,
+     "stress_MPa": 245.07996988329174,
+     "move_mm": null,
+     "mass_kg": 0.1853185896558128,
+     "nodes": 9000,
+     "t_s": 11.631,
+     "peak_at": "",
+     "checked_higher_pct": -0.23,
+     "move_pct": null,
+     "too_coarse": false,
+     "spread_pct": 3.2,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "sheet-l-bracket",
+    "setup": "judged",
+    "checked": {
+     "sf": 4.818870531463161,
+     "stress_MPa": 51.879376789168916,
+     "move_mm": 0.010019033821761458,
+     "mass_kg": 0.03265185035219707,
+     "settled": true,
+     "nodes": 34147,
+     "change_pct": {
+      "verdict": 1.410439861853896,
+      "umax": 1.7643895681546784
+     },
+     "stop": null,
+     "s": 28.7,
+     "note": null
+    },
+    "live": {
+     "sf": 7.597892424040525,
+     "stress_MPa": 32.90386149835103,
+     "move_mm": 0.009369399385243431,
+     "mass_kg": 0.03265185035219707,
+     "nodes": 4066,
+     "t_s": 0.392,
+     "peak_at": "a support",
+     "checked_higher_pct": 57.67,
+     "move_pct": 6.93,
+     "too_coarse": true,
+     "spread_pct": 49.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 4.877385053833109,
+     "stress_MPa": 51.25697422710689,
+     "move_mm": 0.00983101768223921,
+     "mass_kg": 0.03265185035219707,
+     "nodes": 8752,
+     "t_s": 0.816,
+     "peak_at": "a support",
+     "checked_higher_pct": 1.21,
+     "move_pct": 1.91,
+     "too_coarse": true,
+     "spread_pct": 45.3,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "sheet-u-channel-slots",
+    "setup": "plain",
+    "checked": {
+     "sf": 1.8382920266321376,
+     "stress_MPa": 135.995802831183,
+     "move_mm": 0.18346745679876988,
+     "mass_kg": 0.1125383128557305,
+     "settled": true,
+     "nodes": 108617,
+     "change_pct": {
+      "vm_max": 1.1286963618611479,
+      "umax": 0.4852137052320238
+     },
+     "stop": null,
+     "s": 16.1,
+     "note": null
+    },
+    "live": {
+     "sf": 1.9526465968405735,
+     "stress_MPa": 128.03136031092654,
+     "move_mm": 0.149920868506819,
+     "mass_kg": 0.1125383128557305,
+     "nodes": 3831,
+     "t_s": 0.153,
+     "peak_at": "a support",
+     "checked_higher_pct": 6.22,
+     "move_pct": 22.38,
+     "too_coarse": true,
+     "spread_pct": 41.0,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.9002974277858284,
+     "stress_MPa": 131.55835310017378,
+     "move_mm": 0.18105731917191997,
+     "mass_kg": 0.1125383128557305,
+     "nodes": 9046,
+     "t_s": 1.203,
+     "peak_at": "",
+     "checked_higher_pct": 3.37,
+     "move_pct": 1.33,
+     "too_coarse": true,
+     "spread_pct": 54.3,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "sheet-u-channel-slots",
+    "setup": "judged",
+    "checked": {
+     "sf": 1.8382920266321376,
+     "stress_MPa": 135.995802831183,
+     "move_mm": 0.18346745679876988,
+     "mass_kg": 0.1125383128557305,
+     "settled": true,
+     "nodes": 108617,
+     "change_pct": {
+      "verdict": 1.1286963618611479,
+      "umax": 0.4852137052320238
+     },
+     "stop": null,
+     "s": 60.1,
+     "note": null
+    },
+    "live": {
+     "sf": 2.505637470329585,
+     "stress_MPa": 99.77500853988892,
+     "move_mm": 0.149920868506819,
+     "mass_kg": 0.1125383128557305,
+     "nodes": 3831,
+     "t_s": 0.183,
+     "peak_at": "a support",
+     "checked_higher_pct": 36.3,
+     "move_pct": 22.38,
+     "too_coarse": false,
+     "spread_pct": 25.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.877031187835425,
+     "stress_MPa": 133.18904961206195,
+     "move_mm": 0.1814332499695494,
+     "mass_kg": 0.1125383128557305,
+     "nodes": 10530,
+     "t_s": 1.304,
+     "peak_at": "a support",
+     "checked_higher_pct": 2.11,
+     "move_pct": 1.12,
+     "too_coarse": false,
+     "spread_pct": 10.9,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "sheet-z-bracket",
+    "setup": "plain",
+    "checked": {
+     "sf": 2.447149108184575,
+     "stress_MPa": 102.159692339084,
+     "move_mm": 0.1415426849767942,
+     "mass_kg": 0.0494456195080185,
+     "settled": false,
+     "nodes": 120629,
+     "change_pct": {
+      "vm_max": 10.665344207427307,
+      "umax": 0.3774014605476772
+     },
+     "stop": "pass_cap",
+     "s": 8.1,
+     "note": null
+    },
+    "live": {
+     "sf": 3.2408460184220917,
+     "stress_MPa": 77.1403511857439,
+     "move_mm": 0.12679418629077596,
+     "mass_kg": 0.0494456195080185,
+     "nodes": 3950,
+     "t_s": 3.011,
+     "peak_at": "a support",
+     "checked_higher_pct": 32.43,
+     "move_pct": 11.63,
+     "too_coarse": true,
+     "spread_pct": 42.3,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 2.8489537650137535,
+     "stress_MPa": 87.7515118251816,
+     "move_mm": 0.13955437064975787,
+     "mass_kg": 0.0494456195080185,
+     "nodes": 11929,
+     "t_s": 24.784,
+     "peak_at": "",
+     "checked_higher_pct": 16.42,
+     "move_pct": 1.42,
+     "too_coarse": true,
+     "spread_pct": 48.7,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "sheet-z-bracket",
+    "setup": "judged",
+    "checked": {
+     "sf": 2.7254874584626148,
+     "stress_MPa": 91.72671083983607,
+     "move_mm": 0.1415426849767942,
+     "mass_kg": 0.0494456195080185,
+     "settled": true,
+     "nodes": 120629,
+     "change_pct": {
+      "verdict": 0.4264720868802696,
+      "umax": 0.3774014605476772
+     },
+     "stop": null,
+     "s": 81.7,
+     "note": null
+    },
+    "live": {
+     "sf": 3.2408460184220917,
+     "stress_MPa": 77.1403511857439,
+     "move_mm": 0.12679418629077596,
+     "mass_kg": 0.0494456195080185,
+     "nodes": 3950,
+     "t_s": 23.377,
+     "peak_at": "a support",
+     "checked_higher_pct": 18.91,
+     "move_pct": 11.63,
+     "too_coarse": true,
+     "spread_pct": 42.3,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 2.818219931575737,
+     "stress_MPa": 88.7084777163643,
+     "move_mm": 0.13959699135339557,
+     "mass_kg": 0.0494456195080185,
+     "nodes": 11872,
+     "t_s": 80.573,
+     "peak_at": "",
+     "checked_higher_pct": 3.4,
+     "move_pct": 1.39,
+     "too_coarse": false,
+     "spread_pct": 21.6,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "thin-enclosure",
+    "setup": "judged",
+    "checked": {
+     "sf": 20.411492901584033,
+     "stress_MPa": 12.248001711849248,
+     "move_mm": 0.0017376900753356451,
+     "mass_kg": 0.21385935417667407,
+     "settled": true,
+     "nodes": 38048,
+     "change_pct": {
+      "verdict": -0.5094718745433213,
+      "umax": 0.7229141124207361
+     },
+     "stop": null,
+     "s": 94.4,
+     "note": null
+    },
+    "live": {
+     "sf": 20.187321637196778,
+     "stress_MPa": 12.384010345352339,
+     "move_mm": 0.0017232772763502106,
+     "mass_kg": 0.21385935417667407,
+     "nodes": 17625,
+     "t_s": 2.29,
+     "peak_at": "a support",
+     "checked_higher_pct": -1.1,
+     "move_pct": 0.84,
+     "too_coarse": false,
+     "spread_pct": 1.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 20.35146390739364,
+     "stress_MPa": 12.28412860802488,
+     "move_mm": 0.00173389914747427,
+     "mass_kg": 0.21385935417667407,
+     "nodes": 19822,
+     "t_s": 10.131,
+     "peak_at": "a support",
+     "checked_higher_pct": -0.29,
+     "move_pct": 0.22,
+     "too_coarse": false,
+     "spread_pct": 3.1,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "turned-flange",
+    "setup": "judged",
+    "checked": {
+     "sf": 249.51871046755048,
+     "stress_MPa": 1.0019288715124717,
+     "move_mm": 6.729640831270269e-05,
+     "mass_kg": 0.8154571056316307,
+     "settled": true,
+     "nodes": 29027,
+     "change_pct": {
+      "verdict": -1.261226906189561,
+      "umax": 0.5768696159693221
+     },
+     "stop": null,
+     "s": 32.7,
+     "note": null
+    },
+    "live": {
+     "sf": 243.9886682131438,
+     "stress_MPa": 1.024637749904044,
+     "move_mm": 6.622833487201682e-05,
+     "mass_kg": 0.8154571056316307,
+     "nodes": 4525,
+     "t_s": 15.39,
+     "peak_at": "",
+     "checked_higher_pct": -2.22,
+     "move_pct": 1.61,
+     "too_coarse": false,
+     "spread_pct": 10.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 247.69963597164246,
+     "stress_MPa": 1.0092869092008714,
+     "move_mm": 6.73682222922952e-05,
+     "mass_kg": 0.8154571056316307,
+     "nodes": 8964,
+     "t_s": 96.919,
+     "peak_at": "",
+     "checked_higher_pct": -0.73,
+     "move_pct": -0.11,
+     "too_coarse": false,
+     "spread_pct": 5.0,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "turned-stepped-shaft",
+    "setup": "plain",
+    "checked": {
+     "sf": 15.78356231572927,
+     "stress_MPa": 15.839263342398944,
+     "move_mm": 0.0069440531710456355,
+     "mass_kg": 0.30567083458546995,
+     "settled": true,
+     "nodes": 17297,
+     "change_pct": {
+      "vm_max": 1.8602394172048342,
+      "umax": 1.539555271373927
+     },
+     "stop": null,
+     "s": 17.6,
+     "note": null
+    },
+    "live": {
+     "sf": 16.12991879591899,
+     "stress_MPa": 15.499148083947711,
+     "move_mm": 0.0067902225536456435,
+     "mass_kg": 0.30567083458546995,
+     "nodes": 4192,
+     "t_s": 0.731,
+     "peak_at": "",
+     "checked_higher_pct": 2.19,
+     "move_pct": 2.27,
+     "too_coarse": false,
+     "spread_pct": 3.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 15.649911437597387,
+     "stress_MPa": 15.974531293474246,
+     "move_mm": 0.006936913459400447,
+     "mass_kg": 0.30567083458546995,
+     "nodes": 10380,
+     "t_s": 5.966,
+     "peak_at": "",
+     "checked_higher_pct": -0.85,
+     "move_pct": 0.1,
+     "too_coarse": false,
+     "spread_pct": 13.3,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "turned-stepped-shaft",
+    "setup": "judged",
+    "checked": {
+     "sf": 15.78356231572927,
+     "stress_MPa": 15.839263342398944,
+     "move_mm": 0.0069440531710456355,
+     "mass_kg": 0.30567083458546995,
+     "settled": true,
+     "nodes": 17297,
+     "change_pct": {
+      "verdict": 1.8602394172048342,
+      "umax": 1.539555271373927
+     },
+     "stop": null,
+     "s": 20.2,
+     "note": null
+    },
+    "live": {
+     "sf": 16.12991879591899,
+     "stress_MPa": 15.499148083947711,
+     "move_mm": 0.0067902225536456435,
+     "mass_kg": 0.30567083458546995,
+     "nodes": 4192,
+     "t_s": 0.955,
+     "peak_at": "",
+     "checked_higher_pct": 2.19,
+     "move_pct": 2.27,
+     "too_coarse": false,
+     "spread_pct": 3.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 15.442014206649969,
+     "stress_MPa": 16.18959785002268,
+     "move_mm": 0.006930974179417131,
+     "mass_kg": 0.30567083458546995,
+     "nodes": 9587,
+     "t_s": 5.597,
+     "peak_at": "",
+     "checked_higher_pct": -2.16,
+     "move_pct": 0.19,
+     "too_coarse": false,
+     "spread_pct": 12.5,
+     "names_pct": 6,
+     "holds": true
+    }
+   }
+  ]
+ },
+ "uploads": [
+  {
+   "part": "blade-impeller",
+   "opened": true,
+   "open_s": 29.72,
+   "faces": 35,
+   "solids": 1,
+   "live_s": 47.888,
+   "refined_s": 81.079,
+   "message": null
+  },
+  {
+   "part": "blade-propeller",
+   "opened": true,
+   "open_s": 9.33,
+   "faces": 16,
+   "solids": 1,
+   "live_s": 3.483,
+   "refined_s": 4.62,
+   "message": null
+  },
+  {
+   "part": "blade-turbine",
+   "opened": true,
+   "open_s": 8.8,
+   "faces": 21,
+   "solids": 1,
+   "live_s": 7.071,
+   "refined_s": 22.898,
+   "message": null
+  },
+  {
+   "part": "fc-antenna",
+   "opened": true,
+   "open_s": 12.26,
+   "faces": 179,
+   "solids": 1,
+   "live_s": 26.943,
+   "refined_s": 42.449,
+   "message": null
+  },
+  {
+   "part": "fc-antibacklash-nut",
+   "opened": true,
+   "open_s": 135.19,
+   "faces": 136,
+   "solids": 3,
+   "live_s": null,
+   "refined_s": null,
+   "message": "[setup] Nothing holds the separate piece of the Part around (-5.75e-12, -2.496e-13, 13.05) mm: it has no support of its own and no connection to a body that has one. Add a support to it, or connect it to the body it sits on."
+  },
+  {
+   "part": "fc-battery-aa",
+   "opened": true,
+   "open_s": 4.39,
+   "faces": 12,
+   "solids": 1,
+   "live_s": 2.544,
+   "refined_s": 4.787,
+   "message": null
+  },
+  {
+   "part": "fc-bearing-624",
+   "opened": true,
+   "open_s": 5.97,
+   "faces": 84,
+   "solids": 1,
+   "live_s": 3.804,
+   "refined_s": 6.487,
+   "message": null
+  },
+  {
+   "part": "fc-beer-bottle",
+   "opened": true,
+   "open_s": 12.13,
+   "faces": 40,
+   "solids": 1,
+   "live_s": null,
+   "refined_s": null,
+   "message": "[mesh] ERROR: Faces of this shape run into each other, so no mesh can be made. Repair the shape in your CAD program and bring it in again, or set a smaller element size and try again."
+  },
+  {
+   "part": "fc-cap-screw",
+   "opened": true,
+   "open_s": 5.99,
+   "faces": 15,
+   "solids": 1,
+   "live_s": 6.327,
+   "refined_s": 10.978,
+   "message": null
+  },
+  {
+   "part": "fc-chain-link",
+   "opened": true,
+   "open_s": 5.68,
+   "faces": 29,
+   "solids": 1,
+   "live_s": 3.226,
+   "refined_s": 5.983,
+   "message": null
+  },
+  {
+   "part": "fc-corner-bracket",
+   "opened": true,
+   "open_s": 6.4,
+   "faces": 40,
+   "solids": 1,
+   "live_s": 3.653,
+   "refined_s": 6.492,
+   "message": null
+  },
+  {
+   "part": "fc-cup",
+   "opened": true,
+   "open_s": 19.54,
+   "faces": 129,
+   "solids": 1,
+   "live_s": 10.097,
+   "refined_s": 16.12,
+   "message": null
+  },
+  {
+   "part": "fc-din-rail",
+   "opened": true,
+   "open_s": 4.89,
+   "faces": 30,
+   "solids": 1,
+   "live_s": 1.572,
+   "refined_s": 3.584,
+   "message": null
+  },
+  {
+   "part": "fc-diode",
+   "opened": true,
+   "open_s": 51.12,
+   "faces": 71,
+   "solids": 3,
+   "live_s": null,
+   "refined_s": null,
+   "message": "[mesh] ERROR: The mesh does not hang together: the shape has more than one solid, and nothing says how they are joined. Pick the one that is the part, and connect the others to it."
+  },
+  {
+   "part": "fc-drawing-pin",
+   "opened": true,
+   "open_s": 5.16,
+   "faces": 14,
+   "solids": 2,
+   "live_s": 0.98,
+   "refined_s": 1.977,
+   "message": null
+  },
+  {
+   "part": "fc-duct-bend",
+   "opened": true,
+   "open_s": 7.64,
+   "faces": 52,
+   "solids": 2,
+   "live_s": null,
+   "refined_s": null,
+   "message": "[mesh] ERROR: The mesh does not hang together: the shape has more than one solid, and nothing says how they are joined. Pick the one that is the part, and connect the others to it."
+  },
+  {
+   "part": "fc-duct-elbow-transition",
+   "opened": true,
+   "open_s": 85.25,
+   "faces": 49,
+   "solids": 3,
+   "live_s": null,
+   "refined_s": null,
+   "message": "[mesh] ERROR: The mesh does not hang together: the shape has more than one solid, and nothing says how they are joined. Pick the one that is the part, and connect the others to it."
+  },
+  {
+   "part": "fc-duct-reducer",
+   "opened": true,
+   "open_s": 7.32,
+   "faces": 16,
+   "solids": 2,
+   "live_s": null,
+   "refined_s": null,
+   "message": "[mesh] ERROR: The mesh does not hang together: the shape has more than one solid, and nothing says how they are joined. Pick the one that is the part, and connect the others to it."
+  },
+  {
+   "part": "fc-fan",
+   "opened": true,
+   "open_s": 8.76,
+   "faces": 172,
+   "solids": 1,
+   "live_s": 4.84,
+   "refined_s": 8.054,
+   "message": null
+  },
+  {
+   "part": "fc-flange-nut",
+   "opened": true,
+   "open_s": 5.78,
+   "faces": 60,
+   "solids": 1,
+   "live_s": 4.832,
+   "refined_s": 12.359,
+   "message": null
+  },
+  {
+   "part": "fc-gantry-plate",
+   "opened": true,
+   "open_s": 66.43,
+   "faces": 114,
+   "solids": 2,
+   "live_s": null,
+   "refined_s": null,
+   "message": "[mesh] ERROR: The mesh does not hang together: the shape has more than one solid, and nothing says how they are joined. Pick the one that is the part, and connect the others to it."
+  },
+  {
+   "part": "fc-gt2-pulley",
+   "opened": true,
+   "open_s": 4.73,
+   "faces": 49,
+   "solids": 1,
+   "live_s": 2.971,
+   "refined_s": 5.592,
+   "message": null
+  },
+  {
+   "part": "fc-hdmi-connector",
+   "opened": true,
+   "open_s": 5.24,
+   "faces": 171,
+   "solids": 1,
+   "live_s": 1.588,
+   "refined_s": 3.204,
+   "message": null
+  },
+  {
+   "part": "fc-heat-block",
+   "opened": true,
+   "open_s": 8.53,
+   "faces": 156,
+   "solids": 1,
+   "live_s": 13.838,
+   "refined_s": 19.259,
+   "message": null
+  },
+  {
+   "part": "fc-heatsink",
+   "opened": true,
+   "open_s": 11.2,
+   "faces": 212,
+   "solids": 1,
+   "live_s": 7.124,
+   "refined_s": 47.57,
+   "message": null
+  },
+  {
+   "part": "fc-hex-coupler",
+   "opened": true,
+   "open_s": 6.46,
+   "faces": 22,
+   "solids": 1,
+   "live_s": 1.334,
+   "refined_s": 5.327,
+   "message": null
+  },
+  {
+   "part": "fc-leadscrew-bracket",
+   "opened": true,
+   "open_s": 6.39,
+   "faces": 23,
+   "solids": 1,
+   "live_s": 7.788,
+   "refined_s": 12.856,
+   "message": null
+  },
+  {
+   "part": "fc-linear-bearing",
+   "opened": true,
+   "open_s": 5.78,
+   "faces": 20,
+   "solids": 1,
+   "live_s": 5.582,
+   "refined_s": 11.126,
+   "message": null
+  },
+  {
+   "part": "fc-linear-block",
+   "opened": true,
+   "open_s": 8.55,
+   "faces": 53,
+   "solids": 3,
+   "live_s": 3.897,
+   "refined_s": 9.856,
+   "message": null
+  },
+  {
+   "part": "fc-microsd-card",
+   "opened": true,
+   "open_s": 4.66,
+   "faces": 59,
+   "solids": 1,
+   "live_s": 1.43,
+   "refined_s": 4.934,
+   "message": null
+  },
+  {
+   "part": "fc-motor-bracket",
+   "opened": true,
+   "open_s": 4.77,
+   "faces": 43,
+   "solids": 1,
+   "live_s": 3.651,
+   "refined_s": 5.805,
+   "message": null
+  },
+  {
+   "part": "fc-pipe-fitting",
+   "opened": true,
+   "open_s": 4.74,
+   "faces": 10,
+   "solids": 1,
+   "live_s": null,
+   "refined_s": null,
+   "message": "[mesh] ERROR: 4 elements of the mesh are folded over at a curved or thin place. Set a clearly smaller element size, or take the smallest details out of the shape, and try again."
+  },
+  {
+   "part": "fc-rect-tube",
+   "opened": true,
+   "open_s": 4.67,
+   "faces": 18,
+   "solids": 1,
+   "live_s": 2.871,
+   "refined_s": 4.619,
+   "message": null
+  },
+  {
+   "part": "fc-servo-horn",
+   "opened": true,
+   "open_s": 7.97,
+   "faces": 93,
+   "solids": 1,
+   "live_s": 6.471,
+   "refined_s": 9.228,
+   "message": null
+  },
+  {
+   "part": "fc-servo-screw",
+   "opened": true,
+   "open_s": 10.2,
+   "faces": 18,
+   "solids": 1,
+   "live_s": 24.232,
+   "refined_s": 63.686,
+   "message": null
+  },
+  {
+   "part": "fc-shaft-coupler",
+   "opened": true,
+   "open_s": 4.35,
+   "faces": 12,
+   "solids": 1,
+   "live_s": 1.07,
+   "refined_s": 3.88,
+   "message": null
+  },
+  {
+   "part": "fc-shaft-support-shf",
+   "opened": true,
+   "open_s": 6.5,
+   "faces": 31,
+   "solids": 1,
+   "live_s": 4.129,
+   "refined_s": 7.617,
+   "message": null
+  },
+  {
+   "part": "fc-shaft-support-sk",
+   "opened": true,
+   "open_s": 4.35,
+   "faces": 23,
+   "solids": 1,
+   "live_s": 0.756,
+   "refined_s": 2.594,
+   "message": null
+  },
+  {
+   "part": "fc-sprocket-iso-z10",
+   "opened": true,
+   "open_s": 7.11,
+   "faces": 77,
+   "solids": 1,
+   "live_s": 22.964,
+   "refined_s": 50.322,
+   "message": null
+  },
+  {
+   "part": "fc-sprocket-iso-z29",
+   "opened": true,
+   "open_s": 10.68,
+   "faces": 211,
+   "solids": 1,
+   "live_s": 8.049,
+   "refined_s": 16.918,
+   "message": null
+  },
+  {
+   "part": "fc-sprocket-z23",
+   "opened": true,
+   "open_s": 9.66,
+   "faces": 261,
+   "solids": 1,
+   "live_s": 7.024,
+   "refined_s": 13.491,
+   "message": null
+  },
+  {
+   "part": "fc-sprocket-z34",
+   "opened": true,
+   "open_s": 11.83,
+   "faces": 383,
+   "solids": 1,
+   "live_s": 9.447,
+   "refined_s": 16.943,
+   "message": null
+  },
+  {
+   "part": "fc-sprocket-z9",
+   "opened": true,
+   "open_s": 5.79,
+   "faces": 107,
+   "solids": 1,
+   "live_s": 2.736,
+   "refined_s": 5.006,
+   "message": null
+  },
+  {
+   "part": "fc-ssop28-chip",
+   "opened": true,
+   "open_s": 6.99,
+   "faces": 376,
+   "solids": 1,
+   "live_s": 3.647,
+   "refined_s": 6.43,
+   "message": null
+  },
+  {
+   "part": "fc-stamped-flange",
+   "opened": true,
+   "open_s": 7.59,
+   "faces": 19,
+   "solids": 1,
+   "live_s": 1.126,
+   "refined_s": 2.117,
+   "message": null
+  },
+  {
+   "part": "fc-tab-washer",
+   "opened": true,
+   "open_s": 4.45,
+   "faces": 13,
+   "solids": 1,
+   "live_s": 2.72,
+   "refined_s": 3.976,
+   "message": null
+  },
+  {
+   "part": "fc-vslot-extrusion",
+   "opened": true,
+   "open_s": 5.57,
+   "faces": 63,
+   "solids": 1,
+   "live_s": 2.809,
+   "refined_s": 5.389,
+   "message": null
+  },
+  {
+   "part": "fillet-keypad",
+   "opened": true,
+   "open_s": 13.64,
+   "faces": 261,
+   "solids": 1,
+   "live_s": 7.55,
+   "refined_s": 12.255,
+   "message": null
+  },
+  {
+   "part": "fillet-pocket-grid",
+   "opened": true,
+   "open_s": 23.23,
+   "faces": 222,
+   "solids": 1,
+   "live_s": 134.805,
+   "refined_s": 148.087,
+   "message": null
+  },
+  {
+   "part": "fillet-ribbed-boss",
+   "opened": true,
+   "open_s": 8.34,
+   "faces": 61,
+   "solids": 1,
+   "live_s": 3.356,
+   "refined_s": 5.053,
+   "message": null
+  },
+  {
+   "part": "fillet-rounded-block",
+   "opened": true,
+   "open_s": 25.57,
+   "faces": 35,
+   "solids": 1,
+   "live_s": 3.828,
+   "refined_s": 7.32,
+   "message": null
+  },
+  {
+   "part": "free-bone",
+   "opened": true,
+   "open_s": 8.11,
+   "faces": 3,
+   "solids": 1,
+   "live_s": 5.896,
+   "refined_s": 16.569,
+   "message": null
+  },
+  {
+   "part": "free-bottle",
+   "opened": true,
+   "open_s": 14.73,
+   "faces": 12,
+   "solids": 1,
+   "live_s": 9.504,
+   "refined_s": 26.854,
+   "message": null
+  },
+  {
+   "part": "free-ergo-grip",
+   "opened": true,
+   "open_s": 10.09,
+   "faces": 5,
+   "solids": 1,
+   "live_s": 6.677,
+   "refined_s": 22.516,
+   "message": null
+  },
+  {
+   "part": "free-manifold",
+   "opened": false,
+   "open_s": 13.35,
+   "faces": null,
+   "solids": null,
+   "live_s": null,
+   "refined_s": null,
+   "message": "1 of the part's 25 faces cannot be triangulated, so its volume and mass would be wrong: face 11 near (-42.37, -2.48, 7) mm. Rebuild or simplify the shape there in CAD, then save the STEP file again."
+  },
+  {
+   "part": "free-mouse-shell",
+   "opened": true,
+   "open_s": 7.91,
+   "faces": 11,
+   "solids": 1,
+   "live_s": 3.121,
+   "refined_s": 9.967,
+   "message": null
+  },
+  {
+   "part": "free-spline-pipe",
+   "opened": true,
+   "open_s": 13.08,
+   "faces": 4,
+   "solids": 1,
+   "live_s": 6.581,
+   "refined_s": 15.953,
+   "message": null
+  },
+  {
+   "part": "free-twisted-lever",
+   "opened": true,
+   "open_s": 8.14,
+   "faces": 11,
+   "solids": 1,
+   "live_s": 18.583,
+   "refined_s": 33.989,
+   "message": null
+  },
+  {
+   "part": "free-volute",
+   "opened": true,
+   "open_s": 14.8,
+   "faces": 8,
+   "solids": 1,
+   "live_s": 9.025,
+   "refined_s": 16.958,
+   "message": null
+  },
+  {
+   "part": "free-wavy-disc",
+   "opened": true,
+   "open_s": 5.35,
+   "faces": 4,
+   "solids": 1,
+   "live_s": 2.147,
+   "refined_s": 4.607,
+   "message": null
+  },
+  {
+   "part": "nasty-holed-sphere",
+   "opened": true,
+   "open_s": 4.63,
+   "faces": 8,
+   "solids": 1,
+   "live_s": 0.763,
+   "refined_s": 2.349,
+   "message": null
+  },
+  {
+   "part": "nasty-knife-edge",
+   "opened": true,
+   "open_s": 5.51,
+   "faces": 8,
+   "solids": 1,
+   "live_s": 5.144,
+   "refined_s": 12.397,
+   "message": null
+  },
+  {
+   "part": "nasty-membrane-on-block",
+   "opened": true,
+   "open_s": 4.23,
+   "faces": 13,
+   "solids": 1,
+   "live_s": 1.092,
+   "refined_s": 2.985,
+   "message": null
+  },
+  {
+   "part": "nasty-size-range",
+   "opened": true,
+   "open_s": 9.46,
+   "faces": 13,
+   "solids": 1,
+   "live_s": null,
+   "refined_s": null,
+   "message": "[mesh] ERROR: Face 7 crosses itself, so no mesh can be made. Repair it in your CAD program and bring the part in again."
+  },
+  {
+   "part": "nasty-sliver-steps",
+   "opened": true,
+   "open_s": 6.1,
+   "faces": 18,
+   "solids": 1,
+   "live_s": 3.24,
+   "refined_s": 4.523,
+   "message": null
+  },
+  {
+   "part": "nasty-tangent-blend",
+   "opened": true,
+   "open_s": 4.12,
+   "faces": 5,
+   "solids": 1,
+   "live_s": 1.875,
+   "refined_s": null,
+   "message": null
+  },
+  {
+   "part": "nasty-three-washers",
+   "opened": true,
+   "open_s": 6.6,
+   "faces": 12,
+   "solids": 3,
+   "live_s": null,
+   "refined_s": null,
+   "message": "[setup] Nothing holds the separate piece of the Part around (0, 1.273e-12, 3) mm: it has no support of its own and no connection to a body that has one. Add a support to it, or connect it to the body it sits on. Nothing holds the separate piece of the Part around (0, 8.793e-12, 6) mm: it has no support of its own and no connection to a body that has one. Add a support to it, or connect it to the body it sits on."
+  },
+  {
+   "part": "nasty-torus-cut",
+   "opened": true,
+   "open_s": 8.01,
+   "faces": 14,
+   "solids": 1,
+   "live_s": 3.01,
+   "refined_s": 8.187,
+   "message": null
+  },
+  {
+   "part": "nasty-two-bodies",
+   "opened": true,
+   "open_s": 6.3,
+   "faces": 10,
+   "solids": 2,
+   "live_s": null,
+   "refined_s": null,
+   "message": "[mesh] ERROR: The mesh does not hang together: the shape has more than one solid, and nothing says how they are joined. Pick the one that is the part, and connect the others to it."
+  },
+  {
+   "part": "nist-ctc-01",
+   "opened": true,
+   "open_s": 7.11,
+   "faces": 139,
+   "solids": 1,
+   "live_s": 3.775,
+   "refined_s": 7.108,
+   "message": null
+  },
+  {
+   "part": "nist-ctc-02",
+   "opened": true,
+   "open_s": 24.97,
+   "faces": 663,
+   "solids": 1,
+   "live_s": 52.736,
+   "refined_s": 66.508,
+   "message": null
+  },
+  {
+   "part": "nist-ctc-03",
+   "opened": true,
+   "open_s": 5.76,
+   "faces": 139,
+   "solids": 1,
+   "live_s": 3.11,
+   "refined_s": 5.41,
+   "message": null
+  },
+  {
+   "part": "nist-ctc-04",
+   "opened": true,
+   "open_s": 16.72,
+   "faces": 517,
+   "solids": 1,
+   "live_s": 7.305,
+   "refined_s": 11.877,
+   "message": null
+  },
+  {
+   "part": "nist-ctc-05",
+   "opened": true,
+   "open_s": 10.33,
+   "faces": 208,
+   "solids": 1,
+   "live_s": 11.662,
+   "refined_s": 17.891,
+   "message": null
+  },
+  {
+   "part": "nist-d2mi-bracket",
+   "opened": true,
+   "open_s": 8.07,
+   "faces": 89,
+   "solids": 1,
+   "live_s": 6.244,
+   "refined_s": 13.078,
+   "message": null
+  },
+  {
+   "part": "nist-d2mi-screw",
+   "opened": true,
+   "open_s": 4.34,
+   "faces": 9,
+   "solids": 1,
+   "live_s": 0.847,
+   "refined_s": 2.143,
+   "message": null
+  },
+  {
+   "part": "nist-ftc-06",
+   "opened": true,
+   "open_s": 13.13,
+   "faces": 144,
+   "solids": 1,
+   "live_s": 35.554,
+   "refined_s": 47.198,
+   "message": null
+  },
+  {
+   "part": "nist-ftc-07",
+   "opened": true,
+   "open_s": 25.01,
+   "faces": 269,
+   "solids": 1,
+   "live_s": 24.201,
+   "refined_s": 90.96,
+   "message": null
+  },
+  {
+   "part": "nist-ftc-08",
+   "opened": true,
+   "open_s": 12.71,
+   "faces": 270,
+   "solids": 1,
+   "live_s": 6.214,
+   "refined_s": 10.154,
+   "message": null
+  },
+  {
+   "part": "nist-ftc-09",
+   "opened": true,
+   "open_s": 8.77,
+   "faces": 158,
+   "solids": 1,
+   "live_s": 77.405,
+   "refined_s": 91.606,
+   "message": null
+  },
+  {
+   "part": "nist-ftc-10",
+   "opened": true,
+   "open_s": 11.83,
+   "faces": 214,
+   "solids": 1,
+   "live_s": 32.479,
+   "refined_s": 37.529,
+   "message": null
+  },
+  {
+   "part": "nist-ftc-11",
+   "opened": true,
+   "open_s": 8.08,
+   "faces": 6,
+   "solids": 1,
+   "live_s": 55.027,
+   "refined_s": 85.95,
+   "message": null
+  },
+  {
+   "part": "nist-stc-06",
+   "opened": true,
+   "open_s": 9.13,
+   "faces": 144,
+   "solids": 1,
+   "live_s": 4.206,
+   "refined_s": 8.59,
+   "message": null
+  },
+  {
+   "part": "nist-stc-07",
+   "opened": true,
+   "open_s": 21.07,
+   "faces": 304,
+   "solids": 1,
+   "live_s": 20.62,
+   "refined_s": 34.239,
+   "message": null
+  },
+  {
+   "part": "nist-stc-08",
+   "opened": true,
+   "open_s": 11.4,
+   "faces": 270,
+   "solids": 1,
+   "live_s": 5.178,
+   "refined_s": 8.401,
+   "message": null
+  },
+  {
+   "part": "nist-stc-09",
+   "opened": true,
+   "open_s": 5.99,
+   "faces": 125,
+   "solids": 1,
+   "live_s": 28.044,
+   "refined_s": 61.327,
+   "message": null
+  },
+  {
+   "part": "nist-stc-10",
+   "opened": true,
+   "open_s": 11.48,
+   "faces": 256,
+   "solids": 1,
+   "live_s": 17.754,
+   "refined_s": 21.259,
+   "message": null
+  },
+  {
+   "part": "occt-linkrods",
+   "opened": true,
+   "open_s": 14.45,
+   "faces": 37,
+   "solids": 1,
+   "live_s": 9.853,
+   "refined_s": 21.681,
+   "message": null
+  },
+  {
+   "part": "occt-screw",
+   "opened": true,
+   "open_s": 6.17,
+   "faces": 10,
+   "solids": 1,
+   "live_s": 2.043,
+   "refined_s": 6.442,
+   "message": null
+  },
+  {
+   "part": "sheet-l-bracket",
+   "opened": true,
+   "open_s": 7.01,
+   "faces": 15,
+   "solids": 1,
+   "live_s": 5.66,
+   "refined_s": 15.679,
+   "message": null
+  },
+  {
+   "part": "sheet-u-channel-slots",
+   "opened": true,
+   "open_s": 5.49,
+   "faces": 62,
+   "solids": 1,
+   "live_s": 3.395,
+   "refined_s": 4.891,
+   "message": null
+  },
+  {
+   "part": "sheet-z-bracket",
+   "opened": true,
+   "open_s": 6.95,
+   "faces": 18,
+   "solids": 1,
+   "live_s": 51.775,
+   "refined_s": 88.597,
+   "message": null
+  },
+  {
+   "part": "thin-duct-transition",
+   "opened": true,
+   "open_s": 9.47,
+   "faces": 20,
+   "solids": 1,
+   "live_s": 2.744,
+   "refined_s": 9.211,
+   "message": null
+  },
+  {
+   "part": "thin-enclosure",
+   "opened": true,
+   "open_s": 7.98,
+   "faces": 63,
+   "solids": 1,
+   "live_s": 30.65,
+   "refined_s": 37.362,
+   "message": null
+  },
+  {
+   "part": "thin-louvre-panel",
+   "opened": true,
+   "open_s": 5.71,
+   "faces": 80,
+   "solids": 1,
+   "live_s": 1.912,
+   "refined_s": 4.159,
+   "message": null
+  },
+  {
+   "part": "thin-perforated-panel",
+   "opened": true,
+   "open_s": 8.67,
+   "faces": 132,
+   "solids": 1,
+   "live_s": 26.587,
+   "refined_s": null,
+   "message": null
+  },
+  {
+   "part": "turned-flange",
+   "opened": true,
+   "open_s": 7.02,
+   "faces": 15,
+   "solids": 1,
+   "live_s": 20.825,
+   "refined_s": 38.179,
+   "message": null
+  },
+  {
+   "part": "turned-laval-nozzle",
+   "opened": true,
+   "open_s": 5.33,
+   "faces": 8,
+   "solids": 1,
+   "live_s": 1.278,
+   "refined_s": 4.047,
+   "message": null
+  },
+  {
+   "part": "turned-piston",
+   "opened": true,
+   "open_s": 5.74,
+   "faces": 25,
+   "solids": 1,
+   "live_s": 4.015,
+   "refined_s": 7.666,
+   "message": null
+  },
+  {
+   "part": "turned-stepped-shaft",
+   "opened": true,
+   "open_s": 6.42,
+   "faces": 21,
+   "solids": 1,
+   "live_s": 13.699,
+   "refined_s": 39.712,
+   "message": null
+  }
+ ]
+}

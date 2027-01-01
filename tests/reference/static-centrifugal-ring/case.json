@@ -1,0 +1,46 @@
+{
+ "name": "static-centrifugal-ring",
+ "type": "static",
+ "title": "Thin rotating ring",
+ "tests": "centrifugal load on a curved thin body",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "ring r 99..101, 5 mm wide, quarter with symmetry, uz=0 on one face",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "1000 rad/s about z",
+ "expected": [
+  {
+   "name": "hoop_mean",
+   "value": 78.50261666666667,
+   "unit": "MPa",
+   "tol_pct": 1,
+   "tol_reason": "exact section mean",
+   "at": {
+    "probe": "hoop_mean"
+   },
+   "where": "mean syy over the section on the y=0 plane"
+  },
+  {
+   "name": "ur_inner",
+   "value": 0.03936653325,
+   "unit": "mm",
+   "tol_pct": 1,
+   "tol_reason": "exact",
+   "at": {
+    "probe": "ur_inner"
+   },
+   "where": "mean ux where the inner surface meets y=0"
+  }
+ ],
+ "source": {
+  "ref": "Timoshenko, Strength of Materials II, rotating rings and discs; section mean of sigma_theta = rho w^2 (a^2+ab+b^2)/3 (from radial equilibrium)"
+ },
+ "independent": "radial quadratic FE with body force",
+ "limits": "Exact in plane stress. One element through the 2 mm wall is enough."
+}

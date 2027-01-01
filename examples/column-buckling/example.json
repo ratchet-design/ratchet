@@ -1,0 +1,23 @@
+{
+ "name": "column-buckling",
+ "order": 9,
+ "title": "Slender column that buckles",
+ "text": [
+  "A flat steel bar, 200 x 10 x 5 mm, held at the bottom and pressed with 1,000 N from the top.",
+  "Slender parts bow out sideways long before the steel gives way. The answer is how many times the load it could carry."
+ ],
+ "analysis": "buckle",
+ "material": "Structural steel A36 (E 200 GPa, yield 250 MPa; Poisson's ratio 0.3 as in the textbook)",
+ "reference": "buckle-cantilever-column",
+ "answers": [
+  {
+   "what": "Buckling load factor",
+   "value": 1.2851,
+   "kind": "ratio",
+   "at": {
+    "probe": "bf1"
+   }
+  }
+ ],
+ "source": "Euler: P = pi^2 E I / (4 L^2)"
+}

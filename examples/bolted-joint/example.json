@@ -1,0 +1,35 @@
+{
+ "name": "bolted-joint",
+ "order": 6,
+ "title": "Bolted joint pulled apart",
+ "text": [
+  "A quarter of two sleeves held by a bolt tightened to 2,500 N, then pulled apart with 2,000 N.",
+  "It shows why a tight bolt sees only a small part of the load, and how much clamping force is left."
+ ],
+ "analysis": "static",
+ "material": "Structural steel A36 (E 200 GPa, yield 250 MPa; Poisson's ratio 0.3 as in the textbook)",
+ "reference": "bolt-external-load",
+ "answers": [
+  {
+   "what": "Force in the bolt",
+   "value": 2950.0,
+   "kind": "force",
+   "at": {
+    "connection": "B1",
+    "step": "static",
+    "key": "axial_N"
+   }
+  },
+  {
+   "what": "Clamping force left",
+   "value": 950.0,
+   "kind": "force",
+   "at": {
+    "connection": "C1",
+    "step": "static",
+    "key": "normal_N"
+   }
+  }
+ ],
+ "source": "joint diagram (VDI 2230 / Shigley ch. 8): load factor kb/(kb+kc), separation at preload/(1-factor)"
+}

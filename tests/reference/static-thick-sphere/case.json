@@ -1,0 +1,46 @@
+{
+ "name": "static-thick-sphere",
+ "type": "static",
+ "title": "Thick sphere under internal pressure, one eighth",
+ "tests": "pressure on a doubly curved surface, true 3D stress state",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "octant of a shell a=20, b=40 mm, three symmetry planes",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "p=100 MPa inside",
+ "expected": [
+  {
+   "name": "mises_bore",
+   "value": 171.42857142857144,
+   "unit": "MPa",
+   "tol_pct": 2,
+   "tol_reason": "mesh; mean over the inner surface",
+   "at": {
+    "probe": "mises_bore"
+   },
+   "where": "mean von Mises over the inner surface (= sigma_theta + p)"
+  },
+  {
+   "name": "ur_bore",
+   "value": 0.008,
+   "unit": "mm",
+   "tol_pct": 1,
+   "tol_reason": "mesh",
+   "at": {
+    "probe": "ur_bore"
+   },
+   "where": "mean displacement magnitude over the inner surface"
+  }
+ ],
+ "source": {
+  "ref": "Timoshenko & Goodier, Theory of Elasticity, art. 136"
+ },
+ "independent": "radial quadratic FE with spherical strains",
+ "limits": "Exact. Curved tetrahedra of 3 mm on R20 give < 1 %; the pole of the octant is the worst node."
+}

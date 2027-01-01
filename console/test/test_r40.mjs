@@ -21,6 +21,6 @@ assert.match(o.label, /about the origin \(0, 0, 0\)/);
 assert.deepEqual(o.value, [0, -9000, 0]);
 // the support's own Details uses the same rows
 const b = rows(M.details(s, 'bc/0', { results: r, savedSetup: s })).find((x) => /^Reaction moment/.test(x.label));
-if (b) assert.match(b.label, /about the supports' centroid/);
+assert.ok(b); assert.match(b.label, /about the supports' centroid/);
 
 console.log('test_r40.mjs: all passed');

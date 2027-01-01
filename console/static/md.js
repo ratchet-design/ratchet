@@ -1,12 +1,15 @@
-import { esc } from './status.js';
-// Markdown subset for report.md (shared by part.js and report.js)
+import { esc } from './status.js'; import { SF_RAMP } from './sf-ramp.js';
+// Markdown subset for report.md (used by report.js)
 // one size rule for every report picture, old or new: pics.py draws at DPI = PIC_DENSITY * 96 and the report shows a picture at 1/PIC_DENSITY
 // of its pixels, so the text in it lands at its point size * 96/72 CSS px (pics.py FIG_PT, never above the body text), whatever the column width
 export const PIC_DENSITY = 2;
 if (typeof document !== 'undefined') document.addEventListener('load', (e) => {
   const im = e.target;
+  if (im instanceof HTMLImageElement) im.dataset.here = '1';
   if (im instanceof HTMLImageElement && im.classList.contains('repimg') && im.naturalWidth && !im.dataset.sized) { im.dataset.sized = '1'; im.style.width = `${im.naturalWidth / PIC_DENSITY}px`; sameWidth(im); }
 }, true);
+// the pictures of a check are drawn when they are first asked for: until one is there, style.css says so in its place
+if (typeof document !== 'undefined') document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement) e.target.dataset.here = '0'; }, true);
 // sibling figures (the pictures of one group) share ONE width, the widest of them: pictures drawn a few pixels apart no longer stagger down the page
 // (the drawn text then differs by about 1 percent, far under a type-scale step)
 function sameWidth(im) {
@@ -16,18 +19,18 @@ function sameWidth(im) {
   for (const g of group) g.style.width = `${w}px`;
 }
 // SF pictures made before pics.py used the viewer's ramp colour the lowest SF red and the highest green: such a picture
-// (green pixels found; the new SF ramp's moss top is olive, g < r + 30, so it never counts) says so under it, so its colours are not read as the 3D view's ramp, where the lowest SF is the hot cream end
+// (green pixels found; the greens of today's pictures are pale, g < 1.4 r, so they never count) says so under it, and is redrawn in the paler red to green of the 3D view
 if (typeof document !== 'undefined') document.addEventListener('load', (e) => {
   const im = e.target;
-  if (!(im instanceof HTMLImageElement) || im.dataset.ramp || !/(^|[-_/])(sf|fatigue)/i.test(im.getAttribute('src') || '')) return;
-  const host = im.closest('.repfig, #picgrid figure'); if (!host) return;
+  if (!(im instanceof HTMLImageElement) || im.dataset.ramp || !/(^|[-_])(sf|fatigue)/i.test((im.getAttribute('src') || '').split('/').pop())) return;   // the file's name, never the part's
+  const host = im.closest('.repfig'); if (!host) return;
   im.dataset.ramp = '1';
   let green = 0;
   try {
     const c = document.createElement('canvas'); c.width = c.height = 48;
     const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 48, 48);
     const d = x.getImageData(0, 0, 48, 48).data;
-    for (let i = 0; i < d.length; i += 4) if (d[i + 1] > 70 && d[i + 1] > d[i] + 30 && d[i + 1] > d[i + 2] + 20) green++;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 1] > 70 && d[i + 1] > 1.5 * d[i] && d[i + 1] > d[i + 2] + 20) green++;
   } catch { return; }
   if (green < 12 || host.querySelector('.rampnote')) return;
   let done = false;
@@ -38,20 +41,20 @@ if (typeof document !== 'undefined') document.addEventListener('load', (e) => {
   const lvl = (src.match(/(?:^|\/)(coarse|fine)[-_]/i) || [])[1];
   const run = lvl ? `${lvl[0].toUpperCase()}${lvl.slice(1).toLowerCase()}-mesh picture` : 'Stored picture';
   // a part with no verdict SF: the margin picture is for reference only, and the caption says why it is not the SF
-  const q = /fatigue/i.test(src) ? 'fatigue margin' : document.body.dataset.nosf === '1' ? 'local strength margin (yield ÷ local stress, for reference only: no load check backs it, so it is not a safety factor)' : 'strength margin (yield ÷ local stress)';
-  n.textContent = done ? `${run}, recoloured to the 3D view’s ramp: gold is the lowest ${q}, dark purple the highest.`
-    : `${run} with its own colour bar: red is the lowest ${q}, green the highest. The 3D view puts the lowest at its gold end.`;
+  const q = /fatigue/i.test(src.split('/').pop()) ? 'fatigue margin' : document.body.dataset.nosf === '1' ? 'local strength margin (yield ÷ local stress, for reference only: no load check backs it, so it is not a safety factor)' : 'strength margin (yield ÷ local stress)';
+  n.textContent = done ? `${run}, recoloured to the 3D view’s ramp: red is the lowest ${q}, green the highest.`
+    : `${run} with its own colour bar: red is the lowest ${q}, green the highest.`;
   // one caption per figure group: skip it when a sibling figure already carries the same words
   if (![...(host.parentElement?.querySelectorAll('.rampnote') || [])].some((x) => x.textContent === n.textContent)) host.append(n);
 }, true);
 // old pictures: matplotlib RdYlGn times a Lambert shade (pics.py render). Each coloured pixel is matched to the RdYlGn colour with the same
-// direction (the shade only scales it), then redrawn as the same shade of pics.py's reversed Ratchet Inferno paper ramp (low SF = gold)
+// direction (the shade only scales it), then redrawn as the same shade of the one SF ramp (sf-ramp.js)
 const hexs = (a) => a.map((h) => [0, 2, 4].map((k) => parseInt(h.slice(k, k + 2), 16)));
 const RDYLGN = hexs(['a50026', 'd73027', 'f46d43', 'fdae61', 'fee08b', 'ffffbf', 'd9ef8b', 'a6d96a', '66bd63', '1a9850', '006837']);
-const PAPER = hexs(['3A0C45', '6E1550', 'A8233F', 'DA3D1E', 'FF6B1A', 'FF9A2E', 'FFC95A']);   // = pics.py RATCHET_INFERNO_PAPER
+const SF = hexs(SF_RAMP.stops.map((h) => h.slice(1)));
 const lerp = (st, t) => { const x = t * (st.length - 1), i = Math.min(st.length - 2, Math.floor(x)), f = x - i; return st[i].map((v, k) => v + (st[i + 1][k] - v) * f); };
 const N = 128, OLD = [], NEW = [];
-for (let j = 0; j < N; j++) { const t = j / (N - 1), o = lerp(RDYLGN, t), m = Math.hypot(...o); OLD.push([o[0] / m, o[1] / m, o[2] / m, m]); NEW.push(lerp(PAPER, 1 - t)); }
+for (let j = 0; j < N; j++) { const t = j / (N - 1), o = lerp(RDYLGN, t), m = Math.hypot(...o); OLD.push([o[0] / m, o[1] / m, o[2] / m, m]); NEW.push(lerp(SF, t)); }
 function recolor(im) {
   const w = im.naturalWidth, h = im.naturalHeight; if (!w || !h) return false;
   const c = document.createElement('canvas'); c.width = w; c.height = h;

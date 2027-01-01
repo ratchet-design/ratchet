@@ -3,6 +3,7 @@
   2. push/zero (R = 0): sa = sm = vm/2, so n_min = 1/(vm/2/Sf + vm/2/Sut)
   3. -push/zero (compression only): sm = 0 at the hole, so n_min = Sf/(vm/2)
 all within 0.5%, vm = max von Mises of the engine's push step over nodes outside criteria.exclude.
+  4. three states of which the pair with the largest swing is not the worst one (the rule alone, by hand)
 Also prints n_min against the Heywood hand value 300/242.2. Usage: python tests/test_fatigue.py"""
 import json, os, shutil, subprocess, sys, tempfile
 import testkit
@@ -56,4 +57,11 @@ fat, vm = case("R0", (15000, 0))
 ok &= near("2 R=0", fat["n_min"], 1 / (vm / 2 / Sf + vm / 2 / Sut))
 fat, vm = case("compression", (-15000, 0))
 ok &= near("3 compression", fat["n_min"], Sf / (vm / 2))
+import numpy as np
+import fatigue
+# 0 and -200: sa 100, the largest swing, sm 0, n 2. 0 and +190: sa 95, sm 95, n 1.40. The worst is -200 along x and +190 along y:
+# sa = mises(-200, -190) / 2 = 97.60; the midpoint (-100, 95) is just on the compressive side of pure shear, sm = 168.89 * (1 - 5 / 195) = 164.56, n 1.112
+n, sa, sm = fatigue.criterion(np.array([[[0, 0, 0, 0, 0, 0]], [[-200, 0, 0, 0, 0, 0]], [[0, 190, 0, 0, 0, 0]]], float), 200.0, 400.0)
+wa = (200**2 + 190**2 - 200 * 190) ** 0.5 / 2; wm = (100**2 + 95**2 + 100 * 95) ** 0.5 * (1 - 5 / 195)
+ok &= near("4 the worst pair", float(n[0]), 1 / (wa / 200 + wm / 400)); ok &= abs(sa[0] - wa) < 1e-6 and abs(sm[0] - wm) < 1e-6
 sys.exit(0 if ok else 1)

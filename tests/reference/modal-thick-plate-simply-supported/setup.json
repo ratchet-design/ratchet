@@ -1,0 +1,73 @@
+{
+ "analysis": "modal",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 8e-09
+ },
+ "mesh": {
+  "size_mm": 700,
+  "curvature_pts": 0
+ },
+ "regions": {
+  "X0": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "X1": {
+   "plane": {
+    "axis": "x",
+    "at": 10000
+   }
+  },
+  "Y0": {
+   "plane": {
+    "axis": "y",
+    "at": 0
+   }
+  },
+  "Y1": {
+   "plane": {
+    "axis": "y",
+    "at": 10000
+   }
+  }
+ },
+ "bcs": [
+  {
+   "region": "X0",
+   "dofs": [
+    2,
+    3
+   ]
+  },
+  {
+   "region": "X1",
+   "dofs": [
+    2,
+    3
+   ]
+  },
+  {
+   "region": "Y0",
+   "dofs": [
+    1,
+    3
+   ]
+  },
+  {
+   "region": "Y1",
+   "dofs": [
+    1,
+    3
+   ]
+  }
+ ],
+ "loads": [],
+ "modes": 8,
+ "probes": {}
+}

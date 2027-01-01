@@ -1,0 +1,31 @@
+{
+ "name": "beam-on-shaker",
+ "order": 12,
+ "title": "Beam on a shaker table, sine",
+ "text": [
+  "A flat steel bar held at one end, shaken with 1 g of sine from 50 to 150 Hz.",
+  "At its own frequency the tip shakes about 39 times as hard as the table. The answer is the peak over all frequencies."
+ ],
+ "analysis": "harmonic",
+ "material": "Structural steel A36 (E 200 GPa, yield 250 MPa; Poisson's ratio 0.3 as in the textbook)",
+ "reference": "harmonic-cantilever-base",
+ "answers": [
+  {
+   "what": "Tip moves, largest",
+   "value": 0.936327,
+   "kind": "len",
+   "at": {
+    "probe": "uz_peak"
+   }
+  },
+  {
+   "what": "Tip acceleration, largest",
+   "value": 39.1621,
+   "kind": "accel",
+   "at": {
+    "probe": "az_peak"
+   }
+  }
+ ],
+ "source": "Euler-Bernoulli modal superposition (Blevins table 8-1 mode shapes)"
+}

@@ -1,0 +1,51 @@
+{
+ "name": "thermal-stress-constrained-bar",
+ "type": "thermal-stress",
+ "title": "Bar heated between two walls",
+ "tests": "stress from prevented expansion",
+ "analysis": "thermal_stress",
+ "needs": [
+  "thermal-stress analysis"
+ ],
+ "geometry": "100 x 10 x 10 mm bar, ux=0 on both ends, free to widen",
+ "material": {
+  "name": "steel, constant",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09,
+  "conductivity_W_mK": 50,
+  "specific_heat_J_kgK": 480,
+  "expansion_per_K": 1.2e-05
+ },
+ "loads": "uniform 120 C (100 K above the reference 20 C)",
+ "expected": [
+  {
+   "name": "sxx",
+   "value": -240.0,
+   "unit": "MPa",
+   "tol_pct": 0.5,
+   "tol_reason": "exact uniform stress",
+   "at": {
+    "probe": "sxx"
+   },
+   "where": "mean sxx on the plane x=50"
+  },
+  {
+   "name": "uy_width",
+   "value": 0.015600000000000003,
+   "unit": "mm",
+   "tol_pct": 1,
+   "tol_reason": "Poisson plus thermal widening",
+   "at": {
+    "probe": "uy_width"
+   },
+   "where": "uy of the face y=+5 (the face y=-5 is held)"
+  }
+ ],
+ "source": {
+  "ref": "sigma = -E alpha dT"
+ },
+ "independent": "bar stiffness and thermal strain solved as a two-node system",
+ "limits": "Exact uniform state on any mesh."
+}

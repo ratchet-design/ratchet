@@ -1,0 +1,108 @@
+{
+ "analysis": "transient",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.0,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 10,
+  "curvature_pts": 0
+ },
+ "regions": {
+  "BASE": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "END": {
+   "plane": {
+    "axis": "x",
+    "at": 1000
+   }
+  },
+  "SIDE": {
+   "or": [
+    {
+     "plane": {
+      "axis": "y",
+      "at": -5
+     }
+    },
+    {
+     "plane": {
+      "axis": "y",
+      "at": 5
+     }
+    },
+    {
+     "plane": {
+      "axis": "z",
+      "at": -5
+     }
+    },
+    {
+     "plane": {
+      "axis": "z",
+      "at": 5
+     }
+    }
+   ]
+  }
+ },
+ "bcs": [
+  {
+   "region": "BASE",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "region": "SIDE",
+   "dofs": [
+    2,
+    3
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "force",
+   "region": "END",
+   "vector": [
+    1000,
+    0,
+    0
+   ]
+  }
+ ],
+ "probes": {
+  "u_t1": {
+   "region": "END",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "mean",
+   "time": 0.0001981
+  },
+  "u_t2": {
+   "region": "END",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "mean",
+   "time": 0.0003962
+  }
+ },
+ "time": {
+  "end_s": 0.0003962,
+  "dt_s": 2e-06,
+  "outputs": [
+   0.0001981,
+   0.0003962
+  ]
+ }
+}

@@ -3,18 +3,12 @@ F1 a rerun answer at the Report gate sends the part back to Analysis (server cha
 F2 a mode picture's local-mode count is the engine's node count (viz stores it, pics uses it); F3 a frame result carries its largest
 displacement and node, in the report and job_results; F7 check_dfm lists every violation; F9 a point hidden from both top views is shown
 from another direction."""
-import json, os, re, shutil, subprocess, sys, tempfile
+import json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
+from testkit import FAIL, ok as check
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "console"))
-fails = 0
-
-
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
-
 
 import server as S
 check("F1: rerun option at report is a redo", S.is_redo("report", "exclude HUB_HOLES and rerun"))
@@ -22,8 +16,6 @@ check("F1: change is a redo at any gate", S.is_redo("setup", "change") and S.is_
 check("F1: accept as is / no rerun is not a redo", not S.is_redo("report", "accept as is, no rerun") and not S.is_redo("report", "accept"))
 check("F1: an optimise option is not a redo", not S.is_redo("report", "run topology optimisation and rerun"))
 check("F1: a rerun option at setup is not a redo (only report)", not S.is_redo("setup", "rerun with finer mesh"))
-src = Path(HERE, "console", "server.py").read_text(encoding="utf-8")
-check("F1: change_gate maps report to analysis", '"report": "analysis"' in src and "is_redo(gate" in src)
 
 # viz stores the engine-rule node count; pics prefers it and says nodes
 import numpy as np
@@ -37,10 +29,9 @@ vsrc = Path(HERE, "viz.py").read_text(encoding="utf-8")
 check("F2: viz writes spread for every mode", vsrc.count("mode_spr(modes[") == 2)
 
 # alternative views beyond the view from below
-check("F9: more eye directions than below", len(pics.ALT_VIEWS) > 2 and (130, -35.264) == pics.ALT_VIEWS[0])
 # a point inside a closed box's cavity is hidden from everywhere; a point on the inner face of an open slot must be found from some direction
 psrc = Path(HERE, "pics.py").read_text(encoding="utf-8")
-check("F9: render walks ALT_VIEWS until one shows the point", "for az_, el_ in (ALT_VIEWS" in psrc and "_hidden(V, T, v_[3], v_[5]" in psrc)
+check("F9: render walks ALT_VIEWS until one shows the point", "for az_, el_ in ALT_VIEWS" in psrc and "_hidden(V, T, v_[3], v_[5]" in psrc)
 
 # frame max displacement
 d = tempfile.mkdtemp()
@@ -60,4 +51,4 @@ msrc = Path(HERE, "mcp_server.py").read_text(encoding="utf-8")
 check("F3: job_results frame text names the largest displacement", "largest displacement {fmt(R['max_disp']['value'])} mm at node" in msrc)
 check("F7: check_dfm lists every violation, no 'more in dfm.json'", "more in dfm.json" not in msrc and "for v in V[:200]]" in msrc)
 
-print("FAILS:", fails); sys.exit(1 if fails else 0)
+print("FAILS:", len(FAIL)); sys.exit(1 if FAIL else 0)

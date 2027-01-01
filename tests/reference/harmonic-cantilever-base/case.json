@@ -1,0 +1,48 @@
+{
+ "name": "harmonic-cantilever-base",
+ "type": "harmonic",
+ "title": "Cantilever on a shaker table (sine)",
+ "tests": "base excitation: relative displacement and absolute acceleration",
+ "analysis": "harmonic",
+ "needs": [
+  "harmonic response analysis"
+ ],
+ "geometry": "200 x 10 x 5 mm, x=0 clamped",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "base acceleration 1 g sine along z, 50 to 150 Hz, damping ratio 0.02",
+ "expected": [
+  {
+   "name": "uz_peak",
+   "value": 0.9363274893082801,
+   "unit": "mm",
+   "tol_pct": 2,
+   "tol_reason": "mesh and beam theory",
+   "at": {
+    "probe": "uz_peak"
+   },
+   "where": "largest relative uz amplitude of the tip face"
+  },
+  {
+   "name": "az_peak",
+   "value": 39.162139021865215,
+   "unit": "g",
+   "tol_pct": 2,
+   "tol_reason": "mesh and beam theory",
+   "at": {
+    "probe": "az_peak"
+   },
+   "where": "largest absolute az amplitude of the tip face"
+  }
+ ],
+ "source": {
+  "ref": "Euler-Bernoulli modal superposition (Blevins table 8-1 mode shapes)"
+ },
+ "independent": "beam FE with base inertia load",
+ "limits": "U is relative to the support, A is absolute. 4 mm tets."
+}

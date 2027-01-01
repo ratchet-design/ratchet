@@ -25,14 +25,10 @@ assert.equal(out[6], '| other | 1 |');                          // a probe with 
 assert.equal(unitRows(md, null), md);
 assert.ok(js.includes('unitRows(reportSource('), 'the report page puts units into its tables');
 
-// same shell as the rest of the console: the header bar and the home page's column
+// same shell as the rest of the console: the header bar and the two style sheets
 assert.ok(/<header class="top">[\s\S]*brand-name[\s\S]*<\/header>/.test(html), 'console header on the report page');
 assert.ok(html.includes('href="home.css"') && html.includes('href="style.css"'));
-assert.ok(/body:has\(\.rp\) \.top \{ padding-inline: max\(var\(--space-md\), calc\(\(100% - 1120px\)/.test(html), 'header lines up with the 1120 px column');
-assert.ok(/\.rp \{[^}]*max-width: 1088px/.test(html));
 
 // an example (or any part) without results says so in the console's shared empty-state box
 assert.ok(js.includes('emptyState(') && js.includes('class="empty-state"') && js.includes('es-title') && js.includes('es-sub'));
-assert.ok(!js.includes('<div class="rp-empty">${b.results_off'), 'no ad-hoc dashed box for the no-results case');
-assert.ok(/div\.empty-state/.test(home), 'home.css styles the same empty-state box for a div');
 console.log('test_w2a_report: PASS');

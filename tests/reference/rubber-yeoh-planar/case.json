@@ -1,0 +1,44 @@
+{
+ "name": "rubber-yeoh-planar",
+ "type": "rubber",
+ "title": "yeoh rubber, planar stretch to about 2",
+ "tests": "the yeoh strain energy in planar stretch",
+ "analysis": "static",
+ "needs": [
+  "hyperelastic material"
+ ],
+ "geometry": "10 mm cube, one eighth of a block with symmetry on three faces; pulled in x with y held: the planar (pure shear) test",
+ "material": {
+  "name": "rubber yeoh",
+  "density_t_mm3": 1.1e-09,
+  "hyperelastic": {
+   "model": "yeoh",
+   "constants": {
+    "C10_MPa": 0.17,
+    "C20_MPa": -0.0017,
+    "C30_MPa": 4e-05,
+    "D1_per_MPa": 0.00588235
+   }
+  }
+ },
+ "loads": "dead load 61.1091 N on each loaded 100 mm2 face (nominal stress 0.611091 MPa)",
+ "expected": [
+  {
+   "name": "ux",
+   "value": 10.018925606400506,
+   "unit": "mm",
+   "tol_pct": 1.0,
+   "tol_reason": "bulk compliance and solver increments",
+   "at": {
+    "probe": "ux"
+   },
+   "where": "mean ux of the stretched face; stretch = 1 + ux / 10"
+  }
+ ],
+ "source": {
+  "ref": "Yeoh, Rubber Chem. Technol. 66 (1993)"
+ },
+ "independent": "incompressible closed form of the same energy at the same nominal stress",
+ "limits": "Homogeneous state: any mesh gives it exactly. Nearly incompressible with K = 1000 mu, which moves the stretch by under 0.3 %.",
+ "independent_tol_pct": 1.0
+}

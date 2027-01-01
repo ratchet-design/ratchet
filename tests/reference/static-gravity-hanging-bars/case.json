@@ -1,0 +1,68 @@
+{
+ "name": "static-gravity-hanging-bars",
+ "type": "static",
+ "title": "Two bars hanging under their own weight",
+ "tests": "gravity on the part and on a mating part of another density",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "steel bar 10 x 10 x 200 held at the top (z=400), aluminium bar 10 x 10 x 200 bonded below it",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "gravity 9810 mm/s2 along -z",
+ "expected": [
+  {
+   "name": "szz_300",
+   "value": 0.01299825,
+   "unit": "MPa",
+   "tol_pct": 1,
+   "tol_reason": "uniform over the section",
+   "at": {
+    "probe": "szz_300"
+   },
+   "where": "mean szz on the face x=+5, z 290..310"
+  },
+  {
+   "name": "uz_end",
+   "value": -2.0565964285714287e-05,
+   "unit": "mm",
+   "tol_pct": 1,
+   "tol_reason": "global",
+   "at": {
+    "probe": "uz_end"
+   },
+   "where": "mean uz over the lower end of the aluminium bar"
+  },
+  {
+   "name": "weight",
+   "value": 2.06991,
+   "unit": "N",
+   "tol_pct": 0.1,
+   "tol_reason": "statics",
+   "at": {
+    "result": [
+     "levels",
+     "fine",
+     "reactions",
+     "ceiling",
+     "static",
+     "force"
+    ],
+    "index": 2
+   },
+   "where": "force of the ceiling on the part"
+  }
+ ],
+ "source": {
+  "ref": "sigma(z) = weight below / A, u = integral of sigma / E (bar under its own weight, Timoshenko, Strength of Materials)"
+ },
+ "independent": "chain of springs and masses",
+ "limits": "1D theory; the clamp's Poisson restraint is local.",
+ "mating": {
+  "inputs/lower.step": "cad/lower.py"
+ }
+}

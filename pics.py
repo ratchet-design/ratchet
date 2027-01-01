@@ -1,34 +1,38 @@
 """Report pictures: viz/<tag>.json -> pics/<tag>-<field>.png, two isometric views per field (matplotlib, headless).
-Usage: python pics.py <part_dir> [tag]   (the engine runs it after the fine level; a failure is logged, never fatal).
+Usage: python pics.py <part_dir> [tag] [units]   (the engine runs it after the fine level; a failure is logged, never fatal). With units "inch" or "inch_psi"
+(units.py) the same pictures go to pics/<units>/, for the report of a reader who works in inches.
 Every printed number comes from the viz JSON `extremes` block (viz.py is the single source). Prints the written file names, one per line. Vertices in `excluded` (criteria.exclude zones, Accepted Singularities, mating bodies) are grey and
-left out of the stress and SF colour range; the deflection picture greys only `excluded_umag` (mating bodies), so its min sits at the support. When `mesh_vertices`/`mesh_edges` are present, draws the smooth CAD part with the FEA
-mesh overlaid as an occluded wireframe."""
-import glob, io, json, os, re, sys, time, traceback, textwrap
+left out of the stress and SF colour range; the deflection picture greys only `excluded_umag` (mating bodies), so its min sits at the support. The surface is the solver's own, curved one; its element edges (`mesh_vertices`/`mesh_edges`)
+are drawn on it where they can be seen. The part is drawn once per view with a depth buffer (raster.py); every field then only colours those pixels, and matplotlib writes the text, the marks and the colour bar."""
+import glob, io, json, os, re, sys, tempfile, traceback, textwrap
 import oskit  # first: puts the environment's DLL folders on PATH, or numpy's BLAS/LAPACK dies (oskit.fix_dll_path)
+import picwait
+if __name__ == "__main__" and "--owed" in sys.argv: HELD = picwait.lock(sys.argv[1]); oskit.lock(HELD, 0.01)  # before the slow imports below: from here on nobody else starts; an earlier drawing ends at its next picture
+if __name__ == "__main__" and "--ready" in sys.argv: MARK = picwait.stand_by(sys.argv[1])  # it can be called from here on
 import numpy as np
 import matplotlib
+import units
+import raster
+import strength
+from setuppic import LOOK
 import viz  # clusters: one rule for the local-mode spot (engine.mode_where, the zoom panel)
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.backends.backend_agg import FigureCanvasAgg
-from matplotlib.collections import LineCollection, PolyCollection
 from matplotlib.colors import LinearSegmentedColormap, Normalize
-from matplotlib.figure import Figure
 from matplotlib import font_manager
-from matplotlib.path import Path
 
 # the picture's words in the report page's own font: Barlow, shipped as app/fonts/*.ttf (the page's woff2 files cannot be read by matplotlib);
 # a machine where they are missing falls back to a system sans
-for _f in ("barlow-400.ttf",):
-    try: font_manager.fontManager.addfont(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts", _f))
-    except (OSError, RuntimeError, ValueError): pass
+try: font_manager.fontManager.addfont(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts", "barlow-400.ttf"))
+except (OSError, RuntimeError, ValueError): pass
 _HAVE = {f.name for f in font_manager.fontManager.ttflist}
 matplotlib.rcParams["font.family"] = [n for n in ("Barlow", "Segoe UI", "Helvetica Neue", "Arial", "Liberation Sans") if n in _HAVE] + ["DejaVu Sans"]
 
-# Ratchet Inferno on paper = light-theme --stress-ramp: same direction as the dark theme (peak = hot gold), without the cream end that vanishes on white
-RATCHET_INFERNO_PAPER = LinearSegmentedColormap.from_list("ratchet_inferno_paper", ["#3A0C45", "#6E1550", "#A8233F", "#DA3D1E", "#FF6B1A", "#FF9A2E", "#FFC95A"])
+# stress, temperature and plastic strain: --stress-ramp of the Studio (tokens.css), the usual scale of FEA programs, deep blue to red
+MOVE_CMAP = LinearSegmentedColormap.from_list("ratchet_move", ["#33415C", "#2F6690", "#3A8FB7", "#5DC1CF", "#8FE3DC"])  # deflection: the grey-blue of the Studio (studio/view/colours.js MOVE)
+STRESS_CMAP = LinearSegmentedColormap.from_list("ratchet_stress", ["#0B24C4", "#0A74FF", "#00C2F5", "#14CC7A", "#8ADB1F", "#F7E11B", "#FF8A12", "#DC1414"])
 # field -> (title, colormap, low end is bad). sf and fatigue_n are capped at 10 in viz.py
-# SF fields run the ramp reversed, as the console viewer does (part.js rampRev): the lowest, critical SF gets the hot end
+# SF fields run the ramp reversed: the lowest, critical SF gets the hot end
 SF_RAMP = json.loads(re.search(r"export const SF_RAMP = (\{.*?\});", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "console", "static", "sf-ramp.js"), encoding="utf-8").read(), re.S).group(1))  # the one SF ramp, shared with the viewer
 SF_CMAP = LinearSegmentedColormap.from_list("ratchet_sf", SF_RAMP["stops"])  # low SF = hot end; the cap and above = moss
 # the one type scale of every picture the app draws for the report: the report shows a picture at 1/DENSITY of its pixels (md.js PIC_DENSITY,
@@ -40,62 +44,56 @@ CAP_PT = 9      # the caption under a picture
 FIG_IN = (7.0, 3.4)  # a picture is about 670 CSS px wide at 1/DENSITY
 
 FIELDS = {"sf": ("Static safety factor", SF_CMAP, True), "fatigue_n": ("Fatigue safety factor", SF_CMAP, True),
-          "mises": ("von Mises stress (MPa)", RATCHET_INFERNO_PAPER, False), "umag": ("Deflection (mm)", "viridis", False),
+          "mises": ("von Mises stress (MPa)", STRESS_CMAP, False), "umag": ("Deflection (mm)", MOVE_CMAP, False),
+          "T": ("Temperature (C)", STRESS_CMAP, False), "peeq": ("Plastic strain", STRESS_CMAP, False),
           "fdm_n": ("FDM layer safety factor", SF_CMAP, True)}  # rendered when the run has an fdm block (viz.py fields, only then)
 GREY = np.array([0.72, 0.72, 0.72, 1.0])
 # the one-line title of each picture: the quantity in two or three words and its headline value ("Safety factor, min 3.3"); the colour bar
 # carries the full name and unit. Everything else (the range, the grey zones, the circled spot) is the caption under the picture.
-HEAD = {"sf": "Safety factor", "fatigue_n": "Fatigue safety factor", "fdm_n": "FDM layer safety factor", "mises": "von Mises stress", "umag": "Deflection"}
-UNIT = {"mises": " MPa", "umag": " mm"}
+HEAD = {"sf": "Safety factor", "fatigue_n": "Fatigue safety factor", "fdm_n": "FDM layer safety factor", "mises": "von Mises stress", "umag": "Deflection", "T": "Temperature", "peeq": "Plastic strain"}
+UNIT = {"mises": "stress", "umag": "len", "T": "temp"}  # the kind of unit (units.py) of a field
+
+
+def _g(v):  # 4 figures, and no exponent for a stress in psi
+    return f"{v:.4g}" if not 1e4 <= abs(v) < 1e9 else units.num(v)
+
+
+def _title(field, s):
+    return FIELDS[field][0].replace("(MPa)", f"({units.unit('stress', s)[0]})").replace("(mm)", f"({units.unit('len', s)[0]})").replace("(C)", "(C)" if s == "mm" else "(F)")
+
+
+def in_units(vz, s):
+    """The viz dict with its stress, deflection and temperature in the reader's units; the shape stays in mm. A mode shape has no unit."""
+    if s == "mm": return vz
+    out = {**vz, "shown_in": s, "fields": dict(vz["fields"]), "extremes": dict(vz.get("extremes") or {})}
+    for fd in UNIT:
+        if vz.get("mode") or fd not in vz["fields"]: continue
+        k = lambda v: units.value(v, UNIT[fd], s); out["fields"][fd] = k(vz["fields"][fd]) if isinstance(vz["fields"][fd], np.ndarray) else [v if v is None else k(v) for v in vz["fields"][fd]]
+        out["extremes"][fd] = {w: {**e, "value": k(e["value"])} if isinstance(e, dict) and isinstance(e.get("value"), (int, float)) else e for w, e in (out["extremes"].get(fd) or {}).items()}
+        if not out["extremes"][fd]: del out["extremes"][fd]
+    return out
+
+
+def corner_normals(V, T, fid, tb):
+    """(T, 3, 3) shading normals of the triangles' corners: the mean over one CAD face, so that a CAD edge stays sharp; without face ids (fid < 0) over the body's triangles within 35 degrees."""
+    P = V[T]; fn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); unit = lambda a: a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-30)
+    out = np.empty((len(T), 3, 3)); N = len(V); a = fid >= 0
+    if a.any():
+        key = (tb[a] * (int(fid.max()) + 1) + fid[a])[:, None] * N + T[a]; _, inv = np.unique(key.ravel(), return_inverse=True); inv = inv.reshape(-1); w = np.repeat(fn[a], 3, axis=0)
+        out[a] = unit(np.stack([np.bincount(inv, w[:, k]) for k in range(3)], 1))[inv].reshape(-1, 3, 3)
+    if not a.all():
+        t = np.nonzero(~a)[0]; un, key = unit(fn), (tb[t][:, None] * N + T[t]).ravel(); o = np.argsort(key, kind="stable"); own = t[o // 3]; k = key[o]
+        head = np.r_[0, np.nonzero(np.diff(k))[0] + 1]; size = np.diff(np.r_[head, len(k)]); n, first = np.repeat(size, size), np.repeat(head, size); got = np.empty((len(o), 3))
+        for c in range(0, len(o), 300_000):  # every corner with all the corners at its vertex
+            s_ = slice(c, c + 300_000); m = n[s_]; at = np.cumsum(m) - m; i = np.repeat(own[s_], m); j = own[np.arange(len(i)) - np.repeat(at - first[s_], m)]
+            got[s_] = np.add.reduceat(fn[j] * (np.einsum("ij,ij->i", un[i], un[j]) >= np.cos(np.radians(35.0)) - 1e-12)[:, None], at, axis=0)
+        flat = np.empty_like(got); flat[o] = unit(got); out[t] = flat.reshape(-1, 3, 3)
+    return out
 
 
 def smooth_normals(V, T, fid, tb):
-    """Per-triangle smooth shading normals: smoothed within each CAD face (or within 35 deg crease when fid < 0)."""
-    P = V[T]
-    fn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
-    fn_len = np.linalg.norm(fn, axis=1, keepdims=True)
-    un = fn / np.maximum(fn_len, 1e-30)
-    out = un.copy()
-    has_fid = fid >= 0
-    if has_fid.any():
-        ti = np.nonzero(has_fid)[0]
-        ft = T[ti]
-        # Group corner contributions by (body, face_id, vertex_id) so sharp CAD edges stay crisp
-        keys = np.stack([
-            np.repeat(tb[ti], 3),
-            np.repeat(fid[ti], 3),
-            ft.ravel(),
-        ], axis=1)
-        _, inv = np.unique(keys, axis=0, return_inverse=True)
-        vn = np.zeros((int(inv.max()) + 1, 3), float)
-        np.add.at(vn, inv, np.repeat(fn[ti], 3, axis=0))
-        vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-30)
-        tn = vn[inv].reshape(-1, 3, 3).mean(axis=1)
-        out[ti] = tn / np.maximum(np.linalg.norm(tn, axis=1, keepdims=True), 1e-30)
-    if (~has_fid).any():
-        # Mating parts (fid == -1): crease-angle smoothing (35 deg) per body
-        ti = np.nonzero(~has_fid)[0]
-        cos_lim = np.cos(np.radians(35.0))
-        for bi in np.unique(tb[ti]):
-            bt = ti[tb[ti] == bi]
-            ft = T[bt]
-            v_flat = ft.ravel()
-            t_flat = np.repeat(np.arange(len(bt)), 3)
-            c_flat = np.tile(np.arange(3), len(bt))
-            ord_ = np.argsort(v_flat)
-            vs, ts, cs = v_flat[ord_], t_flat[ord_], c_flat[ord_]
-            starts = np.r_[0, np.nonzero(np.diff(vs))[0] + 1, len(vs)]
-            u_b = un[bt]; fn_b = fn[bt]
-            acc = np.zeros((len(bt), 3, 3), float)
-            for s0, s1 in zip(starts[:-1], starts[1:]):
-                inc = ts[s0:s1]
-                dots = u_b[inc] @ u_b[inc].T  # (k, k)
-                sm = (dots >= cos_lim) @ fn_b[inc]  # (k, 3)
-                sm /= np.maximum(np.linalg.norm(sm, axis=1, keepdims=True), 1e-30)
-                acc[inc, cs[s0:s1]] = sm
-            tn = acc.mean(axis=1)
-            out[bt] = tn / np.maximum(np.linalg.norm(tn, axis=1, keepdims=True), 1e-30)
-    return out
+    """One shading normal per triangle: the mean of corner_normals."""
+    n = corner_normals(V, T, fid, tb).mean(1); return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-30)
 
 
 def view(V, T, az, normals=None, el=35.264):
@@ -114,57 +112,33 @@ def view(V, T, az, normals=None, el=35.264):
 
 
 def _depth_map(V, xy, order, z_tri, d):
-    """Rasterize a 24-bit depth map of the smooth CAD triangles via Agg: (z_near, pix, z_min, z_span, z_buf). z_near[py, px] is the
-    nearest normalised depth ((z - z_min) / z_span, -1 = empty) after a 3x3 min filter (wireframe); z_buf is the same map unfiltered
-    (exact, for face visibility); pix(points (..., 2)) -> (px, py) pixel indices."""
-    z_all = V @ d
-    z_min, z_max = float(z_all.min()), float(z_all.max())
-    z_span = max(z_max - z_min, 1e-12)
-    x0, x1 = float(xy[..., 0].min()), float(xy[..., 0].max())
-    y0, y1 = float(xy[..., 1].min()), float(xy[..., 1].max())
-    dx, dy = max(x1 - x0, 1e-9), max(y1 - y0, 1e-9)
-    pad = 0.02 * max(dx, dy)
-    x0 -= pad; x1 += pad; y0 -= pad; y1 += pad
-    dx, dy = x1 - x0, y1 - y0
-    if dx >= dy:
-        W, H = 720, max(64, int(round(720 * dy / dx)))
-    else:
-        H, W = 720, max(64, int(round(720 * dx / dy)))
-    d24 = np.clip(np.round(((z_tri - z_min) / z_span) * 16777214.0) + 1.0, 1, 16777215).astype(np.int32)
-    rgb = np.stack([(d24 >> 16) & 255, (d24 >> 8) & 255, d24 & 255], axis=1) / 255.0
-    fig_z = Figure(figsize=(W / 100.0, H / 100.0), dpi=100)
-    canvas = FigureCanvasAgg(fig_z)
-    ax_z = fig_z.add_axes([0.0, 0.0, 1.0, 1.0])
-    ax_z.set_xlim(x0, x1); ax_z.set_ylim(y0, y1); ax_z.axis("off")
-    fig_z.patch.set_alpha(0.0); ax_z.patch.set_alpha(0.0)
-    ax_z.add_collection(PolyCollection(xy[order], facecolors=rgb[order], edgecolors="none", antialiaseds=False))
-    canvas.draw()
-    buf = np.asarray(canvas.buffer_rgba())
-    bh, bw = buf.shape[:2]
-    enc = (buf[..., 0].astype(np.int32) << 16) | (buf[..., 1].astype(np.int32) << 8) | buf[..., 2].astype(np.int32)
-    z_buf = np.where((buf[..., 3] > 0) & (enc > 0), (enc - 1) / 16777214.0, -1.0)
-    # 3x3 minimum filter so wireframe segments sitting right on silhouette edges stay visible
-    zp = np.pad(z_buf, 1, mode="constant", constant_values=-1.0)
-    z_near = np.minimum.reduce([
-        zp[0:bh, 0:bw], zp[0:bh, 1:bw + 1], zp[0:bh, 2:bw + 2],
-        zp[1:bh + 1, 0:bw], zp[1:bh + 1, 1:bw + 1], zp[1:bh + 1, 2:bw + 2],
-        zp[2:bh + 2, 0:bw], zp[2:bh + 2, 1:bw + 1], zp[2:bh + 2, 2:bw + 2],
-    ])
-    def pix(p):
-        px = np.clip(np.round((p[..., 0] - x0) / dx * (bw - 1)).astype(np.int32), 0, bw - 1)
-        py = np.clip(np.round((y1 - p[..., 1]) / dy * (bh - 1)).astype(np.int32), 0, bh - 1)
-        return px, py
-    return z_near, pix, z_min, z_span, z_buf
+    """The drawn triangles' depth map: (z_near, pix, z_min, z_span, z_buf). z_near[py, px] is the nearest normalised depth ((z - z_min) / z_span,
+    -1 = empty) after a 3x3 min filter (wireframe); z_buf is the same map unfiltered (exact, for face visibility); pix(points (..., 2)) -> (px, py) pixel indices."""
+    z_all = V @ d; z_min = float(z_all.min()); z_span = max(float(z_all.max()) - z_min, 1e-12); q = xy.reshape(-1, 2); (x0, y0), (x1, y1) = q.min(0), q.max(0); pad = 0.02 * max(x1 - x0, y1 - y0, 1e-9)
+    fr = raster.Frame((x0 - pad, x1 + pad, y0 - pad, y1 + pad), 720); depth = raster.triangles(fr.at(xy[order]), np.repeat(((z_tri[order] - z_min) / z_span)[:, None], 3, 1), fr.w, fr.h)[3]
+    return np.maximum(raster.least(depth), -1.0), fr.pixel, z_min, z_span, np.maximum(depth, -1.0)
+
+
+def nearest(xy, z):
+    """(the triangle nearest the eye at every pixel, -1 where nothing is drawn, its window). xy: (T, 3, 2), z: (T, 3)."""
+    q = xy.reshape(-1, 2); (x0, y0), (x1, y1) = q.min(0), q.max(0); g = 0.01 * max(x1 - x0, y1 - y0, 1e-9); fr = raster.Frame((x0 - g, x1 + g, y0 - g, y1 + g), LONG)
+    return raster.triangles(fr.at(xy), z, fr.w, fr.h)[0], fr
+
+
+def flat_picture(xy, z, colours, seen=None):
+    """(RGB image, its window x0, x1, y0, y1) of triangles in one colour each, for imshow. seen: nearest(xy, z), when the caller has it already."""
+    which, fr = seen or nearest(xy, z); img = np.full((fr.h, fr.w, 3), 255, np.uint8); on = which >= 0; img[on] = np.rint(colours[which[on]] * 255)
+    return img, fr.box
 
 
 def visible_wire_segments(V, xy, order, z_tri, basis, MV, ME):
-    """Return the FEA wireframe 2D segments visible against the CAD surface depth buffer (_depth_map)."""
+    """The 2D segments of the edges ME that can be seen in front of the surface (_depth_map)."""
     r, u, d = basis
     z_near, pix, z_min, z_span, _ = _depth_map(V, xy, order, z_tri, d)
     S_pos = MV[ME]  # (E, 2, 3)
     s_xy = np.stack([S_pos @ r, S_pos @ u], -1)  # (E, 2, 2)
     s_z = (S_pos @ d - z_min) / z_span  # (E, 2)
-    # Test midpoint visibility against the CAD surface depth buffer
+    # Test midpoint visibility against the depth buffer of the surface
     m_xy = 0.5 * (s_xy[:, 0] + s_xy[:, 1])
     m_z = 0.5 * (s_z[:, 0] + s_z[:, 1])
     px, py = pix(m_xy)
@@ -172,44 +146,47 @@ def visible_wire_segments(V, xy, order, z_tri, basis, MV, ME):
     return s_xy[vis]
 
 
-def visible_face_anchors(V, xy, order, z_tri, basis, T, fid):
-    """{face id: (x, y) screen anchor} for each face with a visible triangle. A triangle is visible when its centroid is nearest
-    the eye in the unfiltered depth buffer (_depth_map), so a face hidden behind another one gets no entry. The anchor is the
-    visible centroid nearest the mean of the face's visible centroids (a point on the visible part of the face)."""
-    z_near, pix, z_min, z_span, z_buf = _depth_map(V, xy, order, z_tri, basis[2])
-    cxy = xy.mean(1)
-    px, py = pix(cxy)
-    ok = (z_tri - z_min) / z_span >= (z_buf[py, px] - 0.014)
-    anchors = {}
-    for f in np.unique(fid[ok]):
-        c = cxy[ok & (fid == f)]
-        anchors[int(f)] = tuple(c[np.argmin(((c - c.mean(0)) ** 2).sum(1))])
-    return anchors
+def face_map(V, xy, basis, T, fid, seen=None):
+    """(the face id of every pixel, 0 where nothing is drawn, its window): what is nearest the eye there. seen: as in flat_picture."""
+    which, fr = seen or nearest(xy, (V @ basis[2])[T]); return np.where(which >= 0, fid[np.maximum(which, 0)], 0), fr
 
 
-def visible_face_ids(V, xy, order, z_tri, basis, T, fid):
-    """Face ids with at least one visible triangle (see visible_face_anchors)."""
-    return set(visible_face_anchors(V, xy, order, z_tri, basis, T, fid))
+def visible_face_anchors(V, xy, order, z_tri, basis, T, fid, seen=None):
+    """{face id: (x, y) screen anchor} for each face that is seen: the point of its visible part farthest from the edges of that part. A face behind
+    another one, or one seen edge-on (a line one pixel wide where two others meet), gets no entry."""
+    ids, fr = face_map(V, xy, basis, T, fid, seen); deep = np.zeros(ids.shape, np.int32); a = np.pad(ids, 1); on = ids > 0
+    pair = on & (a[2:, 1:-1] == ids) & (a[1:-1, 2:] == ids) & (a[2:, 2:] == ids); wide = set(np.unique(ids[pair]).tolist())  # two pixels wide somewhere
+    for k in range(1, 60):  # one pixel off the rim of every face at a time; the last ones left are the middle
+        q = np.pad(on, 1); on = on & q[2:, 1:-1] & q[:-2, 1:-1] & q[1:-1, 2:] & q[1:-1, :-2] & (k > 1 or (a[2:, 1:-1] == ids) & (a[:-2, 1:-1] == ids) & (a[1:-1, 2:] == ids) & (a[1:-1, :-2] == ids))
+        if not on.any(): break
+        deep[on] = k
+    out = {}; py, px = np.nonzero(ids); f = ids[py, px]; o = np.argsort(f, kind="stable"); py, px, f = py[o], px[o], f[o]
+    for f_, i, n in zip(*np.unique(f, return_index=True, return_counts=True)):
+        if int(f_) not in wide: continue
+        y, x, d = py[i:i + n], px[i:i + n], deep[py[i:i + n], px[i:i + n]]; m = d == d.max(); y, x, c = y[m], x[m], (y.mean(), x.mean()); b = np.argmin((y - c[0]) ** 2 + (x - c[1]) ** 2)
+        out[int(f_)] = (fr.box[0] + (x[b] + 0.5) / fr.kx, fr.box[3] - (y[b] + 0.5) / fr.ky)
+    return out
 
 
 def face_label_picture(vz, labelled):
-    """Inspect picture (PNG bytes): CAD faces by face id, each id drawn only in the views where that face is visible, at a point
-    on its visible part. vz: the cad.json dict (vertices, triangles, face_ids); labelled: rows with "id" (and "centroid", mm)."""
+    """Inspect picture (PNG bytes): CAD faces by face id, each id drawn only in the views where that face is visible, in the middle
+    of its visible part. vz: the cad.json dict (vertices, triangles, face_ids); labelled: rows with "id" (and "centroid", mm)."""
     V = np.asarray(vz["vertices"], float).reshape(-1, 3); T = np.asarray(vz["triangles"], int).reshape(-1, 3)
     fid = np.asarray(vz["face_ids"], np.int64)
     col = plt.get_cmap("tab20")(fid % 20)
     fig, axes = plt.subplots(1, 2, figsize=(13, 6), dpi=80)
-    for ax, az in zip(axes, (-50, 130)):
-        xy, order, facing, z_tri, basis = view(V, T, az)
+    for ax, az, el, side in zip(axes, (-50, 130), (35.264, -35.264), ("from above", "from the opposite corner, below")):
+        xy, order, facing, z_tri, basis = view(V, T, az, el=el)
         c = col.copy(); c[:, :3] *= (0.55 + 0.45 * facing)[:, None]
-        ax.add_collection(PolyCollection(xy[order], facecolors=c[order], edgecolors="none", antialiaseds=False))
-        anchors = visible_face_anchors(V, xy, order, z_tri, basis, T, fid)
+        z = (V @ basis[2])[T]; seen = nearest(xy, z); img, frame = flat_picture(xy, z, c[:, :3], seen); ids = np.pad(face_map(V, xy, basis, T, fid, seen)[0], ((0, 1), (0, 1)), mode="edge")
+        img[(ids[:-1, :-1] != ids[1:, :-1]) | (ids[:-1, :-1] != ids[:-1, 1:])] = 45; ax.imshow(img, extent=frame, interpolation="antialiased")  # a dark line where two faces meet
+        anchors = visible_face_anchors(V, xy, order, z_tri, basis, T, fid, seen)
         for f in labelled:
             if f["id"] in anchors:
                 x, y = anchors[f["id"]]
                 ax.text(x, y, str(f["id"]), fontsize=8, ha="center", va="center", bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.85))
-        ax.autoscale_view(); ax.set_aspect("equal"); ax.axis("off")
-    fig.suptitle("Face ids (two isometric views, mm)", fontsize=FIG_PT); buf = io.BytesIO(); fig.savefig(buf, format="png"); plt.close(fig)
+        ax.autoscale_view(); ax.set_aspect("equal"); ax.axis("off"); ax.set_title(side, fontsize=FIG_PT)
+    fig.suptitle("Face ids", fontsize=FIG_PT); buf = io.BytesIO(); fig.savefig(buf, format="png"); plt.close(fig)
     return buf.getvalue()
 
 
@@ -218,11 +195,45 @@ def _grey_ids(vz, field):
     return vz.get("excluded_umag", vz.get("excluded")) if field == "umag" else vz.get("excluded")
 
 
+SF_LOW, SF_HIGH = ("#B3301E", "#F08C32"), ("#8CBF7A", "#A9CC8C", "#C6DDB0")  # below and from the needed value on, as in the Studio (studio/view/colours.js)
+
+
+def needed(su):
+    """{field: the safety factor the setup asks for}: what fatigue.py and fdm.py judge by when it names none."""
+    out = {k: (su.get(b) or {}).get("sf_required", d) for k, b, d in (("sf", "criteria", None), ("fatigue_n", "fatigue", 1.0), ("fdm_n", "fdm", 1.5))}
+    return {k: float(v) for k, v in out.items() if isinstance(v, (int, float)) and v > 0}
+
+
+def sf_scale(vz, field):
+    """(needed value, top of the bar, colour map) of a safety factor, the Studio's scale: red to orange below the needed value, green from it on, the edge on one of ten bands.
+    Nothing asked: the edge is at 1, where the part yields. Values are kept up to the cap only, so a needed value above it has the plain ramp."""
+    need = (vz.get("needed") or {}).get(field, 1.0)
+    if need > SF_RAMP["cap"]: return None, float(SF_RAMP["cap"]), SF_CMAP
+    k = min(9, max(2, int(np.ceil(need - 1e-9)))) / 10
+    return need, need / k, LinearSegmentedColormap.from_list("ratchet_need", [(0, SF_LOW[0]), (k, SF_LOW[1]), (k, SF_HIGH[0]), ((1 + k) / 2, SF_HIGH[1]), (1, SF_HIGH[2])], N=1000)
+
+
+OVER = "#D61FC4"  # a stress above its limit: the flat magenta of the Studio (studio/view/colours.js)
+
+
+def stress_limit(su, r, brief=None):
+    """(the stress nothing may pass, in MPa, the words of where it comes from, whether somebody asked for a factor) or None: the top of the Studio's stress scale (studio/ui/readout.js range).
+    The strength and the factor are those the result was judged by. None where the von Mises stress has no one limit: a brittle or a fibre material, a rubber, shaking with a preload."""
+    m = su.get("material") or {}; m = m if isinstance(m, dict) else {}; sf = r.get("sf") or {}; j = ((r.get("levels") or {}).get("fine") or {}).get("judged") or {}
+    if strength.ruled(m) or "hyperelastic" in m or j.get("steady_MPa") is not None: return None
+    y = sf.get("yield_MPa") or strength.limit(m); asked = sf.get("required") or (su.get("criteria") or {}).get("sf_required") or (brief or {}).get("sf_required"); sig = (j.get("sigma") or 3) if r.get("analysis") == "random" else None
+    if not (isinstance(y, (int, float)) and y > 0): return None
+    return y / (asked or 1) / (sig or 1), (y, [w for w in (f"{asked:g}" if asked and asked != 1 else "", f"{sig:g} sigma, as this is RMS" if sig else "") if w]), bool(asked)
+
+
+def _whole(v): return f"{v:,.{0 if v >= 20 else 1 if v >= 2 else 2 if v >= 0.2 else 3}f}"  # a limit as the Studio's scale writes it
+
+
 def labels(vz, field):
     """Every number the picture prints, all from viz.py's `extremes` block (never recomputed here):
-    {"title" (the colour bar's name), "lo", "hi" (colour bar limits), "min", "max" (the extremes), "suptitle" (the whole text: the title line, then the caption),
+    {"title" (the colour bar's name), "lo", "hi" (colour bar limits), "min", "max" (the extremes),
     "head" (the one short title line), "caption" (what goes under the picture: range, step, grey zones)}."""
-    title, cmap, low_bad = FIELDS[field]
+    _, cmap, low_bad = FIELDS[field]; s = vz.get("shown_in", "mm"); title = _title(field, s)
     if vz.get("mode"): title = f"Mode {vz['mode']} shape (normalised)"
     info = field == "sf" and vz.get("sf_info_only")  # no criteria = no judged SF; the field is yield / von Mises, for information only
     if info: title = "Yield / von Mises ratio"
@@ -231,112 +242,107 @@ def labels(vz, field):
     cap = float(SF_RAMP["cap"])
     cap_s = f"{cap:g}"
     hi = mx if mx > lo else lo + 1e-9  # the full range (SF fields capped at SF_RAMP["cap"] by viz.py): the same colour range as the console legend (was clipped at 3 x min)
-    if low_bad and mx >= cap: hi = max(hi, cap)  # the bar runs to the cap: moss at the top, and the top tick says "{cap}+"
+    top = sf_scale(vz, field)[1] if low_bad else None  # the bar of a safety factor always runs from 0 to here; its top tick says "7.5+"
     st = e["max"].get("step")
-    # short caption, no node numbers (a node is a mesh detail a reader cannot use; the circled spot says where): "min 1.84, shown up to 10"
-    maxtxt = f"shown up to {cap_s}" if low_bad and mx >= cap else f"max {mx:.4g}"
+    # short caption, no node numbers (a node is a mesh detail a reader cannot use; the circled spot says where): "min 1.84, shown up to 7.5"
+    maxtxt = f"shown up to {top:.3g}" if low_bad and mx >= min(top, cap) else f"max {_g(mx)}"
     # every node capped (the real minimum is cap or more): no "min 10", which reads as the SF
     tm = e.get("min_uncapped") if low_bad and lo >= cap else None  # viz.py keeps the real minimum when every node is capped
-    mintxt = (f"min {tm['value']:.4g} (capped at {cap_s} on the plot)" if tm else f"{cap_s} or more everywhere (capped at {cap_s})") if low_bad and lo >= cap else f"min {lo:.4g}"
+    mintxt = (f"min {_g(tm['value'])} (capped at {cap_s} on the plot)" if tm else f"{cap_s} or more everywhere (capped at {cap_s})") if low_bad and lo >= cap else f"min {_g(lo)}"
     if low_bad and lo >= cap: maxtxt = ""
     # one value (min == max, or every SF node capped at cap): the colour bar is labelled with that value alone, never a 0..1 scale with an offset
-    single = None if mx > lo else (f"{cap_s} or more" if low_bad and lo >= cap else f"{lo:.4g}")
+    single = None if mx > lo else (f"{cap_s} or more" if low_bad and lo >= cap else f"{_g(lo)}")
     extra = "; ".join(x for x in ((f"step {st}" if st else ""), ("grey = excluded" if _grey_ids(vz, field) else "")) if x)  # a step file's picture says which step; grey zones are explained once
-    sup = (f"{title} (information only: no criteria set): {mintxt}" if info else f"{title}: {mintxt}") + (f", {maxtxt}" if maxtxt else "") + (f" ({extra})" if extra else "")
     # the one-line title: a short name and the headline value only; the range note ("shown up to 10"), the step and the grey-zone note are the caption
-    headval = f"{cap_s} or more" if low_bad and lo >= cap else f"min {(tm['value'] if tm else lo):.4g}" if low_bad else f"max {mx:.4g}{UNIT.get(field, '')}"
+    headval = f"{cap_s} or more" if low_bad and lo >= cap else f"min {_g((tm['value'] if tm else lo))}" if low_bad else f"max {_g(mx)}{' ' + (('C' if s == 'mm' else 'F') if field == 'T' else units.unit(UNIT[field], s)[0]) if field in UNIT else ''}"
     name = f"Mode {vz['mode']} shape (normalised)" if vz.get("mode") else "Yield / von Mises ratio" if info else HEAD.get(field, title)
     caption = ("information only: no criteria set; " if info else "") + mintxt + (f", {maxtxt}" if maxtxt else "") + (f" ({extra})" if extra else "")
-    return {"title": title, "lo": lo, "hi": hi, "min": e["min"], "max": e["max"], "suptitle": sup, "single": single, "head": f"{name}, {headval}", "caption": caption[0].upper() + caption[1:]}
+    if field in ("mises", "umag", "peeq") and single is None and lo > 0: lo = 0.0  # the scale starts at 0: a stress of 44 to 48 MPa does not look like the full range. The caption says the lowest value
+    if low_bad and lo < cap: lo, hi, single = 0.0, top, None
+    lim = vz.get("limit") if field == "mises" and not vz.get("mode") else None; over = None
+    if lim:  # the bar ends at the limit; what is above it has one colour of its own
+        lo, hi, single = 0.0, lim[0], None; word = "limit" if lim[2] else "yield"; over = f"over {_whole(hi)}: {'too high' if lim[2] else 'yields'}" if mx > hi else None
+        if lim[1][1]: caption += "; limit: yield " + " ÷ ".join([_whole(lim[1][0]), *lim[1][1]])
+    return {"title": title, "lo": lo, "hi": hi, "min": e["min"], "max": e["max"], "single": single, "limit": f"{word} {_whole(hi)}" if lim else None, "over": over, "head": name if vz.get("mode") else f"{name}, {headval}", "caption": caption[0].upper() + caption[1:]}
+
+
+def weld(V):
+    """(first, same): vertices at one place count as one (faces may carry their own copy of a shared vertex); same: the number of each vertex' place, first: a vertex there."""
+    lo = V.min(0); q = np.rint((V - lo) * ((2 ** 21 - 2) / max(float((V.max(0) - lo).max()), 1e-30))).astype(np.int64)
+    _, first, same = np.unique((q[:, 0] << 42) | (q[:, 1] << 21) | q[:, 2], return_index=True, return_inverse=True); return first, same.reshape(-1)
 
 
 def face_outlines(V, T, fid):
     """Edges (vertex index pairs) where one CAD face meets another, or the surface ends: the part's shape, apart from the mesh."""
-    _, first, weld = np.unique(np.round(V, 6), axis=0, return_index=True, return_inverse=True)  # faces may carry their own copy of a shared vertex
-    E = np.sort(weld.reshape(-1)[T][:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2), axis=1); f = np.repeat(fid, 3)
-    u, inv, n = np.unique(E, axis=0, return_inverse=True, return_counts=True); inv = inv.reshape(-1)
-    lo = np.full(len(u), np.iinfo(np.int64).max); hi = np.full(len(u), np.iinfo(np.int64).min)
-    np.minimum.at(lo, inv, f); np.maximum.at(hi, inv, f)
-    return first[u[(lo != hi) | (n == 1)]]
+    first, same = weld(V); t = same[T]
+    a, b = t.ravel(), t[:, [1, 2, 0]].ravel(); key = np.minimum(a, b) * len(V) + np.maximum(a, b); o = np.argsort(key, kind="stable"); key, f = key[o], np.repeat(fid, 3)[o]
+    head = np.r_[0, np.nonzero(np.diff(key))[0] + 1]; n = np.diff(np.r_[head, len(key)]); e = key[head[(np.minimum.reduceat(f, head) != np.maximum.reduceat(f, head)) | (n == 1)]]
+    return first[np.stack([e // len(V), e % len(V)], 1)]
 
 
-def _view_cache_entry(xy, po, segs, edge=0.0, out_=None):
-    """Build reusable PolyCollection paths, padded view bounds, and pre-rasterized wireframe/outline RGBA layer once per view."""
-    pts = xy[po]
-    ppaths = [Path._create_closed(p) for p in pts]
-    q = pts.reshape(-1, 2)
-    if len(q):
-        x0, y0 = float(q[:, 0].min()), float(q[:, 1].min())
-        x1, y1 = float(q[:, 0].max()), float(q[:, 1].max())
-        mx, my = float(q[:, 0].mean()), float(q[:, 1].mean())
-    else:
-        x0, x1, y0, y1, mx, my = 0.0, 1.0, 0.0, 1.0, 0.5, 0.5
-    dx, dy = max(x1 - x0, 1e-9), max(y1 - y0, 1e-9)
-    pad_x, pad_y = 0.05 * dx, 0.05 * dy
-    ext_ = (x0 - pad_x, x1 + pad_x, y0 - pad_y, y1 + pad_y)
-    wire_img = None
-    has_s = segs is not None and len(segs)
-    has_o = out_ is not None and len(out_)
-    if has_s or has_o:
-        ex0, ex1, ey0, ey1 = ext_
-        edx, edy = max(ex1 - ex0, 1e-9), max(ey1 - ey0, 1e-9)
-        W, H = (600, max(64, int(round(600 * edy / edx)))) if edx >= edy else (max(64, int(round(600 * edx / edy))), 600)
-        fw = Figure(figsize=(W / float(DPI), H / float(DPI)), dpi=DPI)
-        cw = FigureCanvasAgg(fw)
-        aw = fw.add_axes([0.0, 0.0, 1.0, 1.0])
-        aw.set_xlim(ex0, ex1); aw.set_ylim(ey0, ey1); aw.axis("off")
-        fw.patch.set_alpha(0.0); aw.patch.set_alpha(0.0)
-        if has_s:
-            px_edge = edge * 550 / max(dx, dy, 1e-9)
-            aw.add_collection(LineCollection(segs, colors=[(0.02, 0.03, 0.05, float(np.clip(px_edge / 50, 0.1, 0.7)))],
-                                             linewidths=float(np.clip(px_edge / 40, 0.2, 0.6)), antialiaseds=True))
-        if has_o:
-            aw.add_collection(LineCollection(out_, colors=[(1.0, 1.0, 1.0, 0.55)], linewidths=0.7, antialiaseds=True))
-        cw.draw()
-        wire_img = np.asarray(cw.buffer_rgba()).copy()
-    return {"ppaths": ppaths, "lims": (x0, x1, y0, y1), "mean": (mx, my), "ext": ext_, "wire_img": wire_img}
+LONG = 800  # pixels along the longer side of a drawn view; the picture shows a view about 430 wide, so a pixel of it is the mean of several
 
 
 def shared(vz):
-    """Everything the pictures of every field have in common (geometry, normals, both views, the visible wireframe): worked out once, not per field."""
+    """Everything the pictures of every field have in common (geometry, normals, the views and what each pixel of them shows): worked out once, not per field."""
     V = np.asarray(vz["vertices"], float).reshape(-1, 3); T = np.asarray(vz["triangles"], int).reshape(-1, 3)
     ex = np.zeros(len(V), bool); ex[vz.get("excluded") or []] = True
     ex_u = np.zeros(len(V), bool); ex_u[_grey_ids(vz, "umag") or []] = True
     fid = np.asarray(vz.get("face_ids", np.full(len(T), -1)), np.int64)
     tb = np.asarray(vz.get("tri_body", np.zeros(len(T), np.int64)), np.int64)
-    has_wire = bool(vz.get("mesh_vertices") and vz.get("mesh_edges"))
-    MV = np.asarray(vz["mesh_vertices"], float).reshape(-1, 3) if has_wire else None
-    ME = np.asarray(vz["mesh_edges"], np.int64).reshape(-1, 2) if has_wire else None
-    normals = smooth_normals(V, T, fid, tb) if has_wire else None
     # Multi-body: the analysed PART is opaque, mating bodies are faint context so they cannot hide it or its peak
     pb = vz["bodies"].index("PART") if "PART" in (vz.get("bodies") or []) else 0
     mate = (tb != pb) & (not vz.get("mode"))  # modal: a mode can live in the mating bodies, so colour them all by it
     if vz.get("mode"): ex[np.unique(T[tb != pb])] = False; ex_u[np.unique(T[tb != pb])] = False  # mating bodies are excluded from stress/SF, never from a mode shape
-    if has_wire and "mesh_edge_body" in vz:  # wireframe on PART only: the mates' mesh would bury them in black
-        ME = ME[np.asarray(vz["mesh_edge_body"], np.int64) == pb]
+    MV = ME = None; edge = 0.0
+    if len(vz.get("mesh_vertices", ())) and len(vz.get("mesh_edges", ())):
+        MV = np.asarray(vz["mesh_vertices"], float).reshape(-1, 3); ME = np.asarray(vz["mesh_edges"], np.int64).reshape(-1, 2)
+        if "mesh_edge_body" in vz: ME = ME[np.asarray(vz["mesh_edge_body"], np.int64) == pb]  # wireframe on PART only: the mates' mesh would bury them in black
+        if len(ME): edge = float(np.median(np.linalg.norm(MV[ME[:, 0]] - MV[ME[:, 1]], axis=1)))
+    own = np.nonzero(~mate)[0]; cn = np.zeros((len(T), 3, 3)); cn[own] = corner_normals(V, T[own], fid[own], tb[own]); normals = cn.mean(1)
     outline = face_outlines(V, T, fid) if vz.get("face_ids") is not None else None
-    lines = {}  # per view direction: the visible face outlines
-    vcache = {}
     def mk(az, el=35.264):
         xy, order, facing, z_tri, basis = view(V, T, az, normals, el)
-        po = order[~mate[order]]
-        if outline is not None and len(outline): lines[(basis[0].tobytes(), basis[1].tobytes())] = visible_wire_segments(V, xy, po, z_tri, basis, V, outline)
-        return (xy, order, facing, po, visible_wire_segments(V, xy, po, z_tri, basis, MV, ME) if has_wire else None, basis)
+        return (xy, order, facing, order[~mate[order]], None, basis)
     views = [mk(-50), mk(130)]
     # a view from below, used in place of the second view when the governing point is hidden from both top views
-    below = {}
+    below, kept = {}, {}
     def alt(az, el):  # any other eye direction, built once
         if (az, el) not in below: below[(az, el)] = mk(az, el)
         return below[(az, el)]
-    def under(): return alt(130, -35.264)
-    edge = float(np.median(np.linalg.norm(MV[ME[:, 0]] - MV[ME[:, 1]], axis=1))) if has_wire and len(ME) else 0.0
-    def vdata(v):
-        k_ = id(v)
-        if k_ not in vcache:
-            out_ = lines.get((v[5][0].tobytes(), v[5][1].tobytes()))
-            vcache[k_] = _view_cache_entry(v[0], v[3], v[4], edge, out_)
-        return vcache[k_]
-    return dict(edge=edge, lines=lines, V=V, T=T, ex=ex, ex_u=ex_u, mate=mate, views=views, under=under, alt=alt, vdata=vdata, fid=fid if vz.get("face_ids") is not None else None)
+    def lims(v):  # the part in the view: x0, x1, y0, y1
+        q = v[0][v[3]].reshape(-1, 2); return (*(float(x) for x in (q[:, 0].min(), q[:, 0].max(), q[:, 1].min(), q[:, 1].max())),) if len(q) else (0.0, 1.0, 0.0, 1.0)
+    def layer(v, box=None):
+        """What each pixel of the view shows. box: the window to draw, else the part with a margin (kept for the next field)."""
+        key = (v[5][2].tobytes(), box)
+        if key in kept: return kept[key]
+        x0, x1, y0, y1 = lims(v); g = 0.08 * max(x1 - x0, y1 - y0) if mate.any() else 0.05 * max(x1 - x0, y1 - y0, 1e-9)
+        fr = raster.Frame(box or (x0 - g, x1 + g, y0 - g, y1 + g), LONG); r, u, d = v[5]; z = V @ d; span = max(float(np.ptp(z)), 1e-12); flat = lambda q: fr.at(np.stack([q @ r, q @ u], -1))
+        which, b1, b2, depth = raster.triangles(fr.at(v[0][own]), z[T[own]], fr.w, fr.h); at = np.nonzero(which.ravel() >= 0)[0]; tri = own[which.ravel()[at]]; b = np.stack([b1.ravel()[at], b2.ravel()[at]], 1); b = np.c_[1 - b.sum(1), b]
+        lit = np.clip(np.abs(np.einsum("ij,ij->i", b, (cn @ d)[tri])), 0, 1)[:, None].astype(np.float32); near = raster.least(depth); px = edge * 550 / max(fr.box[1] - fr.box[0], fr.box[3] - fr.box[2])
+        # a fine mesh at picture size would be solid black: the lines thin and fade as the edges get short (~550 px across a view)
+        wire = raster.lines(flat(MV)[ME], (MV @ d)[ME], near, 0.004 * span, 1 + (px > 10) + (px > 20)) if ME is not None and len(ME) else None
+        out = {"box": fr.box, "shape": (fr.h, fr.w), "at": at, "tri": tri, "b": b.astype(np.float32), "mul": 0.65 + 0.35 * lit, "add": 0.16 * lit ** 4, "wire": wire, "dark": float(np.clip(px / 50, 0.1, 0.7)),
+               "edge": raster.lines(flat(V)[outline], z[outline], near, 0.004 * span, 3) if outline is not None and len(outline) else None,
+               "mate": raster.triangles(fr.at(v[0][mate]), z[T[mate]], fr.w, fr.h)[0] >= 0 if mate.any() else None}
+        if box is None: kept[key] = out
+        return out
+    return dict(V=V, T=T, ex=ex, ex_u=ex_u, mate=mate, views=views, alt=alt, lims=lims, layer=layer, fid=fid if vz.get("face_ids") is not None else None)
+
+
+def painted(lay, T, f, grey, norm, cmap):
+    """The layer's pixels in the colours of field f (one value per vertex); grey: per triangle. RGB, white where there is nothing."""
+    h, w = lay["shape"]; img = np.ones((h * w, 3), np.float32); tri = lay["tri"]; g = grey[tri]
+    v = np.where(g, norm.vmin, np.einsum("ij,ij->i", lay["b"], np.nan_to_num(f)[T[tri]])); c = cmap(norm(v))[:, :3].astype(np.float32); c[g] = GREY[:3]
+    c *= lay["mul"]  # Lambert shading, two-sided
+    img[lay["at"]] = c + (1 - c) * lay["add"]; img = img.reshape(h, w, 3)  # a soft highlight: a dark, one-colour face still shows which way it turns
+    for on, tone, a in ((lay["mate"], GREY[:3], 0.28), (lay["wire"], (0.02, 0.03, 0.05), lay["dark"]), (lay["edge"], (1.0, 1.0, 1.0), 0.55)):
+        if on is not None: img[on] = img[on] * (1 - a) + np.asarray(tone, np.float32) * a
+    if not norm.clip and (v > norm.vmax).any():  # a dark line where the stress passes its limit, as in the Studio
+        side = np.zeros(h * w, np.int8); side[lay["at"]] = np.where(g, 0, np.where(v > norm.vmax, 2, 1)); side = side.reshape(h, w); line = np.zeros((h, w), bool)
+        for a, b in ((np.s_[1:], np.s_[:-1]), (np.s_[:, 1:], np.s_[:, :-1])): e = side[a] * side[b] == 2; line[a] |= e; line[b] |= e
+        img[line] = (0.11, 0.106, 0.098)
+    return np.rint(img * 255).astype(np.uint8)
 
 
 # eye directions tried in turn when the governing point is hidden from both top views: from below first, then
@@ -365,11 +371,11 @@ def governing_mark(vz, field, f, V=None, T=None):
     e = (vz.get("extremes") or {}).get(field) or {}; low_bad = FIELDS[field][2]
     m = ((e.get("min_uncapped") or e.get("min")) if low_bad else e.get("max")) or {}  # the real SF minimum when the display is capped
     if not m.get("xyz"): return None
-    v = m.get("value"); vs = f" {float(v):.4g}" if isinstance(v, (int, float)) else ""
+    v = m.get("value"); vs = f" {_g(float(v))}" if isinstance(v, (int, float)) else ""
     if not low_bad and isinstance(v, (int, float)) and v == 0 and (e.get("min") or {}).get("value") == 0: return None  # a field that is 0 everywhere (an unloaded step) has no peak to circle
     p = np.asarray(m["xyz"], float); word = f"{'min' if low_bad else 'max'}{vs} (node {m.get('node')})"
     sub = surface_point(vz, p, V, T)  # an interior node is circled where it lies under the surface, and said to be below it, not "far side"
-    where = f"{sub[1]:.2g} mm below {f'Face {sub[2]}' if sub[2] >= 0 else 'the surface'}" if sub else ""
+    where = f"{units.num(sub[1] * units.unit('len', vz.get('shown_in', 'mm'))[1], 2)} {units.unit('len', vz.get('shown_in', 'mm'))[0]} below {f'Face {sub[2]}' if sub[2] >= 0 else 'the surface'}" if sub else ""
     if sub: p = sub[0]; word += f" ({where})"
     return {"xyz": p, "word": word, "where": where, "local": False}
 
@@ -377,8 +383,8 @@ def governing_mark(vz, field, f, V=None, T=None):
 def surface_point(vz, p, V=None, T=None):
     """(point on the surface right above p, depth mm, CAD face id or -1) when p is an interior node, else None.
     The pictures draw only the surface: an interior peak is marked at the closest surface point, so the view that shows that face shows it."""
-    if V is None: V = np.asarray(vz.get("vertices") or [], float).reshape(-1, 3)
-    if T is None: T = np.asarray(vz.get("triangles") or [], int).reshape(-1, 3)
+    if V is None: V = np.asarray(vz.get("vertices", []), float).reshape(-1, 3)
+    if T is None: T = np.asarray(vz.get("triangles", []), int).reshape(-1, 3)
     if not len(T): return None
     tol = 1e-4 * max(float(np.ptp(V, axis=0).max()), 1e-9)
     if float(np.linalg.norm(V - p, axis=1).min()) <= tol: return None  # a surface node
@@ -443,95 +449,67 @@ def render(vz, field, out, sh):
     T, mate, views = sh["T"], sh["mate"], sh["views"]
     ex = sh["ex_u"] if field == "umag" else sh["ex"]
     f = np.asarray(vz["fields"][field], float)
-    lab = labels(vz, field); title, cmap = lab["title"], FIELDS[field][1]
-    if lab["single"] == "10 or more": norm = Normalize(lab["lo"] - 1.0, lab["lo"], clip=True)  # every node at the cap: the cap colour is the top of the bar, where the '10 or more' tick sits
+    lab = labels(vz, field); title, cmap = lab["title"], FIELDS[field][1]; need = None
+    if FIELDS[field][2]: need, _, cmap = sf_scale(vz, field)
+    if FIELDS[field][2] and lab["single"] is not None: norm = Normalize(lab["lo"] - 1.0, lab["lo"], clip=True)  # every node at the cap: the cap colour is the top of the bar, where the '10 or more' tick sits
     elif lab["single"] is not None: norm = Normalize(lab["lo"] - 0.5, lab["lo"] + 0.5, clip=True)  # one value sits mid-bar; the bar carries only its label
+    elif lab["limit"]: norm = Normalize(0.0, lab["hi"]); cmap = cmap.copy(); cmap.set_over(OVER)
     else: norm = Normalize(lab["lo"], lab["hi"] if lab["hi"] > lab["lo"] else lab["lo"] + 1, clip=True)
     tri_f = f[T].mean(1)
     tri_ex = ex[T].any(1) | ~np.isfinite(tri_f)  # any triangle touching an excluded node is grey: no coloured sliver inside an excluded zone
-    fig, axes = plt.subplots(1, 2, figsize=FIG_IN, dpi=DPI)  # shown at 1/DENSITY in the report: FIG_PT text reads at the page's 14 px there, never above it
-    V = sh["V"] if "V" in sh else np.asarray(vz["vertices"], float).reshape(-1, 3)
-    pk = governing_mark(vz, field, f, V, T)  # / the governing point (mode peak, SF minimum, stress maximum) is circled in both views
+    fig, axes = plt.subplots(1, 2, figsize=FIG_IN, dpi=DPI)  # shown at 1/DENSITY in the report: FIG_PT text reads at the page's 13 px there, never above it
+    V = sh["V"]
+    pk = governing_mark(vz, field, f, V, T)  # the governing point (mode peak, SF minimum, stress maximum) is circled in both views
     hid = [_hidden(V, T, v[3], v[5], pk["xyz"], sh.get("fid")) for v in views] if pk else []
     swap = None
     # a local mode's right view is the zoom on its peak: when the peak is on the far side there, that view turns too (the zoom would show only the 0 colour)
     zoom = bool(pk and vz.get("mode") and pk.get("local"))
-    if hid and (all(hid) or (zoom and hid[-1])) and "under" in sh:  # / hidden from both top views: the second view turns to the first direction that shows it
-        for az_, el_ in (ALT_VIEWS if "alt" in sh else [(130, -35.264)]):
-            v_ = sh["alt"](az_, el_) if "alt" in sh else sh["under"]()
+    if hid and (all(hid) or (zoom and hid[-1])):  # hidden from both top views: the second view turns to the first direction that shows it
+        for az_, el_ in ALT_VIEWS:
+            v_ = sh["alt"](az_, el_)
             if not _hidden(V, T, v_[3], v_[5], pk["xyz"], sh.get("fid")): swap = (v_, el_); break
         if swap: views = [views[0], swap[0]]; hid = [hid[0], False]
+    window = None  # a local mode moves a few nodes, a dot at part scale: the right view zooms in on the moving points so the shape shows in colour
+    if zoom:
+        a_ = np.abs(f); mv_ = V[a_ > 0.1 * a_.max()] if a_.size and a_.max() > 0 else pk["xyz"][None, :]
+        mv_ = mv_[viz.clusters(mv_, int(np.argmin(np.linalg.norm(mv_ - pk["xyz"], axis=1))), 0.03 * float(np.ptp(V, axis=0).max()), 1)[0]]  # zoom on the peak's spot, not on every spot the mode moves
+        X_, Y_ = mv_ @ views[1][5][0], mv_ @ views[1][5][1]; q_ = sh["lims"](views[1]); g_ = 1.5 * max(float(np.ptp(X_)), float(np.ptp(Y_)), 0.04 * max(q_[1] - q_[0], q_[3] - q_[2]))
+        cx_, cy_ = float(X_.min() + X_.max()) / 2, float(Y_.min() + Y_.max()) / 2; window = (cx_ - g_, cx_ + g_, cy_ - g_, cy_ + g_)
     side = "" if not swap else "seen from below" if swap[1] < 0 else "seen from another side"
-    said = False
-    vdata = sh.get("vdata")
+    said = False; room = [0.0, 0.0]  # what the value's label needs below and above a fixed frame, as a share of the frame's height
     cmap_obj = plt.get_cmap(cmap)
-    c_base = cmap_obj(norm(np.where(tri_ex, lab["lo"], tri_f))); c_base[tri_ex] = GREY
     for vi, (ax, v_) in enumerate(zip(axes, views)):
-        xy, order, facing, po, segs, basis = v_
+        basis = v_[5]; box = window if vi == 1 else None
         if swap and vi == 1: ax.set_title(side, fontsize=FIG_PT)
-        c = c_base.copy()
-        c[:, :3] *= (0.65 + 0.35 * facing)[:, None]  # Lambert shading, two-sided
-        c[:, :3] += (1.0 - c[:, :3]) * (0.16 * facing ** 4)[:, None]  # a soft highlight: a dark, one-colour face still shows which way it turns
-        vd = vdata(v_) if vdata else None
-        if vd is not None:
-            pc = PolyCollection([], facecolors=c[po], edgecolors="none", antialiaseds=False)
-            pc._paths = vd["ppaths"]
-            ax.add_collection(pc, autolim=False)
-            qx0, qx1, qy0, qy1 = vd["lims"]
-            ax.update_datalim([(qx0, qy0), (qx1, qy1)])
-        else:
-            ax.add_collection(PolyCollection(xy[po], facecolors=c[po], edgecolors="none", antialiaseds=False))
-        if mate.any():
-            mo = order[mate[order]]
-            cm = np.tile(np.array([0.72, 0.72, 0.72, 0.15]), (len(mo), 1))
-            ax.add_collection(PolyCollection(xy[mo], facecolors=cm, edgecolors="none", antialiaseds=False))
-        out_ = sh.get("lines", {}).get((basis[0].tobytes(), basis[1].tobytes()))
-        if vd is not None and vd["wire_img"] is not None and not (zoom and vi == 1):
-            ax.imshow(vd["wire_img"], extent=vd["ext"], interpolation="bilinear", zorder=3)
-        else:
-            if segs is not None and len(segs):
-                # a fine mesh at picture size would be solid black: the lines thin and fade as the edges get short (~550 px across a view)
-                px_edge = sh.get("edge", 0.0) * 550 / max(float(np.ptp(xy[po].reshape(-1, 2), axis=0).max()), 1e-9)
-                ax.add_collection(LineCollection(segs, colors=[(0.02, 0.03, 0.05, float(np.clip(px_edge / 50, 0.1, 0.7)))],
-                                                 linewidths=float(np.clip(px_edge / 40, 0.2, 0.6)), antialiaseds=True))
-            if out_ is not None and len(out_):
-                ax.add_collection(LineCollection(out_, colors=[(1.0, 1.0, 1.0, 0.55)], linewidths=0.7, antialiaseds=True))
+        lay = sh["layer"](v_, box); qx0, qx1, qy0, qy1 = box or sh["lims"](v_)
+        ax.imshow(painted(lay, T, f, tri_ex, norm, cmap_obj), extent=lay["box"], interpolation="antialiased", zorder=0)
         if pk:
             px, py = float(np.dot(pk["xyz"], basis[0])), float(np.dot(pk["xyz"], basis[1]))
             h = hid[vi]  # behind the part in this view: dashed circle, and the label says so
-            ax.plot([px], [py], marker="o", ms=16, mfc="none", mec="#e8175d", mew=2.5, ls="none", zorder=5, alpha=0.6 if h else 1.0)
-            ax.plot([px], [py], marker="+", ms=12, color="#e8175d", mew=2, zorder=5, alpha=0.6 if h else 1.0)
+            ax.plot([px], [py], marker="o", ms=16, mfc="none", mec="#e8175d", mew=2.5, ls="none", zorder=5, clip_on=False, alpha=0.6 if h else 1.0)
+            ax.plot([px], [py], marker="+", ms=12, color="#e8175d", mew=2, zorder=5, clip_on=False, alpha=0.6 if h else 1.0)
             # the value label sits OUTSIDE the part (above or below it, on the side nearer the marker) on a leader line, so it never covers the model.
-            # A marker behind the part in this view gets no label (it is dashed); the value is written once, beside the first view that shows the spot
-            if vd is not None:
-                qx0, qx1, qy0, qy1 = vd["lims"]
-            else:
-                q = xy[po].reshape(-1, 2); (qx0, qy0), (qx1, qy1) = q.min(0), q.max(0)
+            # A marker behind the part in this view gets no label (it is dashed); the value is written once, beside the first view that shows the spot (two labels would run into each other)
             span = max(qx1 - qx0, qy1 - qy0, 1e-9)
             if not h and not said:
-                said = True  # the value is written once per picture, beside the first view that shows the spot (two labels would run into each other)
+                said = True
                 up = py > (qy0 + qy1) / 2; ly = qy1 + 0.22 * span if up else qy0 - 0.22 * span
                 ax.annotate(pk["word"].split(" (")[0], (px, py), xytext=(min(max(px, qx0), qx1), ly), textcoords="data", ha="center", va="bottom" if up else "top",
                             color="#e8175d", fontsize=FIG_PT, zorder=6, arrowprops=dict(arrowstyle="-", color="#e8175d", lw=1.0, shrinkA=2, shrinkB=9),
                             bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="#e8175d", lw=0.8))
                 ax.update_datalim([(qx0, min(qy0, ly - 0.15 * span)), (qx1, max(qy1, ly + 0.15 * span))])
-        if mate.any():  # frame on PART: long mating parts would shrink it to a blob; the faint mates are clipped to the frame
-            x0, x1, y0, y1 = vd["lims"] if vd is not None else (lambda q: (float(q[:, 0].min()), float(q[:, 0].max()), float(q[:, 1].min()), float(q[:, 1].max())))(xy[po].reshape(-1, 2))
-            g = 0.08 * max(x1 - x0, y1 - y0)
-            ax.set_xlim(x0 - g, x1 + g); ax.set_ylim(y0 - g, y1 + g)
-        else:
-            ax.autoscale_view()
+                b0, b1 = lay["box"][2:]; room = [max(b0 - ly + 0.15 * span, 0) / (b1 - b0), max(ly + 0.15 * span - b1, 0) / (b1 - b0)]
+        if box: ax.set_xlim(*box[:2]); ax.set_ylim(*box[2:]); ax.set_title((side + "; " if side else "") + "zoomed in on the peak (local mode)", fontsize=FIG_PT)
+        elif mate.any(): ax.set_xlim(*lay["box"][:2]); ax.set_ylim(*lay["box"][2:])  # frame on PART: long mating parts would shrink it to a blob; the faint mates are cut at the frame
+        else: ax.autoscale_view()
         ax.set_aspect("equal"); ax.axis("off")
-    if pk and vz.get("mode") and pk.get("local"):  # a local mode moves a few nodes, a dot at part scale: the right view zooms in on the moving points so the shape shows in colour
-        a_ = np.abs(f); mv_ = V[a_ > 0.1 * a_.max()] if a_.size and a_.max() > 0 else pk["xyz"][None, :]
-        mv_ = mv_[viz.clusters(mv_, int(np.argmin(np.linalg.norm(mv_ - pk["xyz"], axis=1))), 0.03 * float(np.ptp(V, axis=0).max()), 1)[0]]  # zoom on the peak's spot, not on every spot the mode moves
-        r_, u_ = views[1][5][0], views[1][5][1]; X_, Y_ = mv_ @ r_, mv_ @ u_
-        q_ = views[1][0][views[1][3]].reshape(-1, 2); g_ = max(float(np.ptp(X_)), float(np.ptp(Y_)), 0.04 * float(np.ptp(q_, axis=0).max()))
-        cx_, cy_ = (X_.min() + X_.max()) / 2, (Y_.min() + Y_.max()) / 2
-        axes[1].set_xlim(cx_ - 1.5 * g_, cx_ + 1.5 * g_); axes[1].set_ylim(cy_ - 1.5 * g_, cy_ + 1.5 * g_)
-        axes[1].set_title((side + "; " if side else "") + "zoomed in on the peak (local mode)", fontsize=FIG_PT)
+    if window or mate.any():  # a fixed frame ends close to the part: both views get the label's room, so it stays clear of the title and the caption and the views keep one scale
+        for ax in axes: y0, y1 = ax.get_ylim(); ax.set_ylim(y0 - room[0] * (y1 - y0), y1 + room[1] * (y1 - y0))
     sm = plt.cm.ScalarMappable(norm=norm, cmap=cmap)
-    cb = fig.colorbar(sm, ax=axes, shrink=0.8, label=title)
+    cb = fig.colorbar(sm, ax=axes, shrink=0.8, label=title, extend="max" if lab["over"] else "neither", extendfrac=0.1)
+    if lab["limit"]:  # the top of the bar names the limit; the point above it is everything over it
+        top = lab["hi"]; tk = [t for t in cb.get_ticks() if 0 <= t < 0.93 * top]; cb.set_ticks([*tk, top]); cb.set_ticklabels([*(f"{t:g}" if top < 1e4 else f"{t:,.0f}" for t in tk), lab["limit"]])
+        if lab["over"]: cb.ax.text(0, 1.13, lab["over"], transform=cb.ax.transAxes, ha="left", va="bottom", fontsize=FIG_PT, color="#B3261E")
     cb.ax.tick_params(labelsize=FIG_PT); cb.ax.yaxis.label.set_size(FIG_PT)  # the bar's ticks and title read at the page's size
     # the figure is as tall as the views need (equal aspect inside a fixed 3.4 in box left bands of white above and below a wide part): the axes
     # keep their width (the colour bar's share is a fraction of the width), the height follows the drawn aspect, never taller than FIG_IN
@@ -539,55 +517,100 @@ def render(vz, field, out, sh):
     w_ax = min(ax.get_position().width for ax in axes) * FIG_IN[0]
     fig.set_size_inches(FIG_IN[0], float(np.clip(w_ax * asp / (fig.subplotpars.top - fig.subplotpars.bottom), 2.2, FIG_IN[1])))
     if lab["single"] is not None: cb.set_ticks([lab["lo"]]); cb.set_ticklabels([lab["single"]])  # the one value, as text: no matplotlib offset
-    elif FIELDS[field][2] and lab["max"]["value"] >= SF_RAMP["cap"]:  # SF at the display cap: the top tick is the cap with a plus
-        top = float(SF_RAMP["cap"]); tk = [t for t in cb.get_ticks() if lab["lo"] <= t < top - 0.06 * (top - lab["lo"])]
-        cb.set_ticks(tk + [top]); cb.set_ticklabels([f"{t:g}" for t in tk] + [f"{top:g}+"])
+    elif FIELDS[field][2]:  # a safety factor: 0, the needed value and its multiples; the top tick stands for everything above it
+        top = lab["hi"]; tk = [need * i for i in range(1, 10) if need * i < top - 0.06 * top] if need else [2, 4, 6, 8]
+        said_ = [f"{t:.3g}" for t in tk]
+        if need and not (field == "sf" and "sf" not in (vz.get("needed") or {})): said_[0] = f"needs {need:.3g}"
+        cb.set_ticks([0, *tk, top]); cb.set_ticklabels(["0", *said_, f"{top:.3g}+"])
     if pk and not vz.get("mode"): lab["caption"] += f"\n{pk['word'].split(' ')[0].capitalize()} circled" + (f" ({pk['where']})" if pk.get("where") else "") + ("; it is on the far side in both views (hidden by the part)" if hid and all(hid) else f"; {side.replace('seen from', 'seen in the view from')} (right)" if swap else "")
     note = lab["caption"] + (f"\nPeak circled{'; LOCAL MODE: only ' + str(pk['n']) + ' of ' + str(pk['of']) + ' ' + pk.get('unit', 'surface points') + ' move over 10% of the peak (often a mesh artefact)' if pk['local'] else ''}" if pk and vz.get("mode") else "")
     fig.suptitle(lab["head"], fontsize=FIG_PT, y=0.98, va="bottom")  # one short line, clear of the view titles
     fig.text(0.5, 0.0, "\n".join(textwrap.fill(x, 80) for x in note.split("\n")), ha="center", va="top", fontsize=CAP_PT, color="#3a3f47")  # the caption sits under the picture
-    fig.savefig(out, bbox_inches="tight", pad_inches=0.15, pil_kwargs={"compress_level": 1}); plt.close(fig)  # cropped to the drawing: no large empty margins
+    fig.savefig(out, format="png", bbox_inches="tight", pad_inches=0.15, metadata={"Software": LOOK}, pil_kwargs={"compress_level": 1}); plt.close(fig)  # cropped to the drawing: no large empty margins
 
 
 def _job(fd):  # module level so a forked worker process can be handed it; _CTX is inherited through fork
-    vz, d, tag, sh = _CTX
-    render(vz, fd, os.path.join(d, f"{tag}-{fd}.png"), sh)
+    vz, d, tag, sh, wanted = _CTX; out = os.path.join(d, f"{tag}-{fd}.png")
+    if not wanted(): return
+    png = io.BytesIO(); render(vz, fd, png, sh); tmp = f"{out}.{os.getpid()}.tmp"
+    if not wanted(): return
+    with open(tmp, "wb") as f: f.write(png.getbuffer())
+    oskit.patient(os.replace, tmp, out)  # a picture that is there is whole: the page may ask for it while the others are drawn
 
 
 def _geom_key(vz):  # geometry signature shared across steps/modes of the same mesh level
-    v_, t_, me_ = vz.get("vertices") or (), vz.get("triangles") or (), vz.get("mesh_edges") or ()
+    v_, t_, me_ = (vz.get(k, ()) for k in ("vertices", "triangles", "mesh_edges"))
     return (len(v_), len(t_), len(me_), bool(vz.get("mode")), tuple(v_[:6]), tuple(vz.get("excluded") or ()), tuple(_grey_ids(vz, "umag") or ()))
 
 
-def run(pd, tag="fine"):
-    """The tag's pictures, then one set per modal mode (viz/<tag>--mode-N.json, written by viz.py for modes 2 and up), in mode order,
+def tags(pd, tag):
+    """[(tag, its fields)] in the order of the report: the tag's pictures, then one set per modal mode (viz/<tag>--mode-N.json, written by viz.py for modes 2 and up), in mode order,
     then a deflection picture for each other load step (viz/<tag>--<step>.json, written for a multi-step run). Each step picture is labelled with its step."""
     modes = sorted(glob.glob(os.path.join(pd, "viz", f"{tag}--mode-*.json")), key=lambda p: int(p.rsplit("--mode-", 1)[1][:-5]))
     steps = sorted(p for p in glob.glob(os.path.join(pd, "viz", f"{tag}--*.json")) if "--mode-" not in os.path.basename(p))
+    name = lambda p: os.path.basename(p)[:-5]
+    return [(t_, tuple(FIELDS)) for t_ in [tag, *map(name, modes)]] + [(name(p), ("umag",)) for p in steps]
+
+
+def run(pd, tag="fine", s="mm", wanted=lambda: True):
+    """Draws the pictures of the tag, its modes and its load steps, and returns their names. wanted(): False once nobody wants them any more."""
     sh_cache = {}
-    return ([n for t_ in [tag] + [os.path.basename(p)[:-5] for p in modes] for n in _run_tag(pd, t_, sh_cache=sh_cache)]
-            + [n for t_ in [os.path.basename(p)[:-5] for p in steps] for n in _run_tag(pd, t_, ("umag",), sh_cache=sh_cache)])
+    return [n for t_, fields in tags(pd, tag) for n in _run_tag(pd, t_, fields, sh_cache, s, wanted)]
 
 
-def _run_tag(pd, tag, fields=tuple(FIELDS), sh_cache=None):
-    vz = json.load(open(os.path.join(pd, "viz", f"{tag}.json"), encoding="utf-8"))
-    os.makedirs(os.path.join(pd, "pics"), exist_ok=True)
-    todo = [fd for fd in fields if fd in vz.get("fields", {}) and len(vz["fields"][fd]) and fd in (vz.get("extremes") or {})]  # no extremes = every node excluded: nothing to label
-    if not todo: return []
-    try: vz["sf_info_only"] = not (json.load(open(os.path.join(pd, "setup.json"), encoding="utf-8")) or {}).get("criteria")  # the engine judges an SF only with criteria
-    except (OSError, ValueError, AttributeError): pass
-    base = tag.replace("--", "-")  # picture names: fine-mode-1-umag.png, fine-mode-2-umag.png, fine-rev-umag.png (no double dash)
-    if vz.get("mode") and "--" not in tag: base = f"{tag}-mode-{vz['mode']}"  # mode 1 is named like the other modes, not fine-umag.png
+def owed(pd):
+    """The pictures that the last result owes (picwait.wait asks for them)."""
+    want = os.path.join(pd, "pics", picwait.WANT)
+    try: wanted = picwait.wanted(pd, json.load(open(want, encoding="utf-8"))["by"])
+    except (OSError, ValueError, KeyError, TypeError): return  # a new run has cleared them
+    try: run(pd, wanted=wanted)
+    finally:
+        if wanted(): os.remove(want)
+
+
+def setup_too(pd):
+    """The report's picture of supports and loads (pics/setup.png), while matplotlib is loaded. It gets the time of the newest file it was drawn from, so a later change of the setup
+    makes it old; it is thrown away when one of them changed meanwhile or a new check began, which takes results.json away. Never fatal: the report draws a missing one itself."""
+    import events, setuppic
+    out = os.path.join(pd, "pics", "setup.png"); stamp = lambda: [os.stat(os.path.join(pd, *n)).st_mtime_ns for n in (("setup.json",), ("viz", "fine.json"), ("results.json",))]
+    with picwait.lock(pd, picwait.SETUP) as f, tempfile.TemporaryDirectory() as d:
+        if not oskit.try_lock(f): return  # the report draws it
+        try:
+            was = stamp(); at = max(was[:2])
+            if os.path.exists(out) and os.stat(out).st_mtime_ns >= at or not setuppic.run(pd, out=os.path.join(d, "setup.png")): return
+            with open(os.path.join(d, "setup.png"), "rb") as p: png = p.read()
+            with events.locked(pd):  # a new check clears pics/ under this lock
+                if stamp() != was: return
+                tmp = f"{out}.{os.getpid()}.tmp"
+                with open(tmp, "wb") as p: p.write(png)
+                os.utime(tmp, ns=(at, at)); oskit.patient(os.replace, tmp, out)
+        except Exception: traceback.print_exc()  # .mcp/pics.log
+
+
+def _plan(pd, tag, fields=tuple(FIELDS), s="mm"):  # (the drawing's data, the start of its picture names, the fields to draw)
+    vz = in_units(viz.load(os.path.join(pd, "viz", f"{tag}.json")), s)
+    try: su = json.load(open(os.path.join(pd, "setup.json"), encoding="utf-8")) or {}; vz["needed"] = needed(su); vz["sf_info_only"] = not su.get("criteria")  # the engine judges an SF only with criteria
+    except (OSError, ValueError, AttributeError): su = {}
+    def read(n):
+        try: return json.load(open(os.path.join(pd, n), encoding="utf-8")) or {}
+        except (OSError, ValueError): return {}
+    if L := stress_limit(su, read("results.json"), read("brief.json")): vz["limit"] = (units.value(L[0], "stress", s), (units.value(L[1][0], "stress", s), L[1][1]), L[2])
+    return vz, picwait.base({**vz, "tag": tag}), picwait.shown(vz, fields)
+
+
+def _run_tag(pd, tag, fields=tuple(FIELDS), sh_cache=None, s="mm", wanted=lambda: True):
+    vz, base, todo = _plan(pd, tag, fields, s)
+    if not todo or not wanted(): return []
+    d = os.path.join(pd, "pics", *([s] if s != "mm" else [])); os.makedirs(d, exist_ok=True)
     gk = _geom_key(vz) if sh_cache is not None else None
     if sh_cache is not None and gk in sh_cache:
         sh = sh_cache[gk]
     else:
         sh = shared(vz)
         if sh_cache is not None: sh_cache[gk] = sh
-    # Pre-warm primary view caches once before forking (or in-process rendering) so wireframe rasterization happens once
-    for v_ in sh["views"]: sh["vdata"](v_)
-    global _CTX; _CTX = (vz, os.path.join(pd, "pics"), base, sh)
-    if hasattr(os, "fork") and len(todo) > 1:  # POSIX: forked workers inherit precomputed shared arrays, paths and wireframe images via COW
+    for v_ in sh["views"]: sh["layer"](v_)  # both views are drawn once, before the workers fork
+    global _CTX; _CTX = (vz, d, base, sh, wanted)
+    if hasattr(os, "fork") and len(todo) > 1:  # POSIX: forked workers inherit the drawn views
         pids = []
         for fd in todo:
             if (pid := os.fork()) == 0:
@@ -595,18 +618,20 @@ def _run_tag(pd, tag, fields=tuple(FIELDS), sh_cache=None):
                 except BaseException: traceback.print_exc(); os._exit(1)
             pids.append(pid)
         if any(os.waitpid(pid, 0)[1] for pid in pids): raise RuntimeError("a picture process failed")
-    else:  # Windows (spawn would re-import matplotlib, re-pickle vz and recompute shared() per worker, ~3-5x slower than in-process with cached paths/wireframe)
+    else:  # Windows has no fork: a new process would import matplotlib and draw the views again
         for fd in todo: _job(fd)
     return [f"{base}-{fd}.png" for fd in todo]
 
 
 if __name__ == "__main__":
     for _s in (sys.stdout, sys.stderr): _s.reconfigure(encoding="utf-8", errors="replace")  # UTF-8 stdout whatever the Windows code page
-    if "--wait" in sys.argv:  # started early by the engine to pay the imports while viz.py still runs; go on when the engine drops viz/.go (gives up after 10 min)
-        sys.argv.remove("--wait"); go = os.path.join(sys.argv[1], "viz", ".go")
-        ppid = os.getppid()
-        for _ in range(6000):
-            if os.path.exists(go): break
-            if os.getppid() != ppid: sys.exit(1)  # the engine died: nobody will come
-            time.sleep(0.1)
-    print("\n".join(run(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "fine")))
+    if "--owed" in sys.argv: owed(sys.argv[1]); HELD.close(); setup_too(sys.argv[1]); sys.exit(0)
+    def first(): fig, ax = plt.subplots(figsize=(1, 1)); ax.set_title("0"); fig.savefig(io.BytesIO(), bbox_inches="tight"); plt.close(fig)  # matplotlib's first figure loads its fonts
+    if "--ready" in sys.argv:  # a check from the page (picwait.soon)
+        first()
+        if picwait.called(sys.argv[1], MARK) and picwait.owed(sys.argv[1]): HELD = picwait.lock(sys.argv[1]); oskit.lock(HELD, 0.01); owed(sys.argv[1]); HELD.close(); setup_too(sys.argv[1])
+        sys.exit(0)
+    if "--wait" in sys.argv:  # the engine starts this early, so that the imports and the first figure are paid while it solves; it says "go" when viz/<tag>.json is there
+        sys.argv.remove("--wait"); first()
+        if sys.stdin.readline().strip() != "go": sys.exit(1)  # the engine ended: nobody waits for pictures
+    print("\n".join(run(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "fine", sys.argv[3] if len(sys.argv) > 3 else "mm")))

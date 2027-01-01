@@ -1,0 +1,51 @@
+{
+ "name": "thermal-transient-cube-quench",
+ "type": "thermal-transient",
+ "title": "Cube quenched on all faces (3D, Bi = 1)",
+ "tests": "three-dimensional transient conduction",
+ "analysis": "thermal",
+ "needs": [
+  "thermal analysis over time"
+ ],
+ "geometry": "one eighth of a 100 mm cube (symmetry faces insulated)",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.8e-09,
+  "conductivity_W_mK": 50,
+  "specific_heat_J_kgK": 480
+ },
+ "loads": "starts at 800 C; film h=1000 W/m2K to 20 C on the outer faces; read at Fo = 0.5 (93.6 s)",
+ "expected": [
+  {
+   "name": "T_centre",
+   "value": 379.6123217627407,
+   "unit": "C",
+   "tol_pct": 0.8,
+   "tol_reason": "time step and mesh",
+   "at": {
+    "probe": "T_centre"
+   },
+   "where": "temperature at the cube centre (0,0,0) at 93.6 s"
+  },
+  {
+   "name": "T_corner",
+   "value": 120.16932390402188,
+   "unit": "C",
+   "tol_pct": 1.5,
+   "tol_reason": "the corner cools fastest; mesh",
+   "at": {
+    "probe": "T_corner"
+   },
+   "where": "temperature at the outer corner at 93.6 s"
+  }
+ ],
+ "source": {
+  "ref": "Product solution: theta_cube = theta_wall(x) theta_wall(y) theta_wall(z)"
+ },
+ "independent": "3D finite volumes, explicit",
+ "limits": "4 mm elements, 1 s steps.",
+ "independent_tol_pct": 1.5
+}

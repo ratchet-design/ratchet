@@ -1,0 +1,43 @@
+{
+ "name": "rubber-mooney-rivlin-biaxial",
+ "type": "rubber",
+ "title": "mooney-rivlin rubber, biaxial stretch to about 1.5",
+ "tests": "the mooney-rivlin strain energy in biaxial stretch",
+ "analysis": "static",
+ "needs": [
+  "hyperelastic material"
+ ],
+ "geometry": "10 mm cube, one eighth of a block with symmetry on three faces; pulled equally in x and y",
+ "material": {
+  "name": "rubber mooney-rivlin",
+  "density_t_mm3": 1.1e-09,
+  "hyperelastic": {
+   "model": "mooney_rivlin",
+   "constants": {
+    "C10_MPa": 0.16,
+    "C01_MPa": 0.04,
+    "D1_per_MPa": 0.005
+   }
+  }
+ },
+ "loads": "dead load 68.4156 N on each loaded 100 mm2 face (nominal stress 0.684156 MPa)",
+ "expected": [
+  {
+   "name": "ux",
+   "value": 5.012254896848507,
+   "unit": "mm",
+   "tol_pct": 1.0,
+   "tol_reason": "bulk compliance and solver increments",
+   "at": {
+    "probe": "ux"
+   },
+   "where": "mean ux of the stretched face; stretch = 1 + ux / 10"
+  }
+ ],
+ "source": {
+  "ref": "Mooney (1940); Rivlin (1948)"
+ },
+ "independent": "incompressible closed form of the same energy at the same nominal stress",
+ "limits": "Homogeneous state: any mesh gives it exactly. Nearly incompressible with K = 1000 mu, which moves the stretch by under 0.3 %.",
+ "independent_tol_pct": 1.0
+}

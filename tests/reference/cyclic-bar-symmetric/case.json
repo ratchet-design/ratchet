@@ -1,0 +1,70 @@
+{
+ "name": "cyclic-bar-symmetric",
+ "type": "cyclic",
+ "title": "Bar cycled between +300 and -300 MPa (kinematic)",
+ "tests": "kinematic hardening: the yield surface moves and the loop closes",
+ "analysis": "static",
+ "needs": [
+  "plasticity"
+ ],
+ "geometry": "bar 100 x 10 x 10 mm in uniaxial stress",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 250,
+  "density_t_mm3": 7.85e-09,
+  "plastic_curve": [
+   [
+    250,
+    0
+   ],
+   [
+    350,
+    0.02
+   ]
+  ],
+  "hardening": "kinematic"
+ },
+ "loads": "axial stress steps 300, -300, 300 MPa (dead load)",
+ "expected": [
+  {
+   "name": "ux1",
+   "value": 1.15,
+   "unit": "mm",
+   "tol_pct": 0.5,
+   "tol_reason": "exact homogeneous state; small strain against true stress",
+   "at": {
+    "probe": "ux1"
+   },
+   "where": "mean ux of the loaded end after step 1"
+  },
+  {
+   "name": "ux2",
+   "value": -1.15,
+   "unit": "mm",
+   "tol_pct": 0.5,
+   "tol_reason": "exact homogeneous state; small strain against true stress",
+   "at": {
+    "probe": "ux2"
+   },
+   "where": "mean ux of the loaded end after step 2"
+  },
+  {
+   "name": "ux3",
+   "value": 1.15,
+   "unit": "mm",
+   "tol_pct": 0.5,
+   "tol_reason": "exact homogeneous state; small strain against true stress",
+   "at": {
+    "probe": "ux3"
+   },
+   "where": "mean ux of the loaded end after step 3"
+  }
+ ],
+ "source": {
+  "ref": "bilinear rate-independent plasticity (Simo and Hughes, Computational Inelasticity, ch. 1)"
+ },
+ "independent": "incremental 1D return mapping",
+ "limits": "Exact. Isotropic hardening would give +0.85 mm after the second step, not -1.15 mm."
+}

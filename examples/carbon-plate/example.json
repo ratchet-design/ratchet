@@ -1,0 +1,23 @@
+{
+ "name": "carbon-plate",
+ "order": 20,
+ "title": "Carbon plate under pressure",
+ "text": [
+  "A plate of carbon fibre, 200 x 150 x 2 mm, resting on all four edges with 0.001 MPa on it. The fibres run along its length.",
+  "Layered material is stiff along the fibres and soft across them, so it needs a stiffness for each direction."
+ ],
+ "analysis": "static",
+ "material": "Carbon and epoxy (135 GPa along, 10 GPa across)",
+ "reference": "orthotropic-plate-pressure",
+ "answers": [
+  {
+   "what": "Middle moves",
+   "value": -0.181803,
+   "kind": "len",
+   "at": {
+    "probe": "uz_mid"
+   }
+  }
+ ],
+ "source": "Navier's double series for the specially orthotropic plate (Timoshenko and Woinowsky-Krieger, ch. 11)"
+}

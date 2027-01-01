@@ -1,0 +1,62 @@
+{
+ "name": "contact-hertz-cylinder",
+ "type": "contact",
+ "title": "Cylinder pressed on a flat (Hertz line contact)",
+ "tests": "line contact in plane strain",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "steel cylinder R=10 on a steel block, half-width modelled, 0.2 mm slice",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "200 N per mm of length",
+ "expected": [
+  {
+   "name": "p_face",
+   "value": 778.3576424588272,
+   "unit": "MPa",
+   "tol_pct": 6.0,
+   "tol_reason": "nodal stress averaged over the surface, penalty softening, mesh",
+   "at": {
+    "probe": "p_face",
+    "factor": -1
+   },
+   "where": "mean syy on the block face over x in [0.01, 0.09] mm (negated)"
+  },
+  {
+   "name": "sy_depth",
+   "value": 591.4313854695667,
+   "unit": "MPa",
+   "tol_pct": 5.0,
+   "tol_reason": "mesh",
+   "at": {
+    "probe": "sy_depth",
+    "factor": -1
+   },
+   "where": "mean syy on the symmetry plane at depth a (negated)"
+  },
+  {
+   "name": "mises_depth",
+   "value": 466.71693989164754,
+   "unit": "MPa",
+   "tol_pct": 5.0,
+   "tol_reason": "mesh",
+   "at": {
+    "probe": "mises_depth"
+   },
+   "where": "mean von Mises on the symmetry plane at depth 0.7 a, where the maximum lies"
+  }
+ ],
+ "source": {
+  "ref": "Hertz (1882); Johnson, Contact Mechanics, sec. 4.2 (line contact)"
+ },
+ "independent": "McEwen's axis stresses for the sub-surface values; pressure integral against the load",
+ "limits": "a = 0.152 mm, local mesh 0.05 mm. Plane strain by holding uz on both slice faces. Stresses are box averages: nodal contact stress of 10-node tetrahedra oscillates from node to node, so the peak on the contact line cannot be read.",
+ "mating": {
+  "inputs/block.step": "cad/lower.py"
+ }
+}

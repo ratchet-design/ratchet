@@ -1,11 +1,11 @@
 """Tests for frame.py against closed forms (numpy only). Run from the repository folder: pixi run python tests/test_frame.py
 Each benchmark folder parts/frame-*/ is copied to a temp dir, so the repo stays clean."""
-import json, math, os, shutil, subprocess, sys, tempfile
+import json, math, os, subprocess, sys, tempfile
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PI = math.pi
 ROWS, BAD = [], []
 
 def run(name, *extra, edit=None):
-    d = tempfile.mkdtemp(); os.makedirs(d, exist_ok=True)
+    d = tempfile.mkdtemp()
     S = json.load(open(os.path.join(APP, "parts", "frame-" + name, "setup.json")))
     if edit: edit(S)
     json.dump(S, open(os.path.join(d, "setup.json"), "w"))
@@ -36,6 +36,14 @@ def torsion():
     S, R, p, _ = run("torsion"); Rr, I, J, E, G = tube(S); T = 1e5; L = 500
     row("torsion", "twist", T * L / (G * J), R["steps"]["static"]["displacements"]["B"][3])
     row("torsion", "shear stress (MPa)", T * Rr / J, R["members"][0]["steps"]["static"]["vm_MPa"] / 3 ** .5); eq(R, "torsion")
+
+def box_torsion():  # twist and shear of rectangular tubes against finite elements of the cross-section (Poisson's equation for the stress function, 8 and 16 elements over the wall, extrapolated)
+    for (w, h, t), J in {(50, 50, 2): 225515, (50, 10, 2): 11083.3, (100, 10, 3): 28891.7, (100, 10, 4): 30768.9, (100, 20, 5): 198832, (40, 40, 10): 330554}.items():
+        def edit(S): S["frame"]["sections"]["main"] = {"box": {"w_mm": w, "h_mm": h, "wall_mm": t}}
+        S, R, p, _ = run("torsion", edit=edit); G = S["material"]["E_MPa"] / 2 / (1 + S["material"]["nu"])
+        row(f"box {w}x{h}x{t}", "twist", 1e5 * 500 / (G * J), R["steps"]["static"]["displacements"]["B"][3], .1)
+        # Bredt's flux over the outside of the wall is the least the shear can be; a wall this thick carries more there
+        if 3 ** -.5 * R["members"][0]["steps"]["static"]["vm_MPa"] < 1e5 / (2 * (w - t) * (h - t) * t): BAD.append(f"box {w}x{h}x{t}: shear under Bredt's")
 
 def fixed_fixed():
     S, R, p, _ = run("fixed-fixed"); Rr, I, J, E, G = tube(S); F, L = 500, 1000
@@ -68,6 +76,18 @@ def buckle():
     S, R, p, _ = run("buckle-cantilever"); Rr, I, J, E, G = tube(S)
     row("buckle cantilever", "global factor", PI ** 2 * E * I / (2 * 500) ** 2 / 1000, R["buckling"]["global"]["value"], 2.0)
     row("buckle cantilever", "member Euler SF (k=2)", PI ** 2 * E * I / (2 * 500) ** 2 / 1000, R["buckling"]["member"]["value"], 0.5); eq(R, "buckle cantilever")
+
+def buckle_bending():  # what end moments and shear forces do to the global factor
+    def square(S): S["frame"]["sections"]["main"] = {"rect": {"w_mm": 20, "h_mm": 20}}
+    _, R, p, _ = run("portal", edit=square); row("buckle portal", "global factor (solid elements)", 53.49, R["buckling"]["global"]["value"], 3.0)  # 4416 C3D10, feet clamped over their whole face
+    def strip(S): S["frame"]["sections"]["main"] = {"rect": {"w_mm": 2, "h_mm": 40}}; S["frame"]["loads"][0]["force"] = [0, 0, -1]
+    S, R, p, _ = run("cantilever", edit=strip); E = S["material"]["E_MPa"]; G = E / 2 / 1.29  # Timoshenko and Gere, Theory of Elastic Stability: a strip on edge under a tip load tips over
+    row("buckle strip", "sideways, 4.013 sqrt(EI GJ)/L^2", 4.0126 * (E * 40 * 8 / 12 * G * 40 * 8 / 3 * (1 - .63 * 2 / 40)) ** .5 / 500 ** 2, R["buckling"]["global"]["value"], 2.0)
+    for f, want in ((1, 1.088), (-1, 0.680)):  # Argyris et al. 1979: an L of two 240 mm legs, strip 0.6 x 30 in the plane of the frame, a force along the clamped leg at the free end
+        def corner(S):
+            S["material"].update(E_MPa=71240, nu=0.31); S["frame"].update(nodes={"A": [0, 0, 0], "B": [240, 0, 0], "C": [240, -240, 0]}, sections={"main": {"rect": {"w_mm": 0.6, "h_mm": 30}}}, loads=[{"node": "C", "force": [f, 0, 0]}],
+                members=[{"name": "AB", "a": "A", "b": "B", "section": "main", "up": [0, 1, 0]}, {"name": "BC", "a": "B", "b": "C", "section": "main", "up": [1, 0, 0]}])
+        _, R, p, _ = run("cantilever", edit=corner); row("buckle corner", f"global factor, force {f:+d}", want, R["buckling"]["global"]["value"], 1.0)
 
 def rejects():
     S, R, p, d = run("mechanism")
@@ -103,7 +123,7 @@ def missing_node_named():  # the error names the node and the member
 def missing_node_one_wording():  # a missing node name gets the same error from a member end, a support and a load, and never a second wording
     def edit_all(S): S["frame"]["members"][0]["b"] = "Q"; S["frame"]["supports"][0]["node"] = "Q"; S["frame"]["loads"][0]["node"] = "Q"
     _, R, p, _ = run("truss", "check", edit=edit_all); out = p.stdout + p.stderr
-    for want in ("is not in frame.nodes", "support 0: node Q is not in frame.nodes", "node Q is not in frame.nodes"):
+    for want in ("member AB: node Q is not in frame.nodes", "support 0: node Q is not in frame.nodes", "load 0 (step static): node Q is not in frame.nodes"):
         if want not in out: BAD.append(f"missing node: {want!r} not in {out[-300:]!r}")
     if "must be a name" in out or "must be a node name" in out: BAD.append(f"missing node: old wording still used: {out[-300:]!r}")
     if p.returncode != 5: BAD.append(f"missing node: exit {p.returncode}, want 5")
@@ -162,7 +182,7 @@ def report_unloaded_and_round_off():  # SF yield 'unloaded' (not None); |N| roun
     if "None" in t: BAD.append("None printed in report")
     if "e-13" in ab or "0.0000000000" in ab or "| 0 / 0 |" not in ab: BAD.append(f"AB round-off not 0: {ab}")
     if "n/a (tension)" not in bc or "| 1.25 |" not in bc: BAD.append(f"BC row wrong: {bc}")
-    if "density 7.85e-09 t/mm3" not in t: BAD.append("density not in e-notation: " + [l for l in t.splitlines() if "density" in l][0])
+    if "density 7850 kg/m3" not in t: BAD.append("density not in kg/m3: " + [l for l in t.splitlines() if "density" in l][0])
     if "Yield safety factor n/a (unloaded)" not in t: BAD.append("summary SF yield None not readable")
 
 def self_loop_roundoff_and_picture():  # self-loop wording; |N| round-off stored as 0; bar spans the member SFs, axes in mm, governing member marked
@@ -193,7 +213,7 @@ def self_loop_roundoff_and_picture():  # self-loop wording; |N| round-off stored
     if not any("lowest yield SF:" in t.get_text() for t in ax.texts): BAD.append("lowest-yield-SF member not marked")  # wording
 
 if __name__ == "__main__":
-    for f in (self_loop_roundoff_and_picture,cantilever, torsion, fixed_fixed, truss, portal, gravity, buckle, rejects, colour_and_box, missing_node_named, missing_node_one_wording, report_member_forces_and_na, zero_length_named_and_clean_report, zero_length_only_member_named, report_unloaded_and_round_off):
+    for f in (self_loop_roundoff_and_picture,cantilever, torsion, box_torsion, fixed_fixed, truss, portal, gravity, buckle, buckle_bending, rejects, colour_and_box, missing_node_named, missing_node_one_wording, report_member_forces_and_na, zero_length_named_and_clean_report, zero_length_only_member_named, report_unloaded_and_round_off):
         try: f()
         except Exception as e: BAD.append(f"{f.__name__} crashed: {type(e).__name__}: {e}")
     print(f"{'case':18} {'check':26} {'closed form':>14} {'result':>14} {'err %':>9}")

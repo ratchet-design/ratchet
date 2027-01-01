@@ -1,0 +1,46 @@
+{
+ "name": "static-centrifugal-disc",
+ "type": "static",
+ "title": "Rotating annular disc",
+ "tests": "centrifugal load with a stress gradient and a bore stress peak",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "disc a=25, b=100, t=5 mm, quarter with symmetry",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "1000 rad/s about z",
+ "expected": [
+  {
+   "name": "hoop_bore",
+   "value": 65.62109375000001,
+   "unit": "MPa",
+   "tol_pct": 2,
+   "tol_reason": "thickness effect and mesh",
+   "at": {
+    "probe": "hoop_bore"
+   },
+   "where": "mean syy where the bore meets y=0"
+  },
+  {
+   "name": "ur_rim",
+   "value": 0.008892578125000002,
+   "unit": "mm",
+   "tol_pct": 1,
+   "tol_reason": "global displacement",
+   "at": {
+    "probe": "ur_rim"
+   },
+   "where": "mean ux where the rim meets y=0"
+  }
+ ],
+ "source": {
+  "ref": "Timoshenko & Goodier art. 32 (rotating discs, plane stress)"
+ },
+ "independent": "radial quadratic FE with body force",
+ "limits": "Plane-stress formula; a 3D disc of t/b=0.05 differs by < 0.5 % at the bore. 4 mm elements, refined at the bore."
+}

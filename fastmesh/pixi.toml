@@ -1,0 +1,29 @@
+[workspace]
+name = "fastmesh-native"
+version = "1.0.0"
+description = "Native C++17 parallel kernels for fastmesh"
+channels = ["conda-forge"]
+platforms = ["win-64", "linux-64", "osx-64", "osx-arm64"]
+
+[target.win-64.dependencies]
+gxx_win-64 = "*"
+
+[target.linux-64.dependencies]
+gxx_linux-64 = "*"
+
+[target.osx.dependencies]
+cxx-compiler = "*"
+
+[target.osx-arm64.dependencies]
+simde = "*" # headers: the AVX2 intrinsics of native/fm_tet.cpp on ARM64
+
+# native/build.py compiles every native/*.cpp into a library named by a hash of its source and skips the ones that
+# exist (standard library only: the interpreter comes from the caller's PATH, the pixi environment gives the compiler).
+[target.win-64.tasks]
+build = "python native/build.py"
+
+[target.linux-64.tasks]
+build = "python3 native/build.py"
+
+[target.osx.tasks]
+build = "python3 native/build.py"

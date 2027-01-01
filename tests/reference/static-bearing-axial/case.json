@@ -1,0 +1,46 @@
+{
+ "name": "static-bearing-axial",
+ "type": "static",
+ "title": "Pin load along a strip through a hole",
+ "tests": "bearing load: net force and far-field stress",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "strip 200 x 40 x 5 mm, hole d10 at x=170, x=0 clamped",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "4000 N bearing load on the hole, +x",
+ "expected": [
+  {
+   "name": "sxx_far",
+   "value": 20.0,
+   "unit": "MPa",
+   "tol_pct": 1,
+   "tol_reason": "net force / area",
+   "at": {
+    "probe": "sxx_far"
+   },
+   "where": "mean sxx in the band x 75..85 on the top face"
+  },
+  {
+   "name": "ux_100",
+   "value": 0.01,
+   "unit": "mm",
+   "tol_pct": 2,
+   "tol_reason": "clamp restraint of Poisson strain",
+   "at": {
+    "probe": "ux_100"
+   },
+   "where": "mean ux on the top face, x 98..102"
+  }
+ ],
+ "source": {
+  "ref": "Uniform tension F/A far from the hole (St Venant)"
+ },
+ "independent": "1D bar FE with a point force at the hole",
+ "limits": "Far field only: within 1 % once 30 mm from the hole and the clamp."
+}

@@ -1,17 +1,11 @@
 """Regression checks for the round-38 e2e findings. Run: python tests/test_r38_findings.py.
-F4 the node-limit refusal on a part with no measured memory use calls the RAM size a conservative bound and says the finer sizes will likely run;
+F4 the node-limit refusal on a part with no measured memory use calls the RAM size rough and says the finer sizes may run;
 F3 a governing node on a curved face that sits a chord error behind a facet of its own face is not tagged hidden; a point behind another face still is."""
 import os, sys
+from testkit import FAIL, ok as check
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
-fails = 0
-
-
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
-
 
 try:
     import numpy as np, pics
@@ -34,16 +28,16 @@ if np is not None:
 
 import json, math, re
 src = open(os.path.join(HERE, "engine.py"), encoding="utf-8").read()
-ns = {"os": os, "math": math, "json": json, "re": re, "path": lambda *a: os.path.join(HERE, "__no_such_dir__", *a)}
+ns = {"os": os, "solvers": __import__("solvers"), "math": math, "json": json, "re": re, "path": lambda *a: os.path.join(HERE, "__no_such_dir__", *a)}
 exec(src[src.index("def fit_size("):src.index("def cap_check(")], ns)
 ns.update(mem_total=lambda: 10.4e9, NODES={"coarse": 1367211}, prev_fine=lambda: None)
 os.environ["MAX_NODES"] = "500000"
 sc, sr = ns["sizes"](0.8, 1.5)
 cw = ns["capwhy"](0.8, 1.5)
-check("F4: an unmeasured memory estimate is called a bound and the node-limit size is not ruled out",
-      sc and sr and sr > sc and "conservative bound" in cw and f"any size from {sc:.1f} to {sr:.1f} mm will likely run too" in cw, (sc, sr, cw))
+check("F4: an unmeasured memory estimate is called rough and the node-limit size is not ruled out",
+      sc and sr and sr > sc and "estimate is rough" in cw and f"a size from {sc:.1f} to {sr:.1f} mm may run too" in cw, (sc, sr, cw))
 ns["prev_peak"] = lambda: 20e3
-check("F4: with a measured run the bound note is left out", "conservative bound" not in ns["capwhy"](0.8, 1.5), ns["capwhy"](0.8, 1.5))
+check("F4: with a measured run the note is left out", "estimate is rough" not in ns["capwhy"](0.8, 1.5), ns["capwhy"](0.8, 1.5))
 
-print("ALL PASS" if not fails else f"{fails} FAILED")
-sys.exit(1 if fails else 0)
+print("ALL PASS" if not FAIL else f"{len(FAIL)} FAILED")
+sys.exit(1 if FAIL else 0)

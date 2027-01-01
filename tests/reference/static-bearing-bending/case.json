@@ -1,0 +1,46 @@
+{
+ "name": "static-bearing-bending",
+ "type": "static",
+ "title": "Pin load across a strip through a hole",
+ "tests": "bearing load transverse to a beam: bending from a force inside a hole",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "strip 200 x 40 x 5 mm, hole d10 at x=170, x=0 clamped",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "200 N bearing load on the hole, +y (in the strip's plane)",
+ "expected": [
+  {
+   "name": "sxx_edge",
+   "value": -18.0,
+   "unit": "MPa",
+   "tol_pct": 3,
+   "tol_reason": "beam theory; stress band away from ends",
+   "at": {
+    "probe": "sxx_edge"
+   },
+   "where": "mean sxx on the edge face y=+20, x 45..55"
+  },
+  {
+   "name": "uy_100",
+   "value": 0.027155,
+   "unit": "mm",
+   "tol_pct": 3,
+   "tol_reason": "beam theory with shear; clamp compliance",
+   "at": {
+    "probe": "uy_100"
+   },
+   "where": "mean uy on the top face, x 98..102"
+  }
+ ],
+ "source": {
+  "ref": "Cantilever with a point load at x=170 (Roark table 8.1 case 1a) plus Cowper shear"
+ },
+ "independent": "Timoshenko beam FE",
+ "limits": "Measured well away from the hole and the clamp; beam theory against 3D is < 2 %."
+}

@@ -1,0 +1,100 @@
+{
+ "name": "static-moved-support",
+ "type": "static",
+ "title": "Clamped beam whose far end is moved",
+ "tests": "support that moves by a given distance, and is back in the next load case",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "200 x 10 x 10 beam, clamped at x=0, the end face held in a support that moves",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "case settle: the end moves 0.5 mm down; case stretch: the end moves 0.05 mm along x",
+ "expected": [
+  {
+   "name": "settle_N",
+   "value": 124.05100977521958,
+   "unit": "N",
+   "tol_pct": 1.5,
+   "tol_reason": "the clamps hold the cross-section too",
+   "at": {
+    "result": [
+     "levels",
+     "fine",
+     "reactions",
+     "far",
+     "settle",
+     "force"
+    ],
+    "index": 2
+   },
+   "where": "z force of the moved support"
+  },
+  {
+   "name": "settle_Nmm",
+   "value": 12405.100977521959,
+   "unit": "N mm",
+   "tol_pct": 1.5,
+   "tol_reason": "the clamps hold the cross-section too",
+   "at": {
+    "result": [
+     "levels",
+     "fine",
+     "reactions",
+     "far",
+     "settle",
+     "moment"
+    ],
+    "index": 1
+   },
+   "where": "its moment about the face centre"
+  },
+  {
+   "name": "stretch_N",
+   "value": 5000.0,
+   "unit": "N",
+   "tol_pct": 1,
+   "tol_reason": "the clamps hold the cross-section too",
+   "at": {
+    "result": [
+     "levels",
+     "fine",
+     "reactions",
+     "far",
+     "stretch",
+     "force"
+    ],
+    "index": 0
+   },
+   "where": "x force of the moved support"
+  },
+  {
+   "name": "root_N",
+   "value": 5000.0,
+   "unit": "N",
+   "tol_pct": 1,
+   "tol_reason": "statics",
+   "at": {
+    "result": [
+     "levels",
+     "fine",
+     "reactions",
+     "root",
+     "stretch",
+     "force"
+    ],
+    "index": 0
+   },
+   "where": "x force of the clamp"
+  }
+ ],
+ "source": {
+  "ref": "support settlement of a clamped beam: F = 12 E I d / L^3 with Timoshenko shear, M = F L / 2; E A s / L for the stretch"
+ },
+ "independent": "beam FE with the end displacement prescribed",
+ "limits": "beam theory; both clamps hold the cross-section, which stiffens the ends a little."
+}

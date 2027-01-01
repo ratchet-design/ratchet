@@ -10,15 +10,13 @@ const num = (x) => typeof x === 'number' && Number.isFinite(x);
 const cnt = (n) => (num(n) ? n.toLocaleString('en-US') : String(n)); // node and element counts with thousands separators, as the feed and report
 const uniq = (base, names) => { let n = 1; while (names.includes(`${base} ${n}`)) n++; return `${base} ${n}`; };
 // an unknown region name says how to make one and lists the Named Selections there are
-import { userWhy } from './runstatus.js';
-import { notProven as notProvenLine, NOT_PROVEN_PLAIN, peakZone, regionName, GLOSS, joinSentences } from './status.js';   // the one first line of an unproven result (status.js); status.js imports probePhrase back: used only inside functions, so the cycle is safe
-import { AI_NAME, AI_NAME_CAP } from './names.js';
+import { digits } from './numfmt.js';
+import { notProven as notProvenLine, unproven, unsettled, fails, lowBodies, lowestSf, isNotProven, dfmWhy, makeRules, WARN_ONLY, notSettled, openContacts, unbalanced, openWords, sideNote, openWhy, stopOf, tooNear, peakZone, regionName, joinSentences } from './status.js';   // the one first line of an unproven result (status.js); status.js imports probePhrase back: used only inside functions, so the cycle is safe
+import { AI_NAME, AI_NAME_CAP, bodyTitle, pretty } from './names.js';
 export const unknownRegion = (x, regs) => { const have = Object.keys(regs || {}); return `Unknown region "${x}": make it first under Model > Named Selections (right-click > Named Selection)${have.length ? `; existing: ${have.join(', ')}` : '; this setup has none yet'}`; };
 const renameKey = (o, a, b) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k === a ? b : k, v]));
 const toList = (v) => (typeof v === 'string' ? v.split(',').map((x) => x.trim()).filter(Boolean) : v);
 
-// One stage rule for the home row, the part page and the report: the loop stage is the agent's gate only.
-// A console save or solve never moves it; its outcome shows in the Results pill and the home row note instead.
 // One frame rule for every page: a tube frame or truss (MCP solve_frame) has no STEP file, faces or mesh.
 // Its model is the setup's nodes and members, so it never asks for an upload and never reads "no 3D model".
 // a frame result (beam elements, no mesh) names its SF "Yield SF" on every surface (header, Results, report; the MCP says
@@ -28,25 +26,7 @@ export const isFrame = (b) => !!b && (b.frame === true || b.setup?.analysis === 
 export const hasModel = (b) => !!b && !!(b.props || b.faces?.length || isFrame(b));
 // THE test of "this part has a 3D model" (every page and message asks this one): the bundle says so, or the viewer has face ids on screen
 export const has3D = (b, viewerFaces = 0) => viewerFaces > 0 || hasModel(b);
-// THE test of "the 3D model is being built" (UX-1037; the status line, Details, the viewer and the header all ask this one): a build is running and the part has no model yet.
-// The build record is written last, so a model that exists (props saved) ends the building text at once, whatever the record still says.
-// The ONE build state (UX-1037): 'building' (a build runs, no model yet), 'preparing' (the model's properties exist but the build is still writing its
-// 3D picture: the viewer has nothing to draw yet, and that is NOT "no model") or 'ready'. The Geometry item, the status line, the viewer and Details all read it.
-export const buildState = (b, viewerFaces = 0, rec = b?.step_export) => (rec?.state !== 'running' || viewerFaces > 0 ? 'ready' : hasModel(b) ? 'preparing' : 'building');
-export const BUILD_WORD = { building: 'Building the 3D model', preparing: 'Preparing the 3D picture' };
-export const stepBuilding = (b, viewerFaces = 0, rec = b?.step_export) => buildState(b, viewerFaces, rec) === 'building';
-export const stepPreparing = (b, viewerFaces = 0, rec = b?.step_export) => buildState(b, viewerFaces, rec) === 'preparing';
-const ctxHas3D = (ctx) => ctx.hasModel ?? (ctx.facesCount === undefined || has3D({ props: ctx.props }, ctx.facesCount));   // a tree context names the answer (fea.js ctx) or gives the parts of it
-// the colours of the 3D view's loads, one place: the arrow, the face tint of a load, and the body they sit on.
-// Contrast of the arrow against the TINTED face (blend of tint over body at tint alpha) must stay >= 3 (non-text WCAG): test_r19g.mjs checks it.
-export const LOAD_PALETTE = { arrow: 0x7f1d1d, tint: 0xf87171, tintSel: 0.45, tintNote: 0.14, body: 0x9ca3af, css: '#f87171' };   // css: the tint as the tree's scope colour for a Load
-const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
-const lum = (h) => 0.2126 * lin((h >> 16) & 255) + 0.7152 * lin((h >> 8) & 255) + 0.0722 * lin(h & 255);
-export const blendHex = (top, a, under) => {
-  const ch = (s) => Math.round(((top >> s) & 255) * a + ((under >> s) & 255) * (1 - a));
-  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
-};
-export const contrast = (x, y) => { const [a, b] = [lum(x), lum(y)].sort((p, q) => q - p); return (a + 0.05) / (b + 0.05); };
+const ctxHas3D = (ctx) => ctx.hasModel ?? (ctx.facesCount === undefined || has3D({ props: ctx.props }, ctx.facesCount));   // a tree context names the answer or gives the parts of it
 // a frame's margins: yield SF and the lower of the two buckling factors; the governing one is the lowest
 export function frameMargins(r) {
   if (r?.analysis !== 'frame') return null;
@@ -75,12 +55,9 @@ export function vmPeakName(setup) {
 // One sentence per outline-item state: the outline note and the Details panel both read it, so they never differ ("load case", never "step")
 export const STATE_TEXT = {
   emptyCase: (name) => `"${name}" has no load: add one or delete the load case`,
-  caseNoFace: (name) => `"${name}" has a load with no face: pick its face`,
   noFace: (what) => `${what}: pick its face`,
   // a load or support made from the brief's text: size and direction are known, only the face is missing
   briefNoFace: (what, from) => `${what}: ${from}, pick its face`,
-  // the Mesh row before the first save: what the default means, in words
-  defaultMesh: (size) => `Default mesh: pieces about ${size} mm. Used as is when you save; change it in Details.`,
 };
 
 // A load direction ('-Z', '+X') as the X, Y, Z components the part page's Force card asks for: the form and the page say the same thing
@@ -88,18 +65,12 @@ export const dirComponents = (dir) => { const m = /^([+-])([XYZ])$/.exec(String(
 
 // One name per action, used by buttons, messages and tooltips (a message never says "Solve" when the button says "Full check")
 export const ACTIONS = { full: 'Full check', quick: 'Quick look', mesh: 'Build mesh', addCase: 'Add load case', addLoad: 'Add another load (same load case)', copy: 'Copy details' };
-export const RUN_OFF = `${ACTIONS.full} and ${ACTIONS.quick} are off`;
 export const READY_WORD = `No AI connected: set up the part and press ${ACTIONS.full} here`;
-// ONE answer to "what can this part do now": every next-step sentence and every panel reads it, so nothing tells the person to do what is off.
-// Without a 3D model the Setup tools, the check and ordering are all off and the one next step is to add a model.
-export const addModelDo = (canStep) => (canStep === false ? 'this part has no 3D model yet' : 'add a 3D model first: upload a STEP file or make a block by size in the 3D view');
-export const canDo = (b, viewerFaces = 0, canStep) => {
-  const model = has3D(b, viewerFaces);
-  return { model, setup: model, check: model, order: model,
-    // the sentence for "what to do next by hand", with no leading capital and no end stop
-    next: model ? `add supports and loads in the Setup tab, then press ${ACTIONS.full}` : addModelDo(canStep),
-    ready: model ? READY_WORD : `No AI connected: ${addModelDo(canStep)}` };
-};
+// What a part without a connected AI can do now, as one sentence: without a 3D model the one next step is to add a model.
+export const readyWord = (b) => (!has3D(b) ? 'No AI connected: add a 3D model first: upload a STEP file or make a block by size in the 3D view'
+  : b?.results ? `No AI connected: the last result stands, ${ACTIONS.full} runs it again here` : READY_WORD);
+// a result that no job and no step tells of (solved outside this page): the run is over, so the part is done and not "new"
+export const solvedBare = (b) => !!b?.results && !b.solve?.state && [undefined, null, '', 'new'].includes(b.status?.state);
 
 // a name is shown once in a title: 'Fixed Support "Fixed Support"' reads 'Fixed Support', 'Fixed Support "Fixed Support 1"' reads 'Fixed Support 1'
 export const titled = (base, name, ...also) => (!name ? base : [base, ...also].some((b) => String(name).toLowerCase().includes(String(b).toLowerCase())) ? String(name) : `${base} "${name}"`);
@@ -116,22 +87,11 @@ export const tidy = (s) => s.replace(/-?\d+\.\d+(?:e[-+]?\d+)?%?|-?\d+e[-+]?\d+%
   return (/^-0(\.0*)?$/.test(n) ? n.slice(1) : n) + (t.endsWith('%') ? '%' : '');
 });
 
-// a number at exactly sig significant digits, trailing zeros kept (6.59957e-5 at 4 reads 0.00006600), thousands separated;
-// null for 0, tiny (< 1e-6) or huge values, which keep the caller's plain format
-export const sigText = (x, sig) => {
-  const n = Number(Number(x).toPrecision(sig));
-  if (!Number.isFinite(n) || !n || Math.abs(n) >= 1e21 || Math.abs(n) < 1e-6) return null;
-  return n.toLocaleString('en-US', { minimumSignificantDigits: sig, maximumSignificantDigits: sig });
-};
-
 // one rule (part page, report page, server change_gate) for an answer that sends the part back to work: 'change' at any gate,
 // or at Report an option that asks for a rerun or redo (not an optimise option, not an accept-as-is one); REDO names the step that redoes it
-export const REDO = { cad_review: 'cad', report: 'analysis' };
-export const OPT_RE = /topolog|optimi|lighten|size it|sizing/i;
-// an option that runs the Optimize step, by its action id (mcp_server.py action_id): 'optimise' always runs it ("Optimise again, vf 0.3");
-// 'accept_optimise' ("Accept and optimise") runs it only before any optimisation has run (optDone); a declined one ("Accept, no optimisation") never does
-export const isOpt = (id, optDone = false) => id === 'optimise' || (id === 'accept_optimise' && !optDone);
-export const isRedo = (o) => o === 'change' || (/rerun|re-run|change|redo/i.test(o) && !OPT_RE.test(o) && !/accept|approve|as is|\bno\b|without/i.test(o));
+const REDO = { cad_review: 'cad', report: 'analysis' };
+const OPT_RE = /topolog|optimi|lighten|size it|sizing/i;
+const isRedo = (o) => o === 'change' || (/rerun|re-run|change|redo/i.test(o) && !OPT_RE.test(o) && !/accept|approve|as is|\bno\b|without/i.test(o));
 export const redoGate = (gate, ans) => (ans === 'change' || (gate === 'report' && isRedo(String(ans ?? '')))) ? (REDO[gate] || gate) : null;
 
 // a run refused at the account's node limit is a mesh-size choice, never a geometry fault. One reading for the part page
@@ -144,46 +104,12 @@ export function nodeLimit(s) {
   return { nodes, cap, size: sz ?? null, lead: `${REFUSED_WORD} (mesh over the node limit).`, short: `Mesh too fine: ${n(nodes)} ${level} nodes, over the ${n(cap)} node limit`,
     why: `The ${level} mesh has ${n(nodes)} nodes, over the node limit of ${n(cap)}. Nothing was solved.`,
     // the engine's size range (lo_mm .. size_mm), the words job_status gives; never "or more": much coarser than a thin wall inverts elements
-    next: `Set a coarser mesh (Mesh > Element size${sz ? ` ${sz} mm` : ''}${sz && lo && lo < sz ? `; any size from ${lo} to ${sz} mm will likely run` : ''}), then solve again.` };
+    next: `Set a coarser mesh (Mesh > Element size${sz ? ` ${sz} mm` : ''}${sz && lo && lo < sz ? `; any size from ${lo} to ${sz} mm will likely run` : ''}), then check again.` };
 }
 // the one word for a run that ended without a result: a node-limit refusal is "Run refused" (before any solve), never a solve error.
 // The part page's top bar and Loop steps, the report page and the home row read it
 export const REFUSED_WORD = 'Run refused before any solve';
 export const solveErrWord = (sv) => (nodeLimit(sv) ? REFUSED_WORD : 'Solve error');
-// / a criterion row (SF, buckling, fatigue, print-layer; solid or frame) reads result failed from its own stored pass flag
-export const critState = (pass, state) => (state === 'solved' && pass === false ? 'resfail' : state);
-// a view of a previous revision's result is named so; the CAD view is the shape itself, never stale
-export const viewLabel = (id, label, stale) => (id !== 'cad' && stale ? `${label} (previous rev.)` : label);
-// whether a finished loop step's result failed (the red ✕ 'Finished, result failed'), from the part bundle b.
-// The verdict the header shows decides (FEA result, fatigue, DFM). Analysis judges the static verdict an optimisation kept (static_results);
-// with no optimisation the part's DFM fail fails Analysis, after one the rebuilt part's DFM belongs to Optimize; Done carries the final verdict.
-export function stepFailed(b, g) {
-  const resFailed = (r) => !!r && (r.pass === false || r.fatigue?.pass === false), optRan = !!(b?.size || b?.topo), dfmFail = b?.dfm?.pass === false;
-  if (g === 'analysis') return resFailed(b?.static_results ?? b?.results) || (!optRan && dfmFail);
-  if (g === 'optimize') return dfmFail || resFailed(b?.results);
-  if (g === 'done') return resFailed(b?.results) || dfmFail;
-  return false;
-}
-// an optimise run's confirming solve passed after the static Analysis result failed: the step says its failed result was
-// superseded by the Optimize run (that result is no longer shown anywhere), not a bare red ✕ beside a passing header
-export function stepSuperseded(b, g) {
-  const failed = (r) => !!r && (r.pass === false || r.fatigue?.pass === false);
-  return g === 'analysis' && !!(b?.size || b?.topo) && failed(b?.static_results) && !!b?.results && !failed(b.results) && b?.dfm?.pass !== false;
-}
-// the setup material differs from the brief's. Library keys (server: materials.resolve, the rule the MCP uses to map "steel"
-// to A36) decide when both names are in the library; otherwise the setup name's grade tokens must appear in the brief's text
-export function materialDiff(briefMat, setupMat, keys) {
-  const sm = String((setupMat && typeof setupMat === 'object' ? setupMat.name : setupMat) || '');
-  const bm = String((briefMat && typeof briefMat === 'object' ? briefMat.name : briefMat) || '').toLowerCase();
-  if (!sm || !bm) return '';
-  if (keys?.brief && keys?.setup) return keys.brief === keys.setup ? '' : sm;
-  const smKeys = sm.toLowerCase().match(/[a-z]*\d[\w-]*/g) || [sm.toLowerCase()];
-  return smKeys.some((k) => bm.includes(k)) ? '' : sm;
-}
-export function stageOf(gate) {
-  return gate || 'brief';
-}
-
 // One mesh rule for the part page and the report: the engine's change_pct when it ran convergence probes;
 // otherwise the verdict stress change between the last two levels, and the mesh is "Not checked" (converged null), never "Converged".
 export function meshCheck(r) {
@@ -203,33 +129,40 @@ export function meshCheck(r) {
 export const SF_DEFAULT = 1.5;  // the preset required safety factor on yield
 // What to change, from what actually failed: one rule for the part page's Results alert and the report's "What to change".
 // A governing peak in a connection region is likely singular (job_results says so too); a mesh that did not converge needs a finer
-// mesh, not a thicker part. A failed DFM check adds its Hard Rule line (dfm: the part's dfm.json).
+// mesh, not a thicker part. A failed manufacturing check adds its line (dfm: the part's dfm.json).
 // '' when nothing failed. Full sentences, each ending with a period.
 export function dfmAdvice(dfm) {
   if (dfm?.pass !== false) return '';
-  const n = (dfm.violations || []).length;
-  return `Fix the ${n ? `${n} DFM Hard Rule ${n === 1 ? 'violation' : 'violations'}` : 'DFM Hard Rule failure'}${dfm.process ? ` for ${dfm.process}` : ''} (see Manufacturability).`;
+  return `Fix ${dfm.violations?.length ? `the ${makeRules(dfm).replace(' make', ' broken make')}` : `the broken make rule${makeRules(dfm).replace('a make rule', '')}`}: the Make tab shows ${dfm.violations?.length === 1 ? 'it' : 'each one'} and what to change.`;
 }
 // another global refine does not fit the engine's node limit (result mesh.max_nodes, the account's MAX_NODES): the next fine level
 // has about fine x (fine / coarse) nodes, the growth of the last refine; the Refine button goes away then
 // How to exclude the zone that holds the peak, for the advice text: the button exists (See what to do next) only when the result names the zone
-export const EXCL_HOW = (r) => (singRegion(r?.sf?.at) || typeof r?.sf?.at?.support === 'string' ? 'use the "Exclude this zone and re-evaluate" button under See what to do next' : 'add its region under Excluded regions in the Safety Factor settings');
-export const refineStalled = (r) => {
+const EXCL_HOW = (r) => (singRegion(r?.sf?.at) || typeof r?.sf?.at?.support === 'string' ? 'use the "Exclude this zone and re-evaluate" button under See what to do next' : 'add its region under Excluded regions in the Safety Factor settings');
+const refineStalled = (r) => {
   const cap = r?.mesh?.max_nodes, fine = r?.levels?.fine?.nodes, coarse = r?.levels?.coarse?.nodes;
   return !!(cap && fine && coarse && fine * (fine / coarse) > cap);
 };
 // "refine the mesh" is the default; near the node limit refine locally instead; a stress concentration is named only as what to check when refining stops helping
+const LAST_PASS = { node_limit: 'the node limit allows', time_limit: 'the time limit allows', no_mesh: 'a mesh could be made', no_solve: 'the mesh could be solved' };  // the check ended on its last finished pass: a finer mesh everywhere is no way on
+const LOOK_AT_EDGE = { off: 'switch on Refine by itself (under Mesh in the Setup tree)', last: 'start with a smaller Element size', points: 'use a larger Element size or raise the node limit', time: 'use a larger Element size', uncompared: 'add the highest stress to the probes under Convergence' };  // the check did not look closer at a sharp contact edge (mesh_passes.unseen, edges.py UNSEEN): what lets it
 export function refineAdvice(r) {
   const cap = r?.mesh?.max_nodes, fine = r?.levels?.fine?.nodes, mp = r?.mesh_passes;
   // the Full check already refined the mesh by itself (mesh_passes): never tell the user to repeat that by hand. Say only what the engine's stop asks for.
   if (mp?.stop === 'singular') return `refining will not settle this peak: it is likely a stress concentration (a sharp inside corner, a point load, a fixed-support edge or a bolt seat). Round it with a fillet, spread the load or support over a face, exclude that zone (${EXCL_HOW(r)}), or check that stress with a hand calc.`;
-  if (mp?.stop === 'node_limit') return 'the Full check refined as far as the node limit allows, so refine only where the result changes: add Face Sizing entries (under Mesh in the Setup tree) with a smaller Element size on the thin walls or around the peak, then solve again. Until then, read the fine-level numbers as approximate.';
+  if (mp?.stop === 'edge_pressure') return 'the pressure at the contact edge is too close to the limit to say yes or no. Round the edge that presses, or choose a stronger material, and check again.';
+  if (mp?.stop === 'stalled' && r?.sf?.at?.rounded) return 'the highest stress sits where a rounded edge presses, and the elements there are too large to see it. Add a Face Sizing entry (under Mesh in the Setup tree) with a smaller Element size on that face, or spread the load, and check again.';
+  if (mp?.stop === 'edge_open' && LOOK_AT_EDGE[mp.unseen]) return `${LOOK_AT_EDGE[mp.unseen]}, or round the edge that presses, and check again. Two meshes that agree at a sharp edge do not prove its stress.`;
+  if (mp?.stop === 'edge_open' && mp.unseen === 'beside') return 'the stress beside the sharp edge that presses has not settled. Start with a smaller Element size, or round that edge, and check again.';
+  if (mp?.stop === 'edge_open') return 'a finer mesh does not settle this, because the stress at a sharp edge that presses has no end. Round that edge and check again.';
+  if (mp?.stop === 'edge_width') return 'a finer mesh does not settle this. Round the edge that presses, or make the part stronger there, and check again.';
+  if (LAST_PASS[mp?.stop]) return `the Full check refined as far as ${LAST_PASS[mp.stop]}, so refine only where the result changes: add Face Sizing entries (under Mesh in the Setup tree) with a smaller Element size on the thin walls or around the peak, then solve again. Until then, read the fine-level numbers as approximate.`;
   if (mp?.stop === 'pass_cap' || mp?.stop === 'stalled') return `the Full check already refined the mesh by itself (${mp.run ?? '?'} of ${mp.max ?? '?'} passes). Start another Full check with a smaller Element size, and solve again.`;
   if (refineStalled(r)) return `another global refine would go past the node limit of ${cap.toLocaleString('en-US')} nodes per level (the fine level already has ${fine.toLocaleString('en-US')}), so refine only where the result changes: add Face Sizing entries (under Mesh in the Setup tree) with a smaller Element size on the thin walls or around the peak, keep or raise the global Element size, and solve again. If the stress keeps rising there, look for a stress concentration (a sharp inside corner, a point load, a fixed-support edge): round it with a fillet, spread the load or support over a face, or exclude that zone (${EXCL_HOW(r)}). Until then, read the fine-level numbers as approximate.`;
   return `refine the mesh (a smaller Element size or a larger Fine-level refinement) and solve again. If the stress keeps rising after a refine, look for a stress concentration (a sharp inside corner, a point load, a fixed-support edge): round it with a fillet, spread the load or support over a face, or exclude that zone (${EXCL_HOW(r)}).`;
 }
 // the Results alert's one next step for a not-proven mesh, in refineAdvice's words, capitalised
-export const notProvenNext = (r) => { const t = refineAdvice(r); return t.charAt(0).toUpperCase() + t.slice(1); };
+const notProvenNext = (r) => { const t = refineAdvice(r); return t.charAt(0).toUpperCase() + t.slice(1); };
 // the region of a connection that holds the governing peak, as criteria.exclude takes it (a region name, or the inline
 // region as JSON); the connection's own name (M8) is not a region. null for results from before the engine recorded it.
 export function singRegion(at) {
@@ -241,14 +174,12 @@ const verdictChange = (r) => { const x = r?.change_pct?.verdict; return Number.i
 // an unconverged verdict stress within 3 mm of an excluded region (support zone, bolt seat) is likely its singularity spilling
 // past the exclusion: refining alone will not settle it. setup gives the regions; '' when there is none or the point is farther.
 function nearExcluded(r, setup) {
-  // the engine measures the gap to the excluded region's own nodes (sf.at.near_excluded), so a faces region (BORE = faces [6]) counts;
-  // the geometric estimate from setup.regions is the fallback for results from before the engine recorded it
-  const at = r?.sf?.at, xyz = at?.xyz, ex = r?.sf?.exclude || setup?.criteria?.exclude || [], regs = setup?.regions || {}, ne = at?.near_excluded;
+  // the engine measures the gap to the excluded region's own nodes (sf.at.near_excluded), so a faces region (BORE = faces [6]) counts
+  const at = r?.sf?.at, xyz = at?.xyz, ex = r?.sf?.exclude || setup?.criteria?.exclude || [], ne = at?.near_excluded;
   if (!xyz || !ex.length) return '';
   // the "near" limit is the engine's limit_mm (two mesh sizes at that level); a result without one gets no advice, never a fixed mm guess
-  const n = ne && Number.isFinite(ne.gap_mm) ? [typeof ne.region === 'string' ? ne.region : JSON.stringify(ne.region), ne.gap_mm, ne.name, ne.limit_mm]
-    : nearestRegion(Object.fromEntries(ex.filter((k) => typeof k === 'string' && regs[k]).map((k) => [k, regs[k]])), xyz);
-  return !n || !Number.isFinite(n[3]) || n[1] > n[3] ? null : n;
+  if (!ne || !Number.isFinite(ne.gap_mm)) return null;
+  return !Number.isFinite(ne.limit_mm) || ne.gap_mm > ne.limit_mm ? null : [typeof ne.region === 'string' ? ne.region : JSON.stringify(ne.region), ne.gap_mm, ne.name, ne.limit_mm];
 }
 // only a verdict stress that ROSE from coarse to fine is a singularity spilling past the zone (widen it, refining will not help).
 // One that fell sits on the zone's edge nodes, which move with the mesh (a node-based exclusion-boundary effect): refining there settles it,
@@ -262,9 +193,11 @@ export function nearExcludedAdvice(r, setup) {
 }
 // a modal result's natural frequencies from its finest level, sorted by mode number ([['f1', 835.2], ...]); [] for other runs.
 // The part header, its Results pane and the report all read this, so they name the same lowest mode.
+// How many of the first modes are the free part moving as a whole (near 0 Hz, no vibration): they are left out here, so the first frequency of a part with no support is f7.
+export const rigidModes = (r) => Object.values(r?.levels || {}).at(-1)?.rigid_modes?.length || 0;
 export function modalFreqs(r) {
-  const L = Object.values(r?.levels || {}), p = L[L.length - 1]?.probes || {};
-  return Object.entries(p).filter(([k, v]) => /^f\d+$/.test(k) && Number.isFinite(v)).sort((a, b) => +a[0].slice(1) - +b[0].slice(1));
+  const L = Object.values(r?.levels || {}), p = L[L.length - 1]?.probes || {}, n = rigidModes(r);
+  return Object.entries(p).filter(([k, v]) => /^f\d+$/.test(k) && +k.slice(1) > n && Number.isFinite(v)).sort((a, b) => +a[0].slice(1) - +b[0].slice(1));
 }
 export const lowestFreq = (r) => { const m = modalFreqs(r); return m.length ? m.reduce((a, x) => (x[1] < a[1] ? x : a)) : null; };
 // the advice as a list of single sentences (the part page and the report show them as a list); failAdvice joins them
@@ -275,8 +208,9 @@ export function failAdviceList(r, dfm = null, setup = null) {
   if (sf?.pass === false && con) out.push(`The governing peak sits in connection ${con}${reg ? ` (region ${reg})` : ''}: a peak at a bolted, glued or pinned joint is often singular, not a real failure point${verdictChange(r)}. ${reg ? `Add ${reg} to criteria.exclude` : `Add the region of ${con} that holds the peak (its head, thread, a or b region) to criteria.exclude`}, or check that peak with a finer mesh, then solve again.`);
   // the bolt preload step governs (no external load in it): the clamp at the bolt seat sets the SF, not the part's section
   else if (sf?.pass === false && sf?.at?.step === 'preload') out.push('The governing stress is in the bolt preload step, with no external load: the bolt clamp at its seat sets the safety factor. Lower the preload, spread the clamp with a washer or a larger seat, or thicken the material under the bolt head and nut, then solve again.');
-  else if (sf?.pass === false || r.fatigue?.pass === false || r.fdm?.pass === false) out.push('Thicken the weakest section or choose a stronger material, then solve again.');
-  if (r.converged === false) {
+  else if (fails(r).some((k) => ['sf', 'bodies', 'fatigue', 'fdm'].includes(k))) out.push('Thicken the weakest section or choose a stronger material, then solve again.');
+  if (unbalanced(r)) out.push(unbalanced(r));
+  else if (unproven(r)) {
     const j = Object.entries(meshCheck(r).judged).filter(([, x]) => Number.isFinite(x));
     const [k, x] = j.length ? j.reduce((a, b) => (Math.abs(b[1]) > Math.abs(a[1]) ? b : a)) : [];
     const nx = nearExcludedAdvice(r, setup), sing = nx && rising(r);  // a rising peak at the zone gets the widen advice only, never 'refine' beside 'refining will not help'
@@ -285,10 +219,12 @@ export function failAdviceList(r, dfm = null, setup = null) {
     if (nx) out.push(nx);
   }
   // a failed buckling factor is a stiffness problem: yield strength does not raise it
-  if (r.buckling?.pass === false) out.push(`The buckling factor is below the required value${r.analysis === 'frame' && Number.isFinite(r.buckling.global?.value) && (!Number.isFinite(r.buckling.member?.value) || r.buckling.global.value < r.buckling.member.value) ? ' and the whole frame buckles before any single member does: brace it (add a member or a support at the node that sways)' : ': brace it'} or make it stiffer (a larger section second moment of area, a shorter span, or a material with a higher Young's modulus E), then solve again. A higher-strength material does not raise a buckling factor.`);
+  if (fails(r).includes('buckling')) out.push(`The buckling factor is below the required value${r.analysis === 'frame' && Number.isFinite(r.buckling.global?.value) && (!Number.isFinite(r.buckling.member?.value) || r.buckling.global.value < r.buckling.member.value) ? ' and the whole frame buckles before any single member does: brace it (add a member or a support at the node that sways)' : ': brace it'} or make it stiffer (a larger section second moment of area, a shorter span, or a material with a higher Young's modulus E), then solve again. A higher-strength material does not raise a buckling factor.`);
+  if (fails(r).includes('away')) out.push('A natural frequency is too near to one to stay away from. A stiffer or lighter part swings faster, a softer or heavier one slower: change it, then solve again. A higher-strength material does not move a frequency.');
   // a verification check that missed its target says the model or the target is off, not that the part is weak
-  const bad = (r.checks || []).filter((c) => c?.pass === false);
-  if (bad.length) out.push(`${bad.length === 1 ? 'A verification check' : `${bad.length} verification checks`} missed ${bad.length === 1 ? 'its target' : 'their targets'} (${bad.map((c) => `${c.probe}: FEA ${g3(c.fea)} vs target ${g3(c.target)}${Number.isFinite(c.err_pct) ? `, ${c.err_pct > 0 ? '+' : ''}${c.err_pct.toFixed(1)} %` : ''}${Number.isFinite(c.tol_pct) ? ` of ${c.tol_pct} % allowed` : ''}`).join('; ')}): review the check's target and its source (the hand calc), and the setup's loads, supports and probe location, then solve again.`);
+  for (const c of overMax(r)) out.push(c.field === 'U' ? `The part moves too far: ${tooFar(c)}. Make it stiffer: a thicker section, a shorter span or a support closer to the load. A stronger material does not help.` : `A limit is broken: ${tooFar(c)}.`);
+  const bad = (r.checks || []).filter((c) => c?.pass === false && c.max == null);
+  if (bad.length) out.push(`${bad.length === 1 ? 'A verification check' : `${bad.length} verification checks`} missed ${bad.length === 1 ? 'its target' : 'their targets'} (${bad.map((c) => `${c.probe}: FEA ${g3v(c.fea)} vs target ${g3v(c.target)}${Number.isFinite(c.err_pct) ? `, ${c.err_pct > 0 ? '+' : ''}${c.err_pct.toFixed(1)} %` : ''}${Number.isFinite(c.tol_pct) ? ` of ${c.tol_pct} % allowed` : ''}`).join('; ')}): review the check's target and its source (the hand calc), and the setup's loads, supports and probe location, then solve again.`);
   if (!out.length && r.pass === false && !dfmAdvice(dfm)) out.push('Thicken the weakest section or choose a stronger material, then solve again.');
   const d = dfmAdvice(dfm); if (d) out.push(d);
   return out.flatMap((t) => t.split(/(?<=[.!?]) (?=[A-Z])/));   // one sentence per item
@@ -300,157 +236,174 @@ export const governingBuckle = (lv) => (Number.isFinite(lv?.buckle?.factor) ? lv
 // the required buckling factor of a setup, one rule for the tree, the part header and the report (null when none is set): a
 // buckle run takes criteria.buckle_required only (engine.validate); a frame without one is judged against sf_required (frame.py)
 export const bucklingReq = (setup, frame = setup?.analysis === 'frame') => setup?.criteria?.buckle_required ?? (frame ? setup?.criteria?.sf_required : null) ?? null;
-// A static run with no safety factor, no fatigue and no analytical checks has nothing behind a Pass: it reads "SF not computed".
+// A static run with no safety factor, no fatigue and no analytical checks has nothing behind a Pass: it reads "Checked".
 // A hand-calc check whose setup changed since it was computed has pass null ("not comparable"): it is shown, but it never fails or backs a verdict.
-export const judgedChecks = (r) => (r?.checks || []).filter((c) => c && c.pass != null);
-export const sfMissing = (r) => !!r && (r.sf_missing === true || (r.analysis === 'static' && !Number.isFinite(r.sf?.value) && !r.fatigue && !r.fdm && !judgedChecks(r).length)); // the engine's own flag too
+// Bolts, welds, the seats of the bolts and what they press together (results.joints) count like a check, as in console/server.py _judged.
+export const jointRows = (r) => ['bolts', 'welds', 'seats', 'grips'].flatMap((kind) => (r?.joints?.[kind] || []).map((x) => ({ ...x, kind })));
+export const lowestSeat = (r, kind = 'seats') => (r?.joints?.[kind] || []).filter((x) => x.sf != null).sort((a, b) => a.sf / a.required - b.sf / b.required)[0] || null; // of all bolt heads and nuts the one pressed hardest against what it needs: the others are in the list of joints alone
+export const jointsOf = (r) => jointRows(r).filter((j) => !['seats', 'grips'].includes(j.kind) || j.name === lowestSeat(r, j.kind)?.name).map((j) => ({ ...j, called: j.kind === 'seats' ? `seat under the ${j.end} of ${j.bolt}` : j.kind === 'grips' ? `${j.governs === 'slip' ? 'sliding' : 'coming apart'} at ${j.name}` : j.name.toLowerCase().includes(j.kind.slice(0, 4)) ? j.name : `${j.kind} ${j.name}` })); // bolts and welds judged by hand formulas (joints.py)
+export const bodiesOf = (r) => Object.entries(r?.parts || {}).filter(([n, p]) => p && !(n === 'PART' && r.sf)).map(([name, p]) => ({ name, ...p })); // the other bodies with a verdict of their own (the main part's is r.sf)
+// a check that is a limit ({probe, max}) and not a known value: what the run reads there is more than it may be
+const overMax = (r) => (r?.checks || []).filter((c) => c?.pass === false && c.max != null), SAID = { U: ' mm', S: ' MPa', RF: ' N', T: ' °C' };
+const over3 = (v, max) => { let d = 3; while (d < 7 && +v.toPrecision(d) <= max) d += 1; return +v.toPrecision(d); };   // 0.2004 over 0.2 never reads as 0.2 over 0.2
+const tooFar = (c) => { const u = SAID[c.field] || ''; return `${c.field === 'U' ? 'it moves' : `${pretty(c.probe)} is`} ${over3(c.fea, c.max)}${u}, over the ${+c.max.toPrecision(5)}${u} allowed`; };
+export const judgedChecks = (r) => [...(r?.checks || []), ...jointRows(r)].filter((c) => c && c.pass != null);
+export const sfMissing = (r) => !!r && (typeof r.sf_missing === 'boolean' ? r.sf_missing : (r.analysis === 'static' && !Number.isFinite(r.sf?.value) && !r.fatigue && !r.fdm && !r.plastic && !r.temperature && !judgedChecks(r).length && !bodiesOf(r).some((j) => j.pass != null))); // the engine's own answer; the rule is for results from before it was always written
+// Whether anything in a result can pass or fail, the rule of contract.limited; unlimited: a finished run without a limit, which every surface calls Checked and none Pass
+export const limited = (r) => !!r && ((r.sf?.required != null && Number.isFinite(r.sf.value)) || r.temperature?.limit != null || r.temperature?.pass != null || r.buckling?.required != null || !!(r.plastic || r.fatigue || r.fdm || r.keep_away) || judgedChecks(r).length > 0 || Object.values(r.parts || {}).some((p) => p?.pass != null));
+export const unlimited = (r) => r?.pass === true && (sfMissing(r) || !limited(r));
+// what a buckling factor leaves out when a pressure acts, or that the solver counted it, the words of contract.pressure_note
+export const pressureNote = (su, r) => {
+  if (su?.analysis !== 'buckle' || ![...(su.loads || []), ...(su.preload?.loads || [])].some((l) => l?.type === 'pressure' && !l.suppressed)) return '';
+  if (r?.levels?.fine?.pressure_turns) return 'This factor counts that the pressure turns with the wall as it bows out. CalculiX leaves that out: up to a third higher.';
+  return `This factor leaves out that the pressure turns with the wall${r?.levels?.fine?.pressure_turns_unclear ? ', because the edge of the pressed faces has no clear direction' : ''}: a long tube under outside pressure can buckle at up to 25 % less load.`;
+};
+export const pressureLeftOut = (su, r) => (r?.levels?.fine?.pressure_turns ? '' : pressureNote(su, r));   // beside a pass: only what the factor leaves out
+// what such a run says instead of a verdict, the words of contract.unjudged: { word, why }. A safety factor nobody asked for is there, so it is not "not computed"
+export const unjudged = (r) => {
+  const b = Object.entries(r?.parts || {}).filter(([, p]) => p?.sf != null).sort((x, y) => x[1].sf - y[1].sf)[0]
+    || [r?.levels?.fine?.judged].filter((j) => j?.sf != null).map((j) => ['', { sf: j.sf }])[0];   // a shaken part
+  return b ? { word: 'Checked', sf: b[1].sf, why: `the lowest safety factor is ${g3v(b[1].sf)}${b[0] ? `, ${bodyTitle(b[0], b[1])}` : ''}${b[1].at?.step ? ` in ${{ static: 'Load case 1', preload: 'Bolts tightened' }[b[1].at.step] || b[1].at.step}` : ''}, but no limit is set` }
+    : { word: 'Checked', why: 'the run finished, but nothing checks the result against a limit: no safety factor, fatigue or checks' };
+};
 // a benchmark judged only by analytical checks: no SF is required, so its Pass means "matches analytical targets"
-export const noSfReq = (r) => !!r && !r.sf && !r.fatigue && !!judgedChecks(r).length;
-// a setup without its probes: what a solve depends on (probes are post-processing)
-export const solveKeys = (s) => { const n = normalize(s); if (n && typeof n === 'object') delete n.probes; return n; };
+export const noSfReq = (r) => !!r && !r.sf && !r.fatigue && !jointRows(r).length && !!judgedChecks(r).length;
 // the report's "Overall:" line, one builder for report.html and the part page's Report group
 // dfm: the part's dfm.json; a failed DFM check fails the whole result, as the part header and job_results say
-export const dfmWhy = (dfm) => { if (dfm?.pass !== false) return ''; const n = (dfm.violations || []).length; return `DFM: ${n} Hard Rule ${n === 1 ? 'violation' : 'violations'}${dfm.process ? ` for ${dfm.process}` : ''}`; };
-// distance from a point to a box, a cylinder (a solid zone with inside: true, else its curved surface) or a plane region;
-// Infinity for kinds it cannot measure. nearestRegion names the zone a verdict point sits beside (only boxes were
-// measured, so a cylinder zone the point touched lost to a box 2 mm away)
-export function regionGap(g, xyz, tol = 0.5) {
-  if (!g || !xyz) return Infinity;
-  // a compound zone (NUT_SEAT = plane z=0 AND inside a cylinder) was unmeasured, so a plane 8 mm away won the label.
-  // and: the point must meet every part, so the largest gap is the (lower-bound) gap; or: the nearest part; not: unmeasured
-  if (Array.isArray(g.and)) return g.and.length ? Math.max(...g.and.map((x) => regionGap(x, xyz, tol))) : Infinity;
-  if (Array.isArray(g.or)) return g.or.length ? Math.min(...g.or.map((x) => regionGap(x, xyz, tol))) : Infinity;
-  if (g.box) return Math.hypot(...Object.entries(g.box).filter(([k, rg]) => 'xyz'.includes(k) && Array.isArray(rg)).map(([k, rg]) => { const v = xyz['xyz'.indexOf(k)]; return Math.max(0, rg[0] - tol - v, v - rg[1] - tol); }));
-  const c = g.cylinder, a = 'xyz'.indexOf(c?.axis ?? g.plane?.axis);
-  if (c && a >= 0 && Array.isArray(c.center) && c.radius > 0) { const [u, w] = [0, 1, 2].filter((i) => i !== a), d = Math.hypot(xyz[u] - c.center[u], xyz[w] - c.center[w]); return c.inside ? Math.max(0, d - c.radius - tol) : Math.max(0, Math.abs(d - c.radius) - tol); }
-  if (g.plane && a >= 0 && typeof g.plane.at === 'number') return Math.max(0, Math.abs(xyz[a] - g.plane.at) - tol);
-  return Infinity;
-}
+export { dfmWhy };
 // the verdict point is on the Part (criteria cover the Part only), so a mating part's region (body SHAFT ...) never names it
-// the regions the model uses by name (bcs, loads, step loads, probes, criteria.exclude, connections), so a helper region that only
-// builds another one (a box inside an "and") is never named as the place of a result
-export const usedRegions = (s) => {
-  const used = new Set(), add = (r) => { if (typeof r === 'string') used.add(r); };
-  (s?.bcs || []).forEach((b) => add(b?.region));
-  [...(s?.loads || []), ...(s?.steps || []).flatMap((st) => st?.loads || [])].forEach((l) => add(l?.region));
-  Object.values(s?.probes || {}).forEach((p) => add(p?.region));
-  (s?.criteria?.exclude || []).forEach(add);
-  (s?.connections || []).forEach((c) => ['a', 'b', 'head', 'thread'].forEach((k) => add(c?.[k])));
-  (s?.topology?.keep || []).forEach(add);   // / a region the topology keeps is used too (CONTRACT.md)
-  return Object.fromEntries(Object.entries(s?.regions || {}).filter(([n]) => used.has(n)));
-};
-export const nearestRegion = (regions, xyz, tol = 0.5) => Object.entries(regions || {}).filter(([, g]) => [undefined, 'PART', '*'].includes(g?.body)).map(([n, g]) => [n, regionGap(g, xyz, tol)]).filter(([, d]) => Number.isFinite(d)).sort((a, b) => a[1] - b[1])[0] || null;
 // every failed check behind a FAIL, in one list: the report's Overall line and summary name them all, as list_parts does
-const g3 = (x) => (Number.isFinite(Number(x)) ? String(Number(Number(x).toPrecision(3))) : String(x));
-// a solve waiting for another part's run (the engine queue) is queued, not solving: the part header, the Results panel and the
-// Details progress all use these words, with the time it has waited (s)
-const durS = (n) => { n = Math.max(0, Math.round(n)); return n < 60 ? `${n} s` : `${Math.floor(n / 60)} min ${n % 60} s`; };
-// the wait from the run holding the queue (the server's queue_info): how long it has held it, and the run time limit that bounds it
-export const queueAhead = (q) => (q && Number.isFinite(q.limit_min) ? ` ${Number.isFinite(q.head_min) && (q.part || q.head_min >= 1) ? `${q.part ? `Part ${q.part}` : 'The run ahead'} has held the queue for ${q.head_min} min; a` : 'A'} run is stopped at its ${q.limit_min} min time limit.${q.outside ? ' The run ahead is not one of the parts listed here (another program or session on this PC), so it cannot be stopped from this console; Stop cancels only this part\'s wait.' : ''}` : '');
 // the server's queue_state ("queued", "stopped-in-queue", "started") says whether a run is waiting or has begun; stored
 // statuses without it fall back to the solve's queued flag. A solve not yet started is never "Solving"
 export { queueStateOf, runPhase } from './runstatus.js';
 import { runPhase, stopLabel } from './runstatus.js';
-export const waitText = (sec, q) => `Now waiting in the queue: another part's run must finish first.${Number.isFinite(sec) ? ` Waiting for ${durS(sec)}.` : ''}${queueAhead(q)}`;
-export const NO_ESTIMATE = 'No time estimate: this part has no earlier run of this kind.';
-export const queuedText = (sec, q, exp) => `Queued behind another part's run for ${durS(sec)}: this solve starts when that run ends.${queueAhead(q)}${exp > 0 ? ` Once it starts, a solve like this takes about ${durS(exp)}.` : exp === 0 ? ` ${NO_ESTIMATE}` : ''} Results appear here when it finishes.`;
 export function failReasons(r, dfm = null) {
   if (!r) return [];
-  const w = [];
-  if (r.sf?.pass === false) w.push(`SF ${g3(r.sf.value)} below ${g3(r.sf.required)}`);
-  if (r.fdm?.pass === false) w.push(`layer SF ${g3(r.fdm.n_min)} below ${g3(r.fdm.required)} (across print layers)`);
-  if (r.fatigue?.pass === false) w.push(`fatigue SF ${g3(r.fatigue.n_min)} below ${g3(r.fatigue.required)}`);
-  if (r.converged === false) w.push('mesh not converged');
-  if ((r.checks || []).some((c) => c.pass === false)) w.push('analytical check failed');
-  const d = dfmWhy(dfm); if (d) w.push(d);
-  return w;
+  const np = isNotProven(r, dfm), ids = fails(r, dfm, np), bk = [r.buckling, r.buckling?.global, r.buckling?.member].map((x) => x?.value).filter(Number.isFinite);   // not proven: every number under its limit is named beside the mesh, none of them is a fail yet
+  const flags = [...new Set((r.levels?.fine?.plausibility || []).filter((f) => !WARN_ONLY.includes(f.code)).map((f) => FLAG_WHY[f.code] || String(f.code).replace(/_/g, ' ')))];
+  const say = {
+    sf: () => [`SF ${g3v(r.sf.value)} below ${g3v(r.sf.required)}`],
+    fdm: () => [`layer SF ${g3v(r.fdm.n_min)} below ${g3v(r.fdm.required)} (across print layers)`],
+    fatigue: () => [`fatigue SF ${g3v(r.fatigue.n_min)} below ${g3v(r.fatigue.required)}`],
+    joints: () => jointsOf(r).filter((j) => j.pass === false).map((j) => `${j.called}: safety factor ${g3v(j.sf)} below ${g3v(j.required)}`),
+    bodies: () => lowBodies(r).map((b) => `body ${bodyTitle(b.name, r.parts[b.name])}: safety factor ${g3v(b.sf)} below ${g3v(b.required)}`),
+    buckling: () => [bk.length && r.buckling.required != null ? `buckling factor ${g3v(Math.min(...bk))} below ${g3v(r.buckling.required)}` : 'buckling check failed'],
+    away: () => tooNear(r),
+    temperature: () => [r.temperature.limit != null ? `${g3v(r.temperature.value)} °C, over the ${g3v(r.temperature.limit)} °C allowed` : 'too hot'],
+    plastic: () => [r.plastic.limit != null ? `${g3v(100 * r.plastic.value)} % plastic strain${r.plastic.body ? ` in ${bodyTitle(r.plastic.body, r.parts?.[r.plastic.body])}` : ''}, over the ${g3v(100 * r.plastic.limit)} % allowed` : 'too much plastic strain'],
+    checks: () => [...overMax(r).map(tooFar), ...((r.checks || []).some((c) => c?.pass === false && c.max == null) || !overMax(r).length ? ['analytical check failed'] : [])], flags: () => flags, make: () => [dfmWhy(dfm)], other: () => [],
+  };
+  const by = (k) => k.flatMap((id) => say[id]());
+  return [...by(ids.filter((k) => !['checks', 'flags', 'make'].includes(k))), ...(np ? [openWhy(r)] : []), ...by(ids.filter((k) => ['checks', 'flags', 'make'].includes(k)))];
 }
-// An unconverged mesh is solved, not proven: neither pass nor fail. A DFM Hard Rule violation is a fail whatever the mesh.
-export const notProven = (r, dfm = null) => r?.converged === false && dfm?.pass !== false;
-
+// what a plausibility flag of the engine says in a list of reasons (engine.py plausibility); its full sentence is under Plausibility
+const FLAG_WHY = { displacement: 'it moves more than its own size', buckle_rigid: 'the part can move freely', modal_rigid: 'the part can move freely', buckle: 'it buckles under the load', no_load_path: 'the load does not reach the part' };
 // ONE verdict for every surface (header chip, part summary tile, outline tree, Details panel, report banner and text, legend).
 // state: none | untrusted | sample | outofdate | nosf | notproven | fail | pass. A surface may shorten the words, never re-decide the state.
 //   old: '' for current results, else whose they are ("previous setup", "earlier revision"): the state is outofdate and `was` keeps the old result.
-export const VERDICT_WORD = { pass: 'Pass', fail: 'Fail', notproven: 'Not proven', outofdate: 'Out of date', untrusted: 'Untrusted', sample: 'Not checked', nosf: 'SF not computed', none: '' };
+const VERDICT_WORD = { pass: 'Pass', fail: 'Fail', notproven: 'Not proven', outofdate: 'Out of date', untrusted: 'Untrusted', sample: 'Not checked', nosf: 'Checked', none: '' };
+const sfv = (v, need) => (v < need && +g3v(v) >= need ? v.toFixed(digits(v, need)) : g3v(v));   // a factor below the needed one never reads as it
 const g3v = (x) => (Number.isFinite(x) ? String(+Number(x).toPrecision(3)) : '?');
 // Plain next steps, in console words (no AI tool names, no setup keys). Each step: { id, text, button?: { attr, label } }.
-export const STEP_EXCLUDE = 'Exclude this zone and re-evaluate';
+const STEP_EXCLUDE = 'Exclude this zone and re-evaluate';
 export function nextSteps(r, o = {}) {
   if (!r) return [];
-  const { dfm = null, setup = null, canSolve = true } = o, out = [], mp = r.mesh_passes, np = notProven(r, dfm), zone = peakZone(r, setup);
-  if (zone && (np || r.sf?.pass === false)) out.push({ id: 'exclude', text: `The highest stress sits at ${zone.label.replace(/^(?:singular point|peak) at /, 'the ')}, where it grows as the mesh gets finer, so it may not be a real failure point. Leave it out of the check and run again.`, button: canSolve ? { attr: 'data-exclude-zone', label: STEP_EXCLUDE } : null });
-  if (np) {
-    if (mp?.stop === 'singular' && !zone) out.push({ id: 'round', text: 'Refining will not settle this peak: it is a sharp corner, a point load or a held edge. Round the corner, or spread the load or support over a larger face, then run the Full check again.' });
-    else if (mp?.stop === 'node_limit' || refineStalled(r)) out.push({ id: 'local', text: 'The check refined as far as this computer allows. In the Setup tree, open Mesh and add a Face Sizing entry with a smaller Element size on the face with the highest stress, then run the Full check again.' });
+  const { dfm = null, setup = null, canSolve = true } = o, out = [], mp = r.mesh_passes, np = isNotProven(r, dfm), zone = openContacts(r) ? null : peakZone(r, setup);
+  if (zone && !openWords(r) && (np || r.sf?.pass === false)) out.push({ id: 'exclude', text: `The highest stress sits at ${zone.label.replace(/^(?:singular point|peak) at /, 'the ')}, where it grows as the mesh gets finer, so it may not be a real failure point. Leave it out of the check and run again.`, button: canSolve ? { attr: 'data-exclude-zone', label: STEP_EXCLUDE } : null });
+  if (np && unbalanced(r)) out.push({ id: 'balance', text: 'Check that every load sits on the part and that every body is held, then run the Full check again.' });
+  else if (np && stopOf(r) === 'modes') out.push({ id: 'modes', text: 'Raise the number of frequencies in the setup, then run the Full check again.' });
+  else if (np && stopOf(r) === 'friction') out.push({ id: 'friction', text: 'Put the load on in more load cases, one after the other, then run the Full check again. Tighter bolts also help: friction then holds more.' });
+  else if (np && stopOf(r) === 'pressure') out.push({ id: 'pressure', text: 'Make the wall thicker, or add a rib or a ring, then run the Full check again. A higher-strength material does not raise a buckling factor.' });
+  else if (np && stopOf(r) === 'heat') out.push({ id: 'heat', text: 'Give the material its strength at that temperature, or keep the part cooler.' });
+  else if (np && stopOf(r) === 'times') out.push({ id: 'times', text: 'Add the time of the peak to the result times.' });
+  else if (np && stopOf(r) === 'seat') out.push({ id: 'seat', text: 'Pick that face, then run the Full check again.' });
+  else if (np && stopOf(r) === 'bare') out.push({ id: 'bare', text: 'Then run the Full check again.' });
+  else if (np && openWords(r)) out.push({ id: 'strain', text: 'Apply the load in more steps, or make the part a little thicker, then run the Full check again.' });
+  else if (np) {
+    if (openContacts(r)) out.push({ id: 'local', text: `In the Setup tree, open Mesh and add a Face Sizing entry with a smaller Element size on a face ${openContacts(r)}, then run the Full check again.` });
+    else if (mp?.stop === 'singular' && !zone) out.push({ id: 'round', text: 'Refining will not settle this peak: it is a sharp corner, a point load or a held edge. Round the corner, or spread the load or support over a larger face, then run the Full check again.' });
+    else if (LAST_PASS[mp?.stop] || refineStalled(r)) out.push({ id: 'local', text: 'The check refined as far as this computer allows. In the Setup tree, open Mesh and add a Face Sizing entry with a smaller Element size on the face with the highest stress, then run the Full check again.' });
     else if (!zone || mp?.stop !== 'singular') out.push({ id: 'refine', text: 'Run the Full check again with a smaller Element size.', button: canSolve ? { attr: 'data-refine-mesh', label: 'Refine mesh and re-solve' } : null });
-  } else if (r.sf?.pass === false || r.fatigue?.pass === false || r.fdm?.pass === false) out.push({ id: 'strengthen', text: 'Thicken the weakest section or choose a stronger material, then run again.' });
-  const d = dfmAdvice(dfm); if (d) out.push({ id: 'dfm', text: d });
-  if (np || r.sf?.pass === false) out.push({ id: 'show', text: 'See where the highest stress is on the model.', button: { attr: 'data-showpeak', label: 'Show on model' } });
+  } else if (fails(r, dfm).some((k) => ['sf', 'bodies', 'fatigue', 'fdm'].includes(k))) out.push({ id: 'strengthen', text: 'Thicken the weakest section or choose a stronger material, then run again.' });
+  else if (overMax(r).some((c) => c.field === 'U')) out.push({ id: 'stiffen', text: 'Make it stiffer: a thicker section, a shorter span or a support closer to the load. A stronger material does not help. Then run again.' });
+  else if (fails(r, dfm).includes('away')) out.push({ id: 'away', text: 'Make the part stiffer or lighter to raise its frequencies, or softer or heavier to lower them, then run again.' });
+  const d = dfmAdvice(dfm); if (d) out.unshift({ id: 'dfm', text: d });
+  if (np && !['modes', 'friction', 'pressure', 'heat', 'times', 'seat', 'bare'].includes(stopOf(r)) || r.sf?.pass === false) out.push({ id: 'show', text: 'See where the highest stress is on the model.', button: { attr: 'data-showpeak', label: 'Show on model' } });
   return out;
 }
 export function verdictOf(r, o = {}) {
+  const v = verdictBare(r, o); return ['nosf', 'notproven', 'fail', 'pass'].includes(v.state) ? { ...v, plain: joinSentences([v.plain, sideNote(r, v.plain)]) } : v;
+}
+function verdictBare(r, o) {
   const { dfm = null, setup = null, old = '', untrusted = false, sample = false, canSolve = true } = o;
   const none = { state: 'none', word: '', headline: '', plain: '', reason: '', next: '', steps: [], estimate: false, was: null };
   if (!r) return none;
-  const fat = r.fatigue, fatFail = !!fat && (fat.pass === false || (fat.n_min != null && fat.required != null && fat.n_min < fat.required));
-  const fails = failReasons(r, dfm); if (fatFail && !fails.some((w) => /^fatigue/.test(w))) fails.push('fatigue');
-  const sf = Number.isFinite(r.sf?.value) ? r.sf : null;
-  const num = sf ? `safety factor ${g3v(sf.value)}${Number.isFinite(sf.required) ? ` against ${g3v(sf.required)} required` : ''}` : '';
-  const np = notProven(r, dfm);
-  const base = untrusted ? 'untrusted' : sample ? 'sample' : np ? 'notproven' : (r.pass === false || dfm?.pass === false || fatFail) ? 'fail' : r.pass === true && sfMissing(r) ? 'nosf' : r.pass === true ? 'pass' : 'none';
+  const ids = fails(r, dfm), why = failReasons(r, dfm);   // the one rule, and its words
+  const sf = lowestSf(r);   // of the whole assembly, as the top of the page reads it
+  const num = sf ? `safety factor ${sfv(sf.value, sf.required)}${Number.isFinite(sf.required) ? ` against ${g3v(sf.required)} required` : ''}${sf.where}` : '';
+  const np = isNotProven(r, dfm);
+  const base = untrusted ? 'untrusted' : sample ? 'sample' : np ? 'notproven' : ids.length ? 'fail' : unlimited(r) ? 'nosf' : r.pass === true ? 'pass' : 'none';
   const state = old && base !== 'untrusted' && base !== 'none' ? 'outofdate' : base;
   const steps = untrusted || sample || old ? [] : nextSteps(r, { dfm, setup, canSolve });
-  const v = { state, was: old ? (base === 'notproven' ? 'notproven' : base) : null, word: VERDICT_WORD[state], estimate: np, steps, reason: fails.join('; '), next: steps.map((s) => s.text).join(' ') };
-  if (state === 'untrusted') return { ...v, headline: 'Untrusted: re-run needed', plain: 'The two stresses of the last run disagree, so this run gives no verdict.' };
+  const v = { state, was: old ? (base === 'notproven' ? 'notproven' : base) : null, wasWord: base === 'nosf' ? unjudged(r).word : VERDICT_WORD[base], word: state === 'nosf' ? unjudged(r).word : VERDICT_WORD[state], estimate: unproven(r), steps, fails: ids, reason: why.join('; '), next: steps.map((s) => s.text).join(' ') };
+  if (state === 'untrusted') return { ...v, headline: 'Untrusted: check again', plain: 'The two stresses of the last run disagree, so this run gives no verdict.' };
   if (state === 'sample') return { ...v, headline: 'Your part: not checked', plain: 'Only the sample bar was solved, not your part.' };
-  if (state === 'outofdate') return { ...v, headline: `Out of date (was ${VERDICT_WORD[v.was]}): these results are for the ${old}`, plain: `Press ${ACTIONS.full} again to get a verdict for the current setup. The numbers shown are the earlier ones.` };
-  if (state === 'nosf') return { ...v, headline: 'SF not computed', plain: 'The run finished, but nothing checks the result against a limit (no safety factor, fatigue or checks).' };
+  if (state === 'outofdate') return { ...v, headline: `Out of date (was ${v.wasWord}): these results are for the ${old}`, plain: `Press ${ACTIONS.full} again to get a verdict for the current setup. The numbers shown are the earlier ones.` };
+  if (state === 'nosf') return { ...v, headline: v.word, plain: `${unjudged(r).why[0].toUpperCase()}${unjudged(r).why.slice(1)}.` };
   if (state === 'notproven') {
-    const lean = sf && Number.isFinite(sf.required) ? (sf.value >= sf.required ? 'it would pass' : 'it would fail') : '';
-    return { ...v, headline: notProvenLine(mp0(r)), plain: `This is not yet a yes or a no: the stress had not settled when the check ended, so the ${sf ? `safety factor ${g3v(sf.value)}${Number.isFinite(sf.required) ? ` (${g3v(sf.required)} required)` : ''}` : 'result'} is only an estimate.${lean ? ` If it held, ${lean}.` : ''}` };
+    if (!openWords(r) && sf && sf.value < sf.required) return { ...v, headline: notProvenLine(stopOf(r)), plain: `As it stands it does not hold: safety factor ${sfv(sf.value, sf.required)}${sf.where}, needed ${g3v(sf.required)}. ${unbalanced(r) ? 'The forces do not balance' : `The ${notSettled(r, setup)}`}, so ${sfv(sf.value, sf.required)} can still move.` };
+    return { ...v, headline: notProvenLine(stopOf(r)), plain: openWords(r) || `The ${notSettled(r, setup).replace(/ had not settled when the check ended.*/, ' has not settled yet')}.` };   // the numbers stand above it
   }
-  if (state === 'fail') return { ...v, headline: `Fail${fails.length ? `: ${fails.join('; ')}` : ''}`, plain: sf && Number.isFinite(sf.required) ? `Safety factor ${g3v(sf.value)} is ${sf.value >= sf.required ? 'at or above' : 'below'} the ${g3v(sf.required)} required.` : '' };
-  if (state === 'pass') return { ...v, headline: `Pass${num ? `: ${num}` : ''}`, plain: '' };
+  if (state === 'fail') return { ...v, headline: `Fail${why.length ? `: ${why.join('; ')}` : ''}`, plain: joinSentences([...failSentences(why, ids, sf, unproven(r) && notSettled(r, setup)), weak(r), edgeWords(r)]), unsettled: weak(r) };
+  if (state === 'pass') return { ...v, headline: `Pass${num ? `: ${num}` : ''}`, plain: joinSentences([unsettled(r), pressureLeftOut(setup, r), edgeWords(r)]), unsettled: unsettled(r) };
   return none;
 }
-const mp0 = (r) => r?.mesh_passes?.stop;
+// A fail in full sentences: what fails first, then the safety factor when that is not what failed
+const failSentences = (why, ids, sf, open) => {
+  if (sf?.of && ids.includes('bodies') && !(open && sf.value >= 1)) sf = null;   // the failing body has said its own number
+  const num = open ? (sf ? sf.value < 1 && ids.includes('sf') ? `Safety factor ${sfv(sf.value, sf.required)}${sf.where} is below 1, so the part is too weak, although the ${open}` : `Safety factor ${sfv(sf.value, sf.required)}${sf.where} is only an estimate: the ${open}` : '') : sf && Number.isFinite(sf.required) ? `Safety factor ${sfv(sf.value, sf.required)}${sf.where} is ${sf.value >= sf.required ? 'at or above' : 'below'} the ${g3v(sf.required)} required` : '';
+  const say = why.filter((w) => !(num && /^SF /.test(w))).map((w) => (w.startsWith('breaks ') ? `The part ${w}` : `${w[0].toUpperCase()}${w.slice(1)}`));
+  return ids.includes('sf') ? [num, ...say] : [...say, num];
+};
+const edgeWords = (r) => [r, ...Object.values(r.parts || {})].map((x) => x?.contact_edge?.sentence).filter(Boolean).join(' ');   // the stress at a sharp contact edge is left out: what decides instead (edges.py judge)
+const weak = (r) => (r.wide_margin?.pass === false ? unsettled(r) : '');   // a fail on a mesh that has not settled says why it is one all the same
 export function overallLine(r, untrusted, old = '', dfm = null) {
-  const fails = untrusted ? [] : failReasons(r, dfm), dw = untrusted ? '' : (dfmWhy(dfm) || !r.pass ? fails.join('; ') : ''), noSf = !untrusted && !dw && r.pass && sfMissing(r);
-  return `Overall${old ? ` (${old})` : ''}: **${untrusted ? 'UNTRUSTED (re-run needed)' : noSf ? 'SF NOT COMPUTED' : notProven(r, dfm) ? notProvenLine(r.mesh_passes?.stop) : `${old ? 'was ' : ''}${r.pass && !dw ? 'PASS' : 'FAIL'}`}**${dw ? ` (${dw})` : ''}${noSf ? ' (the run finished, but nothing checks the result against a limit: no safety factor, fatigue or checks)' : ''}${!untrusted && notProven(r, dfm) && r.mesh_passes?.stop_reason ? `\n${r.mesh_passes.stop_reason}` : ''}`;
+  const dw = untrusted ? '' : isNotProven(r, dfm) || fails(r, dfm).length ? failReasons(r, dfm).join('; ') : '', noSf = !untrusted && !dw && unlimited(r);
+  return `Overall${old ? ` (${old})` : ''}: **${untrusted ? 'UNTRUSTED (check again)' : noSf ? unjudged(r).word.toUpperCase() : isNotProven(r, dfm) ? notProvenLine(stopOf(r)) : `${old ? 'was ' : ''}${r.pass && !dw ? 'PASS' : 'FAIL'}`}**${dw ? ` (${dw})` : ''}${noSf ? ` (${unjudged(r).why})` : ''}${!untrusted && isNotProven(r, dfm) && (openWords(r) || r.mesh_passes?.stop_reason) ? `\n${openWords(r) || r.mesh_passes.stop_reason}` : ''}`;
 }
 
-// the one display name of a material: a library key or short name ('7075-T6') reads as the library name everywhere ('Aluminum 7075-T6')
-export const materialDisplay = (name) => {
-  const k = String(name ?? '').trim().toLowerCase();
-  const hit = k && Object.entries(MATERIALS).find(([key, m]) => [key, m.name, m.lib].some((x) => String(x).toLowerCase() === k));
-  return hit ? hit[1].name : name;
-};
 export const MATERIALS = {
   // lib: the materials.py key (or alias) a chip inserts, so the setup resolves to the library entry
   structural_steel: { name: 'Structural Steel (A36)', lib: 'steel', E_MPa: 200000, nu: 0.26, yield_MPa: 250, Sut_MPa: 400, density_t_mm3: 7.85e-9 },   // the library's steel entry (materials.py A36), so a setup naming A36 reads as this preset
   al_6061_t6: { name: 'Aluminum 6061-T6', lib: '6061-T6', E_MPa: 68900, nu: 0.33, yield_MPa: 276, Sut_MPa: 310, density_t_mm3: 2.70e-9 },
   al_7075_t6: { name: 'Aluminum 7075-T6', lib: '7075-T6', E_MPa: 71700, nu: 0.33, yield_MPa: 503, Sut_MPa: 572, density_t_mm3: 2.81e-9 },
   ss_304: { name: 'Stainless Steel 304', lib: '304', E_MPa: 193000, nu: 0.29, yield_MPa: 205, Sut_MPa: 515, density_t_mm3: 8.0e-9 },   // numbers = materials.py (the library wins)
-  steel_4130: { name: 'Steel 4130 (normalized)', lib: '4130', E_MPa: 205000, nu: 0.29, yield_MPa: 460, Sut_MPa: 560, density_t_mm3: 7.85e-9 },
+  steel_4130: { name: 'Steel 4130 (normalized)', lib: '4130', E_MPa: 205000, nu: 0.29, yield_MPa: 435, Sut_MPa: 670, density_t_mm3: 7.85e-9 },
   ti_6al_4v: { name: 'Titanium Ti-6Al-4V', lib: 'Ti-6Al-4V', E_MPa: 114000, nu: 0.34, yield_MPa: 910, Sut_MPa: 1000, density_t_mm3: 4.42e-9 },
 };
 const MAT_KEYS = ['E_MPa', 'nu', 'yield_MPa', 'density_t_mm3'];
 const matOf = (p) => ({ name: p.name, E_MPa: p.E_MPa, nu: p.nu, yield_MPa: p.yield_MPa, density_t_mm3: p.density_t_mm3 });
-// the server's material library (GET /api/materials), set by fea.js; null until it lands, so the built-ins list
+// the server's material library (GET /api/materials), set by the page; null until it lands, so the built-ins list
 let matLib = null;
 export function setMaterialLibrary(list) {
   const ok = Array.isArray(list) ? list.filter((e) => e && typeof e.key === 'string' && e.key) : [];
   matLib = ok.length ? ok : null;
 }
+export const materialOf = (row) => presetMat(labelled(row));   // a row of the library as a setup's material
+const labelled = (e) => ({ ...e, label: e.own ? e.name : e.family ? e.family.charAt(0).toUpperCase() + e.family.slice(1) : e.name || e.key });  // the New part form's label: the library's longest alias, first letter capitalised
+// says what a body is made of. Nobody but the user, or the brief by a name the library knows, sets a material (contract.py no_material)
+export const hasMaterial = (m) => (typeof m === 'string' ? !!m : Object.values(m || {}).some((v) => v != null && v !== ''));
 // the one Preset list: the library entries when loaded, else the built-ins. value = key, label = name (or key)
 export function presets() {
   // the library's short names ('6061-T6', 'A36') read as the New part form's ('Aluminum 6061-T6'): the built-in entry for the same material names it
-  if (matLib) return matLib.map((e) => ({ ...e, label: e.family ? e.family.charAt(0).toUpperCase() + e.family.slice(1) : e.name || e.key }));  // the New part form's label: the library's longest alias, first letter capitalised
+  if (matLib) return matLib.map(labelled);
   return Object.entries(MATERIALS).map(([key, v]) => ({ ...v, key, label: v.name }));
 }
 // the setup material a picked preset writes: its numbers, plus Sut and Z strength when it has them
 const presetMat = (p) => {
+  if (p.material) return { name: p.own ? p.name : p.label || p.name, ...clone(p.material), ...(p.own ? { own: true, source: p.source, source_date: p.source_date, saved_by: p.saved_by } : {}) };   // one of the user's own, a rubber or a composite: every number it has (GET /api/materials)
   const m = matOf({ ...p, name: p.label || p.name || p.key });   // the Name field reads as the list entry that was picked
+  if (p.brittle) { m.brittle = true; if (m.yield_MPa == null) delete m.yield_MPa; if (Number.isFinite(p.Suc_MPa)) m.Suc_MPa = p.Suc_MPa; }
   if (Number.isFinite(p.Sut_MPa)) m.Sut_MPa = p.Sut_MPa;
   if (Number.isFinite(p.z_strength_MPa)) m.z_strength_MPa = p.z_strength_MPa;
   return m;
@@ -473,25 +426,7 @@ export const INSERTS = [
   ['bonded', 'Bonded', 'Connections'], ['contact', 'Contact', 'Connections'], ['bolt', 'Bolt Pretension', 'Connections'], ['pin', 'Pin / Spring', 'Connections'],
   ['face_sizing', 'Face Sizing', 'Mesh'], ['mating_part', 'Mating Part', 'Geometry'], ['named_selection', 'Named Selection', 'Model'], ['probe', 'Probe', 'Solution', true], ['step', 'Load case', 'Loads'],
 ].map(([kind, label, group, unscoped = false]) => ({ kind, label, group, unscoped }));   // unscoped: a new item starts with no faces (its Scope asks), never with the faces picked for another item
-const LABEL = Object.fromEntries(INSERTS.map((i) => [i.kind, i.label]));
-export const startsUnscoped = (kind) => !!INSERTS.find((i) => i.kind === kind)?.unscoped;
-// an id's sequence number ("q-012" -> 12): ids order by number, not by text ("q-1000" comes after "q-999")
-export const seqOf = (id) => Number(String(id ?? '').match(/(\d+)\D*$/)?.[1] ?? 0);
-// the newest answered Question by answer time ('at'), then by number: the rule the server uses for Reopen
-export const newestAnswerId = (qs) => qs.filter((x) => x.answer).reduce((m, x) => (!m || String(x.answer?.at || '') > String(m.answer?.at || '') || (String(x.answer?.at || '') === String(m.answer?.at || '') && seqOf(x.id) > seqOf(m.id)) ? x : m), null)?.id;
-// why an answered Question is locked. Order: the part is done; later Questions were open when it was answered;
-// it is no longer the newest answer (only the newest reopens); the agent asked its next Question after it; it moved past the next gate
-const tmOf = (v) => (typeof v === 'number' ? v : Date.parse(v) || 0);
-// / the one wording of the newest-answer rule, used by the locked-answer reason and the locked card (part.js)
-export const REOPEN_NEWEST = 'Only the newest answer can be reopened';
-export const lockReasonOf = (q, qs, gate) => {
-  if (gate === 'done') return '' + AI_NAME + ' marked the part done';
-  const later = qs.filter((x) => seqOf(x.id) > seqOf(q.id)), at = tmOf(q.answer?.at);
-  if (later.some((x) => !x.answer && at && tmOf(x.created) && tmOf(x.created) <= at)) return 'later Questions were already open when you answered, and an answer reopens only while no later Question is open';
-  if (newestAnswerId(qs) !== q.id) return REOPEN_NEWEST.toLowerCase();
-  if (later.some((x) => !at || !tmOf(x.created) || tmOf(x.created) > at)) return '' + AI_NAME + ' asked its next question';
-  return '' + AI_NAME + ' moved past the next gate';
-};
+const LABEL = { ...Object.fromEntries(INSERTS.map((i) => [i.kind, i.label])), joint: 'Force from the assembly' };
 // a support's name: the saved one, else its kind's label (the Details Name field shows the same)
 const bcName = (b) => b.name || LABEL[bcKind(b)];
 // Plain-word line for each tool: shown as the ribbon tooltip and under the Details title.
@@ -516,7 +451,7 @@ export const PLAIN = {
   probe: 'Reads one value (stress, displacement) at a place',
   step: 'A stage of the load history',
 };
-// says only which faces; how to choose them (3D click vs list, Apply) is explained once, in fea.js facePicker
+// says only which faces; how to choose them (3D click vs list, Apply) is explained once, where faces are chosen
 const SCOPE_HINT = Object.fromEntries(Object.entries({
   fixed: 'the faces bolted or clamped to the frame',
   displacement: 'the faces that are held or moved',
@@ -534,22 +469,13 @@ const scopeHint = (k, r, ctx) => (emptyScope(r) && SCOPE_HINT[k]
   ? { hint: !ctxHas3D(ctx) ? 'No 3D model yet: upload a STEP file first.' : SCOPE_HINT[k] } : {});
 
 // ---------- defaults ----------
-const PRESET_RE = [[/7075/, 'al_7075_t6'], [/6061|alumin/i, 'al_6061_t6'], [/\b304\b/, 'ss_304'], [/4130/, 'steel_4130'], [/ti.?6al|titanium/i, 'ti_6al_4v'], [/steel/i, 'structural_steel']];
-export const briefPreset = (brief) => {
-  const t = String(brief?.material?.name ?? brief?.material ?? '');
-  const hit = PRESET_RE.find(([re]) => re.test(t));
-  return hit ? MATERIALS[hit[1]] : MATERIALS.structural_steel;
-};
-
+// the element size a body starts with: a 30th of its box's diagonal, and for a compact one no more than ten along a cube of its volume (a 30th would give that one about ten times the nodes of a plate or a bar). As estimate.py size
+export const elementSize = (p) => (p?.bbox ? sig2(Math.max(Math.hypot(...p.bbox[1].map((v, i) => v - p.bbox[0][i])) / 30, Math.cbrt(p.volume_mm3 > 0 ? p.volume_mm3 : 0) / 10)) : 0);
 export function defaultSetup(ctx = {}) {
-  const bb = ctx.props?.bbox;
-  const size = bb ? sig2(Math.hypot(...bb[1].map((v, i) => v - bb[0][i])) / 30) || 5 : 5;
-  const material = matOf(briefPreset(ctx.brief));
-  // mating STEPs attached in the New part form are in the setup from the start, with the part's material (inputs/<name>.step)
-  const mating = [...new Set((Array.isArray(ctx.brief?.mating_parts) ? ctx.brief.mating_parts : []).map((f) => String(f).split('/').pop()).filter((f) => /\.(step|stp)$/i.test(f)))]
-    .map((f) => ({ name: f.replace(/\.(step|stp)$/i, ''), step: `inputs/${f}`, material: { name: material.name, E_MPa: material.E_MPa, nu: material.nu, density_t_mm3: material.density_t_mm3 } }));
+  const size = elementSize(ctx.props) || 5;
+  const material = ctx.briefMaterial ? materialOf(ctx.briefMaterial) : undefined;   // the library's row for the brief's material (server.py brief_material); not known: left for the user to choose
   return normalize({
-    analysis: 'static', material, mesh: { size_mm: size, refine: 1.5 }, ...(mating.length ? { mating_parts: mating } : {}),
+    analysis: 'static', ...(material && { material }), mesh: { size_mm: size, refine: 1.5 },
     criteria: { stress_probe: 'vm_max', sf_required: ctx.brief?.sf_required ?? 1.5 },
     // the loads typed in the New part form show in the tree from the start; they only need faces
     bcs: [], loads: briefForces(ctx.brief?.load_cases).map((vector) => ({ type: 'distributed', region: null, vector })),
@@ -559,7 +485,6 @@ export function defaultSetup(ctx = {}) {
 export function normalize(setup) {
   const s = clone(setup || {});
   s.analysis ??= 'static';
-  s.material ??= matOf(MATERIALS.structural_steel);
   s.mesh ??= {};
   s.mesh.size_mm ??= 5; s.mesh.refine ??= 1.5;
   s.regions ??= {}; s.bcs ??= [];
@@ -572,7 +497,7 @@ export function normalize(setup) {
       s.probes.vm_max = { region: 'ALL', field: 'S', comp: 'mises', reduce: 'max' };
       s.probes.umax = { region: 'ALL', field: 'U', comp: 'umag', reduce: 'max' };
       s.convergence ??= { probes: ['vm_max', 'umax'], tol_pct: 5 }; // the safety factor's stress is mesh-checked too
-      if (s.material.yield_MPa > 0) s.criteria ??= { stress_probe: 'vm_max', sf_required: 1.5 }; // only for a fresh setup: a saved one without criteria must not gain one
+      if (!hasMaterial(s.material) || s.material.yield_MPa > 0) s.criteria ??= { stress_probe: 'vm_max', sf_required: 1.5 }; // only for a fresh setup: a saved one without criteria must not gain one
     }
   }
   return s;
@@ -580,14 +505,21 @@ export function normalize(setup) {
 
 // a suppressed item stays in the draft and the tree but never reaches the engine, the checks or the saved setup
 const live = (a) => (a || []).filter((x) => !x.suppressed);
+// loads that act on the whole part or on a support, so without faces of their own
+const faceless = (x) => ['centrifugal', 'gravity', 'move', 'base_accel'].includes(x.type) || (x.type === 'heat_power' && !!x.body);
 // a support or face load still waiting for its face (remote, cylindrical and rotational ones are scoped otherwise) never reaches the engine (it rejects a scope-less one; the draft keeps it in ui)
-const scoped = (a) => live(a).filter((x) => x.coupling || x.cyl || x.type === 'remote' || x.type === 'centrifugal' || !(x.region == null || (isObj(x.region) && x.region.faces && !x.region.faces.length)));
+const scoped = (a) => live(a).filter((x) => x.coupling || x.cyl || x.type === 'remote' || faceless(x) || !(x.region == null || (isObj(x.region) && x.region.faces && !x.region.faces.length)));
+// Something is there to load the part before the run: a load of that step, or a bolt that is tightened
+const preloads = (s) => !!s.preload?.loads?.length || (s.connections || []).some((c) => c.type === 'bolt' && !c.suppressed);
 export function toEngine(setup) {
   const s = clone(setup);
   if (s.bcs) s.bcs = scoped(s.bcs);
   if (s.loads) s.loads = scoped(s.loads);
   if (s.connections) s.connections = live(s.connections);
   for (const st of s.steps || []) if (st.loads) st.loads = scoped(st.loads);
+  const off = new Set((setup.bcs || []).filter((b) => b.suppressed && !s.bcs.some((x) => x.name === b.name)).map((b) => b.name)), stays = (l) => l.type !== 'move' || !off.has(l.support);   // a support that is off does not move either; it does again when it is back on
+  if (off.size) { if (s.loads) s.loads = s.loads.filter(stays); for (const st of s.steps || []) if (st.loads) st.loads = st.loads.filter(stays); if (s.preload?.loads) s.preload.loads = s.preload.loads.filter(stays); }
+  if (!preloads(s)) delete s.preload;
   for (const { item } of loadRefs(s)) delete item.defineBy;
   return s;
 }
@@ -595,7 +527,7 @@ export function toEngine(setup) {
 // ---------- item kinds / lookup ----------
 const isZero = (v) => !v || v.every((x) => !x);
 const bcKind = (b) => (b.coupling ? 'remote_disp' : b.cyl ? 'cylindrical' : [...(b.dofs || [])].sort().join() === '1,2,3' ? 'fixed' : 'displacement');
-const loadKind = (l) => ({ distributed: 'force', force: 'force', pressure: 'pressure', bearing: 'bearing', centrifugal: 'rotational' }[l.type]
+const loadKind = (l) => ({ distributed: 'force', force: 'force', pressure: 'pressure', bearing: 'bearing', centrifugal: 'rotational', joint: 'joint' }[l.type]
   ?? (l.type === 'remote' ? (isZero(l.force) && !isZero(l.moment) ? 'moment' : 'remote_force') : l.type));
 // a force from the New part form still waiting for its face: its size and direction, so the label can say it carried over
 const fromForm = (it, loadCases) => {
@@ -619,7 +551,7 @@ const labelOf = (it, kind, loadCases) => {
 const loadRefs = (s) => (s.steps
   ? s.steps.flatMap((st, j) => (st.loads || []).map((item, i) => ({ id: `step/${j}/load/${i}`, item, step: j, i })))
   : (s.loads || []).map((item, i) => ({ id: `load/${i}`, item, step: null, i })));
-const vk = (l) => (l.type === 'bearing' || l.type === 'remote' ? 'force' : 'vector');
+const vk = (l) => (['bearing', 'remote', 'joint'].includes(l.type) ? 'force' : 'vector');
 
 export function getItem(s, id) {
   const p = id.split('/');
@@ -655,7 +587,7 @@ function mapRefs(s, fn) {
   for (const { item } of loadRefs(s)) if ('region' in item) item.region = w(item.region);
   for (const c of s.connections || []) for (const k of ['a', 'b', 'head', 'thread']) if (k in c) c[k] = w(c[k]);
   for (const p of Object.values(s.probes || {})) if ('region' in p) p.region = w(p.region);
-  if (s.criteria?.exclude) s.criteria.exclude = s.criteria.exclude.map(w);
+  if (s.criteria?.exclude) s.criteria.exclude = s.criteria.exclude.map((x) => (isObj(x) && 'region' in x ? { ...x, region: w(x.region) } : w(x)));
   if (s.topology?.keep) s.topology.keep = s.topology.keep.map(w);
 }
 
@@ -667,6 +599,7 @@ export function exNames(sf, setup) {
 
 export function scopeText(r, setup) {
   if (r == null) return 'No selection';
+  if (r.distance_mm != null) return `${scopeText(r.region, setup)} and ${r.distance_mm === 'auto' ? '0.4 wall thicknesses' : `${r.distance_mm} mm`} around it`;
   if (typeof r === 'string') return r === 'ALL' ? (hasMating(setup) ? 'Part only (mating parts not included)' : 'All bodies') : `Named Selection: ${r}`;
   if (r.faces) return !r.faces.length ? 'No selection' : r.faces.length === 1 ? `Face ${r.faces[0]}` : `${r.faces.length} Faces`;
   if (r.plane) return `Plane ${r.plane.axis} = ${r.plane.at}`;
@@ -681,6 +614,8 @@ export function scopeText(r, setup) {
 // a probe's display name: the engine key (vm_max, push_root_vm) stays in its Details Name field, the tree and result rows read plain words
 const PROBE_NAMES = { vm_max: 'Verdict stress', umax: 'Max displacement', tip_uz: 'Tip deflection', lowest_bf: 'Lowest positive buckling factor' };
 const COMP_WORD = { mises: 'von Mises', umag: 'displacement', ux: 'X displacement', uy: 'Y displacement', uz: 'Z displacement', s1: 'max principal stress', s3: 'min principal stress', sxx: 'XX stress', syy: 'YY stress', szz: 'ZZ stress', sxy: 'XY stress', syz: 'YZ stress', szx: 'ZX stress' };
+/** The highest von Mises stress somewhere: what a safety factor can be read from (contract.check_setup refuses any other). */
+export const judges = (p) => p?.field === 'S' && p.comp === 'mises' && ['max', 'maxabs'].includes(p.reduce);
 const RED_WORD = { max: 'Max', min: 'Min', mean: 'Average', maxabs: 'Max absolute', value: 'Value of' };
 // an inserted probe (probe_N) keeps its number in the label, so two probes of one kind never read the same
 // with criteria.exclude set, vm_max is the whole-region peak (excluded zones in), not the verdict stress: name it so
@@ -706,20 +641,10 @@ export function noLoadWhy(s) {
 }
 // no unsuppressed support = rigid-body motion: the solve cannot start
 export function noSupportWhy(s) {
-  if (live(s.bcs).length) return '';
+  if (live(s.bcs).length || (s.analysis === 'modal' && s.modes >= 7)) return '';   // a free part rings too: its first six modes are the whole part moving
   // suppressed, not missing: lead with that cause
   const n = (s.bcs || []).filter((b) => b.suppressed).length;
   return n ? `${n > 1 ? 'Every support is' : 'The only support is'} suppressed, so nothing holds the part` : 'No supports: add a Fixed Support';
-}
-// "1 of 2 supports suppressed (Fixed Support): Displacement still holds the part" (loads: "... still applies"); '' when none is suppressed or none is left
-export function suppressedNote(s) {
-  const part = (arr, noun, label, verb) => {
-    const off = arr.filter((x) => x.suppressed), on = arr.filter((x) => !x.suppressed);
-    if (!off.length || !on.length) return '';
-    return `${off.length} of ${arr.length} ${noun} suppressed (${off.map(label).join(', ')}): ${on.map(label).join(' and ')} ${verb[on.length > 1 ? 1 : 0]}`;
-  };
-  const sup = part(s.bcs || [], 'supports', (b) => labelOf(b, bcKind(b)), ['still holds the part', 'still hold the part']);
-  return sup || part(loadRefs(s).map((r) => r.item), 'loads', (l) => labelOf(l, loadKind(l)), ['still applies', 'still apply']);
 }
 export function setSuppressed(setup, id, on) {
   const s = clone(setup), it = getItem(s, id);
@@ -737,13 +662,6 @@ function validateFrame(s) {   // a frame (solve_frame) setup: the frame solver c
   if (!loads.length && !(fr.gravity || []).some((x) => x)) E('analysis', 'No loads: give a load or gravity');
   return out;
 }
-// where the material shown came from: the New part form's choice while it is unchanged, else what was set here since (UX-299)
-export function matSaysFrom(s, ctx = {}) {
-  const n = String(s.material?.name || ''), b = String(ctx.brief?.material || ''), norm = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
-  const same = norm(b) && (norm(b).includes(norm(n)) || norm(n).includes(norm(b)));
-  return same ? `${n} is the material set for this part (from the New part form or default). It is saved with your first edit or when you press Full check.`
-    : `${n} is the material set on this page (the part brief had ${b || 'nothing'}). It is saved with your next edit or when you press Full check.`;
-}
 export function validate(setup, ctx = {}) {   // ctx: what the 3D view knows (the holes found in it); a check of the setup against the geometry runs here, with every other check, whenever either side changes
   const s = setup, out = [];
   if (s?.analysis === 'frame') return validateFrame(s);
@@ -751,7 +669,7 @@ export function validate(setup, ctx = {}) {   // ctx: what the 3D view knows (th
   const Wn = (nodeId, msg) => out.push({ nodeId, msg, level: 'warn' });
   // advisory: said, never a Solve blocker (submit_job and the engine accept it with a warning: one rule for MCP, engine and console)
   const Adv = (nodeId, msg) => out.push({ nodeId, msg, level: 'warn', advisory: true });
-  const an = s.analysis || 'static', stat = an === 'static', regs = s.regions || {};
+  const an = s.analysis || 'static', stat = an === 'static', regs = s.regions || {}, closed = stat || (an === 'modal' && !!s.preload);   // closed: a static step comes first, so a contact closes and a support can turn
   const stepNames = (s.steps || []).map((x) => x.name);
   const reg = (id, r, what = 'Geometry') => {
     if (r == null || (isObj(r) && r.faces && !r.faces.length)) E(id, `No geometry selected (${what})`, { incomplete: true });
@@ -759,10 +677,13 @@ export function validate(setup, ctx = {}) {   // ctx: what the 3D view knows (th
   };
   const m = s.material || {};
   // field: the Details row key, so the error shows under that input (aria-invalid) when its node is open
-  if (!(m.E_MPa > 0)) E('material', 'Young\'s modulus must be > 0', { field: 'material.E_MPa' });
-  if (!(m.nu >= 0 && m.nu < 0.5)) E('material', 'Poisson\'s ratio must be at least 0 and below 0.5', { field: 'material.nu' });
+  const made = hasMaterial(s.material);
+  if (!made) E('material', 'Choose a material first', { incomplete: true });
+  (s.mating_parts || []).forEach((p, i) => { if (!hasMaterial(p.material)) E(`geometry/mp/${i}`, `Choose a material for ${p.name} first`, { incomplete: true }); });
+  if (made && !(m.E_MPa > 0)) E('material', 'Young\'s modulus must be > 0', { field: 'material.E_MPa' });
+  if (made && !(m.nu >= 0 && m.nu < 0.5)) E('material', 'Poisson\'s ratio must be at least 0 and below 0.5', { field: 'material.nu' });
   if (m.yield_MPa != null && !(m.yield_MPa > 0)) E('material', 'Yield strength must be > 0', { field: 'material.yield_MPa' });
-  if (an === 'modal' && !(m.density_t_mm3 > 0)) E('material', 'Modal analysis needs a density', { field: 'material.density_t_mm3' });
+  if (made && an === 'modal' && !(m.density_t_mm3 > 0)) E('material', 'Modal analysis needs a density', { field: 'material.density_t_mm3' });
   if (!['static', 'modal', 'buckle'].includes(an)) E('analysis', `Unknown analysis "${an}"`);
   if (an === 'modal' && !(s.modes > 0)) E('analysis', 'Number of modes must be > 0');
   if (an === 'buckle' && !(s.buckle > 0)) E('analysis', 'Number of buckling modes must be > 0');
@@ -778,7 +699,7 @@ export function validate(setup, ctx = {}) {   // ctx: what the 3D view knows (th
     // every support is suppressed (not missing): say so and offer Unsuppress on the first one
     const off = (s.bcs || []).findIndex((b) => b.suppressed);
     if (off >= 0) E('analysis', `${noSupportWhy(s)}. Unsuppress it or add another Fixed Support`, { incomplete: true, unsuppress: `bc/${off}` });
-    else E('analysis', 'No supports: the part is not held. Pick the faces it is bolted or clamped to and add a Fixed Support', { incomplete: true });
+    else E('analysis', `No supports: the part is not held. Pick the faces it is bolted or clamped to and add a Fixed Support${s.analysis === 'modal' ? ', or ask for 7 modes or more to see how the free part vibrates' : ''}`, { incomplete: true });
   }
   (s.bcs || []).forEach((b, i) => {
     if (b.suppressed) return;
@@ -787,7 +708,7 @@ export function validate(setup, ctx = {}) {   // ctx: what the 3D view knows (th
     const dofs = b.dofs || [];
     if (!dofs.length || dofs.some((d) => !Number.isInteger(d) || d < 1 || d > (b.coupling ? 6 : 3))) E(id, 'Invalid degrees of freedom');
     if (b.coupling && b.cyl) E(id, 'Cylindrical system cannot be combined with a remote displacement');
-    if (b.coupling && !stat) E(id, 'Remote Displacement needs a static analysis');
+    if (b.coupling && !closed) E(id, 'Remote Displacement needs a static analysis');
   });
   // a second Fixed Support on a face that already has one is usually a mis-click: warn and name the first one (its Select button jumps there)
   const fixedAt = {};
@@ -802,7 +723,7 @@ export function validate(setup, ctx = {}) {   // ctx: what the 3D view knows (th
   if (s.steps && (s.loads || []).length) E('settings', 'Use either loads or load cases, not both');
   if (s.steps && !stat) E('settings', 'Load cases need a static analysis');
   if (stepNames.some((n, i) => !n || stepNames.indexOf(n) !== i)) E('settings', 'Load case names must be unique and not empty');
-  if (an === 'buckle' && !lr.length) E('analysis', 'Buckling needs at least one load');
+  if (an === 'buckle' && !lr.length) E('analysis', 'Buckling needs at least one load', { incomplete: true });
   // a zero load in a step the fatigue tool reads as its rest state is deliberate (unloaded reference), not a missing input
   const restStep = (st) => st != null && (s.fatigue?.steps || []).includes(s.steps?.[st]?.name);
   // an empty load case would solve with nothing on the part: it is a gap until it has a load or is deleted
@@ -811,13 +732,14 @@ export function validate(setup, ctx = {}) {   // ctx: what the 3D view knows (th
     if (l.type === 'centrifugal') {
       if (!stat) E(id, 'Rotational Velocity needs a static analysis');
       if (!(num(l.rpm) || num(l.omega_rad_s))) E(id, 'Rotational speed missing');
-      if (!(m.density_t_mm3 > 0)) E(id, 'Rotational Velocity needs a material density');
+      if (hasMaterial(s.material) && !(m.density_t_mm3 > 0)) E(id, 'Rotational Velocity needs a material density');
       continue;
     }
+    if (faceless(l)) continue;
     reg(id, l.region, STATE_TEXT.noFace(`${(s.steps || []).length > 1 && step != null && s.steps[step] ? `${s.steps[step].name}, ` : ''}${l.name || 'Load'}`));
     if (l.type === 'remote' && !stat) E(id, 'Remote loads need a static analysis');
     if (an === 'modal') Wn(id, 'Loads are ignored in a modal analysis');
-    if (l.type === 'pressure' ? !l.p_MPa : isZero(l[vk(l)]) && !(l.type === 'remote' && !isZero(l.moment))) { if (!restStep(step)) Wn(id, 'Load is zero: enter a value in any X, Y or Z box (a minus sign reverses the direction). For several load cases, use Analysis Settings > Add load case'); }
+    if (l.type === 'pressure' ? !l.p_MPa : isZero(l[vk(l)]) && !(['remote', 'joint'].includes(l.type) && !isZero(l.moment))) { if (!restStep(step)) Wn(id, 'Load is zero: enter a value in any X, Y or Z box (a minus sign reverses the direction). For several load cases, use Analysis Settings > Add load case'); }
   }
   const nl = noLoadWhy(s); if (nl) Wn('analysis', nl);
   const names = (arr) => arr.map((x) => x.name);
@@ -828,7 +750,7 @@ export function validate(setup, ctx = {}) {   // ctx: what the 3D view knows (th
   conns.forEach((c, i) => {
     if (c.suppressed) return;
     const id = `conn/${i}`;
-    if (c.type !== 'bonded' && !stat) E(id, `${c.type} needs a static analysis (only Bonded is allowed here)`);
+    if (c.type !== 'bonded' && !closed) E(id, `${c.type} needs a static analysis (only Bonded is allowed here)`);
     if (c.type === 'bolt') {
       // an unset face names the bolt and the face (the solve is blocked by it), not a generic geometry message (UX-172)
       for (const [k, f] of [['head', 'Head'], ['thread', 'Thread']]) {
@@ -841,6 +763,7 @@ export function validate(setup, ctx = {}) {   // ctx: what the 3D view knows (th
       const hf = c.head?.faces, tf = c.thread?.faces;
       if (hf?.length && tf?.length && hf.some((f) => tf.includes(f))) E(id, `${c.name || 'Bolt'}: Head and Thread share a face. Pick a different face for one of them (the head's seat face, the thread's hole wall or far end)`);
       if (!(c.d_mm > 0)) E(id, 'Bolt diameter missing');
+      for (const k of ['head_mm', 'nut_mm']) { const w = tooSmall(c, k, fit).warn; if (w) E(id, w); }
       if (!num(c.preload_N)) E(id, 'Preload missing');
     } else { reg(id, c.a, 'Scope A'); reg(id, c.b, 'Scope B'); }
     if (c.type === 'pin' && !(c.dofs || []).length) E(id, 'Pin needs at least one DOF');
@@ -881,10 +804,14 @@ export function validate(setup, ctx = {}) {   // ctx: what the 3D view knows (th
     const extra = Object.keys(s.criteria).filter((k) => k !== 'buckle_required');
     if (extra.length) E('criteria', `Criteria for a buckling analysis take only buckle_required (got ${extra.join(', ')})`);
     if (!(typeof s.criteria.buckle_required === 'number' && s.criteria.buckle_required > 0)) E('criteria', 'Required buckling factor must be a number > 0');
+  } else if (s.criteria && an === 'modal') {   // {keep_away} only (contract.check_setup)
+    const L = s.criteria.keep_away, extra = Object.keys(s.criteria).filter((k) => k !== 'keep_away');
+    if (extra.length) E('criteria', `Criteria for natural frequencies take only keep_away (got ${extra.join(', ')})`);
+    if (!Array.isArray(L) || !L.length || !L.every((x) => x?.hz > 0 && x.pct > 0 && x.pct < 100)) E('criteria', 'A frequency to stay away from needs a value above 0 Hz and a distance between 0 and 100 %');
   } else if (s.criteria) {
     const c = s.criteria;
     if (!stat) E('criteria', 'Safety factor needs a static analysis');
-    if (m.yield_MPa == null) E('criteria', 'Safety factor needs a material yield strength');
+    if (made && m.yield_MPa == null) E('criteria', 'Safety factor needs a material yield strength');
     if (!defined(c.stress_probe)) E('criteria', `Stress probe "${c.stress_probe ?? ''}" is not defined`);
     else if (stat && s.convergence && !(s.convergence.probes || []).includes(c.stress_probe)) Adv('criteria', `The safety factor is not mesh-checked: its stress probe "${probeLabel(c.stress_probe, s.probes?.[c.stress_probe], s)}" is not one of the Convergence probes. Add it to Convergence to check it.`); // said before the solve, not only in the results
     for (const x of c.exclude || []) if (typeof x === 'string' && !(x in regs)) E('criteria', unknownRegion(x, regs));
@@ -912,10 +839,8 @@ const R = (key, label, type, value, x = {}) => ({ key, label, type, value, ...x 
 const O = (arr) => arr.map((v) => (Array.isArray(v) ? { value: v[0], label: v[1] } : { value: v, label: String(v) }));
 const DIRS = { '+X': [1, 0, 0], '-X': [-1, 0, 0], '+Y': [0, 1, 0], '-Y': [0, -1, 0], '+Z': [0, 0, 1], '-Z': [0, 0, -1] };
 // the load direction is asked one way everywhere (UX-998): the New part form and the part page's Force card build their select from this list and this builder
-export const LOAD_DIRS = [['-Z', '−Z (down)'], ['+Z', '+Z (up)'], ['-X', '−X'], ['+X', '+X'], ['-Y', '−Y'], ['+Y', '+Y']];
-export const dirChoices = (lead = [], tail = []) => [...lead, ...LOAD_DIRS.map(([v, l]) => [v, `${l} · ${dirComponents(v)}`]), ...tail].map(([value, label]) => ({ value, label }));
-const escA = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-export const dirSelectHtml = (attrs, value, lead = [], tail = []) => `<select ${attrs}>` + dirChoices(lead, tail).map((o) => `<option value="${escA(o.value)}"${String(o.value) === String(value ?? '') ? ' selected' : ''}>${escA(o.label)}</option>`).join('') + '</select>';
+const LOAD_DIRS = [['-Z', '−Z (down)'], ['+Z', '+Z (up)'], ['-X', '−X'], ['+X', '+X'], ['-Y', '−Y'], ['+Y', '+Y']];
+const dirChoices = (lead = [], tail = []) => [...lead, ...LOAD_DIRS.map(([v, l]) => [v, `${l} · ${dirComponents(v)}`]), ...tail].map(([value, label]) => ({ value, label }));
 const mag = (v) => Math.hypot(...(v || [0, 0, 0]));
 const dirOf = (v) => {
   const m = mag(v);
@@ -932,22 +857,31 @@ export function boltHoleFit(it, s, ctx = {}) {
   const holes = ctx.holes || [], hole = holes.find((h) => fc(it.thread).includes(h.id)) || holes.find((h) => fc(it.head).includes(h.id)) || onAxis(it.thread, holes) || onAxis(it.head, holes);   // the thread face is the hole's own wall, so it decides first
   if (!hole || !(it.d_mm > 0) || !(hole.d_mm > 0)) return { hole: null, bad: false, text: '' };
   const b = lenTxt(it.d_mm, ctx), h = hole.d_txt || lenTxt(hole.d_mm, ctx);
-  if (hole.d_mm < it.d_mm) return { hole, bad: true, text: `Bolt Ø ${b} does not fit the picked hole (Ø ${h}, Face ${hole.id}): the hole is smaller than the bolt.` };
+  if (hole.d_mm < it.d_mm && !it.threaded) return { hole, bad: true, text: `Bolt Ø ${b} does not fit the picked hole (Ø ${h}, Face ${hole.id}): the hole is smaller than the bolt. If it has a thread, tick The hole has a thread.` };
   if (hole.d_mm > it.d_mm * 1.3) return { hole, bad: true, text: `Bolt Ø ${b} is much smaller than the picked hole (Ø ${h}, Face ${hole.id}): it would rattle. Pick a larger bolt or another hole.` };
   return { hole, bad: false, text: `Bolt Ø ${b} in the picked hole Ø ${h} (Face ${hole.id}): it fits.` };
 }
+const endKind = (r, s, ctx) => { const reg = typeof r === 'string' ? s.regions?.[r] : r; return reg?.faces?.length ? (reg.faces.some((f) => ctx.faceNormal?.(f, reg.body)) ? 'ring' : 'wall') : reg?.and?.[1]?.box ? (reg.and[0].plane ? 'ring' : reg.and[0].cylinder ? 'wall' : '') : ''; };   // of a bolt end (and: a click on an added part, mateFaceOf): a flat face is picked, or nothing but the wall of a hole
+const tooSmall = (it, key, fit) => (it[key] > 0 && it[key] <= Math.max(it.d_mm || 0, fit.hole?.d_mm || 0) ? { warn: `The ${key === 'head_mm' ? 'head' : 'nut'} must be wider than the bolt and its hole, or it falls through.` } : {});
+const nutOn = (it, ctx) => it.nut || ctx.nutEnd || 'ring';   // nutEnd: contract.NUT_END of the engine
+// how the bolt is held, in one sentence: what the last check found on the mesh (engine: bolts_held), else what the picked faces say
+export function boltHeld(it, s, ctx = {}) {
+  if (ctx.boltsHeld?.[it.name]) return ctx.boltsHeld[it.name].replace(/^The bolt '.*?' is/, 'This bolt is');
+  const h = endKind(it.head, s, ctx), n = endKind(it.thread, s, ctx), unsure = ' If its hole is narrower than the bolt or ends inside the part, the wall of the hole holds it, as a thread does. Check says which.';
+  if (!h || !n) return '';
+  if (n === 'wall' && it.threaded) return 'This bolt is held on the flat ring under its head and on the wall of its threaded hole.';
+  if (n === 'wall' && nutOn(it, ctx) === 'wall') return `This bolt is held on the flat ring under its head and, at its nut end, on the wall of its hole.${h === 'wall' ? unsure : ''}`;
+  return `This bolt is held on the flat ring under its head and on the flat ring under its nut.${h === 'wall' || n === 'wall' ? unsure : ''}`;
+}
 const scopeRow = (key, label, val, s, extra = {}) => R(key, label, 'scope', val ?? null, { options: Object.keys(s.regions || {}), ...extra });
 // Add load case makes a NEW, separate case: it says so, so it is not mistaken for "add a load to the current case" (UX-903)
-// one control per action on a screen: Details lists only the actions the ribbon does not already show for the item (the ribbon's Load case button adds a load case)
-export const RIBBON_ACTIONS = new Set(['add-step']);
-export const detailActions = (acts) => (acts || []).filter((a) => !RIBBON_ACTIONS.has(a.id));
-const ADD_CASE = { id: 'add-step', label: ACTIONS.addCase, hint: 'Makes a new, separate load case (a second set of loads). To put another load in the current case, use Force under Loads.' };
+const ADD_CASE = { id: 'add-step', label: ACTIONS.addCase, hint: 'Makes a new, separate load case (a second set of loads). To put another load in the current case, add a force to it.' };
 // the brief's requirements, editable on the part page (UX-777, UX-478): saved to the brief, like material and process on the Materials page
 const requirementsGroup = (ctx) => GR('Requirements (from the brief)', [R('brief.sf_required', 'Required safety factor (ratio, no unit)', 'num', ctx.brief?.sf_required ?? null, { hint: 'The safety factor the part must reach. Saved with the brief; 1 or more, default 1.5. Material and process are on the Materials page.' })]);
 const GR = (t, rows) => ({ title: t, rows });
 const ITEM_ACTIONS = [{ id: 'duplicate', label: 'Duplicate' }, { id: 'delete', label: 'Delete' }];
 // names of the connections that touch a body (a connection's regions name the body they sit on)
-const connNames = (s, body) => (s.connections || []).filter((c) => ['a', 'b', 'head', 'thread'].some((k) => c?.[k] && s.regions?.[c[k]]?.body === body)).map((c) => c.name || 'unnamed').join(', ');
+const connNames = (s, body) => (s.connections || []).filter((c) => ['a', 'b', 'head', 'thread'].some((k) => { const r = typeof c?.[k] === 'string' ? s.regions?.[c[k]] : c?.[k]; return (r?.body || r?.and?.find?.((x) => x?.body)?.body) === body; })).map((c) => c.name || 'unnamed').join(', ');
 
 function vecRows(it, key, label) {
   const v = it[key] || [0, 0, 0], by = it.defineBy === 'vector' ? 'vector' : 'components';
@@ -984,7 +918,7 @@ export function regionPred(spec, regions = {}, diag = 0, depth = 0) {
 const fmt = (x) => (x == null ? '' : String(x));
 
 // the equilibrium step to report: the one the verdict used (sf.at.step), else the most loaded one; the last step can be an unloaded rest step
-export function eqStep(eqs, r) {
+function eqStep(eqs, r) {
   const ks = Object.keys(eqs || {}), mag = (k) => Math.hypot(...(eqs[k]?.applied_force || [0]));
   return ks.includes(r?.sf?.at?.step) ? r.sf.at.step : ks.reduce((a, b) => (mag(b) >= mag(a) ? b : a), ks[0]); // ties: the last step
 }
@@ -996,7 +930,7 @@ const changeHint = (chg, tol = 2) => (typeof chg !== 'number' ? undefined
   : Math.abs(chg) < tol ? `Within the ${tol} % limit: settled, nothing to do.` : `Over the ${tol} % limit: not settled, see Convergence.`);
 function outRows(s, id, r, geom, sample) {
   // a sample bar pass is no verdict on the user's part; a fail stays FAIL
-  const verdict = (p) => (p == null ? null : !p ? 'FAIL' : sample ? 'Your part: not checked' : r?.coarseOnly ? 'Not proven: quick solve on the coarse mesh only' : r?.converged === false ? notProvenLine(r.mesh_passes?.stop) : 'PASS');   // a pass on a mesh that has not converged is not a verdict (header and report say Not proven)
+  const verdict = (p, own = false) => (p == null ? null : !p && (own || !unproven(r)) ? 'FAIL' : sample ? 'Your part: not checked' : r?.coarseOnly ? 'Not proven: quick solve on the coarse mesh only' : unproven(r) ? notProvenLine(stopOf(r)) : 'PASS');   // a pass on a mesh that has not converged is not a verdict (header and report say Not proven)
   const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
   const SF_ = (k, l, v) => (num(v) == null ? null : R('out.' + k, l, 'readonly', v, { sig: 3 })); // safety factors: 3 significant figures, as header, home and report show them
   const R_ = (k, l, v, unit, hint) => (v == null ? null : R('out.' + k, l, 'readonly', v, { ...(typeof v === 'string' ? {} : { unit, sig: 4 }), ...(hint ? { hint } : {}) }));
@@ -1036,13 +970,13 @@ function outRows(s, id, r, geom, sample) {
       R_(`q${L}`, `${n} mesh: worst element quality (1 = regular, 0 = flat, under 0 = inverted)`, lv[L]?.mesh_quality?.quality_min ?? null),
       R_(`w${L}`, `${n} mesh: elements through thinnest DFM wall`, lv[L]?.mesh_quality?.wall_elements == null ? null : lv[L].mesh_quality.thin_wall ? `${lv[L].mesh_quality.wall_elements} (thin: under 3)` : lv[L].mesh_quality.wall_elements),
       ...Object.keys(r.change_pct || {}).map((k) => R_(`${L}_${k}`, `${n} mesh: ${pn(k)}`, num(pv(L, k)), k === 'verdict' ? 'stress' : PF(k)))];
-    rows = r.coarseOnly ? [] : [R_('conv', 'Converged', r.converged ? 'yes' : 'no'), ...lvl('coarse', 'Coarse'), ...lvl('fine', 'Fine'),
+    rows = r.coarseOnly ? [] : [R_('conv', 'Converged', r.edge_open ? 'not at the contact edge' : r.converged ? 'yes' : 'no'), ...lvl('coarse', 'Coarse'), ...lvl('fine', 'Fine'),
       ...Object.entries(r.change_pct || {}).map(([k, v]) => R_('c' + k, `Change in ${pn(k)} %`, num(v) == null ? null : Math.round(v * 100) / 100)),
       R_('tol', 'Limit %', tol),
-      r.converged === false ? R_('fix', 'To converge', 'The answer still changes when the model is cut into finer pieces. Make the pieces smaller (Mesh > Element size), or make them smaller only at the spot with the highest stress (add a Face Sizing there). If a finer mesh still fails, the peak sits at a sharp inside corner or a tiny contact: round the corner (add a fillet) or spread the force over a bigger face.') : null];
+      unbalanced(r) ? R_('fix', 'To balance', unbalanced(r)) : unproven(r) ? R_('fix', 'To converge', 'The answer still changes when the model is cut into finer pieces. Make the pieces smaller (Mesh > Element size), or make them smaller only at the spot with the highest stress (add a Face Sizing there). If a finer mesh still fails, the peak sits at a sharp inside corner or a tiny contact: round the corner (add a fillet) or spread the force over a bigger face.') : null];
   } else if (id === 'solution' || id === 'solinfo') {
     rows = [R_('nc', 'Nodes, coarse mesh', lv.coarse?.nodes == null ? null : cnt(lv.coarse.nodes)), R_('nf', 'Nodes, fine mesh', lv.fine?.nodes == null ? null : cnt(lv.fine.nodes)), R_('yours', 'Your part safety factor', sample && sf ? 'Not checked' : null), SF_('sf', 'Safety factor (ratio, no unit)', sample ? null : sf?.value), R_('req', 'Required safety factor', sample ? null : num(sf?.required)), R_('geom', 'Safety factor is for', sf && !sample ? geom : null), SF_('fat', 'Fatigue factor (ratio, no unit)', f?.n_min),
-      R_('conv', 'Converged', r.converged == null ? null : r.converged ? 'yes' : 'no'), R_('pass', 'Overall', r.pass == null ? null : r.pass && sfMissing(r) ? 'SF not computed' : verdict(r.pass || (r.converged === false && !failReasons(r).some((w) => w !== 'mesh not converged')))),   // overallLine's rule
+      R_('conv', 'Converged', r.converged == null ? null : r.edge_open ? 'not at the contact edge' : r.converged ? 'yes' : 'no'), R_('pass', 'Overall', r.pass == null ? null : unlimited(r) ? unjudged(r).word : isNotProven(r) && openWords(r) ? notProvenLine(stopOf(r)) : verdict(r.pass || isNotProven(r), true)),   // overallLine's rule
       ...((onB) => Object.keys(eqs || {}).length > 1 ? Object.keys(eqs).sort((x, y) => (x === ek ? -1 : y === ek ? 1 : 0)).flatMap((k) => k === ek ? reactRows(eq, onB.length === 1 ? ` at ${bcName(onB[0])}` : onB.length > 1 ? ', all supports together' : '', tagK, R_, V_) : reactRows(eqs[k], onB.length === 1 ? ` at ${bcName(onB[0])}` : onB.length > 1 ? ', all supports together' : '', ` (${k})`, (kk, l, v) => R_(kk + '_' + k, l, v), (kk, l, v, u) => V_(kk + '_' + k, l, v, u))) : reactRows(eq, onB.length === 1 ? ` at ${bcName(onB[0])}` : onB.length > 1 ? ', all supports together' : '', tagK, R_, V_))((s.bcs || []).filter((b) => !b.suppressed)),   // every load case gets its own reaction row   // the support's name labels its reaction
       // per-connection forces (the report's Connection table), same step as the reaction
       ...Object.entries(conns).map(([n, c]) => V_('cf_' + n, `${n[0].toUpperCase() + n.slice(1)} force${tagK}`, c?.[ek]?.force, 'force'))];
@@ -1057,46 +991,21 @@ function outRows(s, id, r, geom, sample) {
 // the sample bar stands in for the user's part
 const swapActions = (ctx) => (ctx.canSwap ? [{ id: 'swap-step', label: 'Replace with your STEP file' }, { id: 'make-block', label: 'Make a block by size' }] : []);
 
-// a frame's Outline: Model > Frame (nodes, members), Materials, Frame analysis > supports, loads, Solution (yield SF, buckling).
-// Read-only: the AI sets a frame up with solve_frame, and the console's Solve runs solid parts only.
-function frameTree(s, ctx) {
-  const set = s.analysis === 'frame', fr = set ? s.frame || {} : {}, st = {}, why = {};
-  if (set) for (const i of validate(s, ctx)) { st[i.nodeId] = 'error'; (why[i.nodeId] ||= []).push(i.msg); }
-  const sol = ctx.solve?.state === 'running' ? runPhase(ctx.solve) : ctx.results?.analysis === 'frame' ? (ctx.stale ? 'stale' : 'solved') : 'notsolved';
-  const N = (id, label, icon, children, x = {}) => ({ id, label, icon, state: st[id] || (set ? 'ok' : 'empty'), ...(why[id] ? { msg: why[id].join('; ') } : {}), ...(children ? { children } : {}), ...x });
-  const steps = fr.steps || [{ name: 'static', loads: fr.loads || [] }];
-  const loads = steps.flatMap((x, j) => (x.loads || []).map((l, i) => N(`frame/load/${j}/${i}`, `Load at node ${l.node}${fr.steps ? ` (${x.name})` : ''}`, 'force')));
-  const sups = (fr.supports || []).map((x, i) => N(`frame/support/${i}`, `Support at node ${x.node}`, 'fixed'));
-  // a frame's result items open their own Details (frameDetails: SF, member, stress); the solid part's Results pane (res) has no frame view
-  // a solved criterion that fails its requirement carries the red cross, not the green check of a passing one
-  const fr_ = ctx.results?.analysis === 'frame' ? ctx.results : null, cpass = { criteria: fr_?.sf?.pass, buckling: fr_?.buckling?.pass };
-  const cr = s.criteria || {}, Rn = (id, label) => N(id, label, 'criteria', undefined, { state: critState(cpass[id], sol), solve: true });
-  const solution = N('solution', 'Solution', 'solution', [N('solinfo', 'Solution Information', 'info', undefined, { state: sol, solve: true }),
-    Rn('criteria', `Yield Safety Factor${ctx.results ? ` (≥${cr.sf_required ?? '?'})` : ''}`), Rn('buckling', `Buckling${ctx.results ? ` (≥${bucklingReq(s, true) ?? '?'})` : ''}`)], { state: sol, solve: true });   // a threshold only from a solved run, never the unsolved default
-  // Supports and Loads are each a dropdown under the frame's Analysis; a group reads error when something in it does
-  const grp = (id, label, icon, items) => { const e = items.filter((c) => c.state === 'error' && c.msg); return N(id, label, icon, items, e.length ? { state: 'error', msg: e.map((c) => c.msg).join('; ') } : {}); };
-  // Supports and Loads sit under the frame's Analysis Settings, so collapsing it hides both
-  const sg = grp('supports', 'Supports', 'fixed', sups), lg = grp('loads', 'Loads', 'force', loads);
-  const settings = N('settings', 'Analysis Settings', 'settings', [sg, lg]);
-  const kids = [settings, solution], bad = [sg, lg, solution].filter((c) => c.state === 'error' && c.msg);
-  const analysis = N('analysis', 'Frame (beam elements)', 'analysis', kids, st.analysis || bad.length ? { state: 'error', msg: [...(why.analysis || []), ...bad.map((c) => c.msg)].join('; ') } : {});
-  const nn = Object.keys(isObj(fr.nodes) ? fr.nodes : {}).length, nm = (fr.members || []).length;
-  return [N('model', 'Model', 'model', [N('frame', set ? `Frame · ${nn} nodes, ${nm} members` : 'Frame · not set up yet', 'geometry'),
-    N('material', s.material?.name && set ? `Materials · ${s.material.name}` : 'Materials', 'material', [N('material/part', `Part · ${s.material?.name || 'not set'}`, 'body')]), analysis])];
-}
+const G = (title, rows) => ({ title, rows: rows.filter((x) => x.value != null && x.value !== '') });
+const V3 = (k, l, v, unit) => R(k, l, 'vec3', v, { unit, readonly: true });
 function frameForces(r) {
   if (!r) return [];
-  const G = (t, rows) => ({ title: t, rows: rows.filter((x) => x.value != null && x.value !== '') }), reac = r.reactions || {}, steps = Object.keys(reac);
-  const sn = r.sf?.step || steps[0], many = steps.length > 1, V3 = (k, l, v, unit) => R(k, l, 'vec3', v, { unit, readonly: true });
+  const reac = r.reactions || {}, steps = Object.keys(reac);
+  const sn = r.sf?.step || steps[0], many = steps.length > 1;
   return [G(`Member axial forces${many && sn ? ` (step ${sn})` : ''}, + tension`, (r.members || []).slice(0, 60).map((m) => R(`out.N.${m.name}`, `Member ${m.name}`, 'readonly', m.steps?.[sn]?.a?.N, { unit: 'force' }))),
     G('Reactions at the held nodes', steps.flatMap((st) => Object.entries(reac[st] || {}).flatMap(([n, v]) => [V3(`out.RF.${st}.${n}`, `Force at ${n}${many ? ` (${st})` : ''}`, (v || []).slice(0, 3), 'force'),
       V3(`out.RM.${st}.${n}`, `Moment at ${n}${many ? ` (${st})` : ''}`, (v || []).slice(3, 6), 'moment')])))];
 }
 function frameDetails(s, id, ctx) {
   const set = s.analysis === 'frame', fr = set ? s.frame || {} : {}, r = ctx.results?.analysis === 'frame' ? ctx.results : null, m = set ? s.material || {} : {};
-  const G = (t, rows) => ({ title: t, rows: rows.filter((x) => x.value != null && x.value !== '') }), RO = (k, l, v, x) => R(k, l, 'readonly', v, x), V3 = (k, l, v, unit) => R(k, l, 'vec3', v, { unit, readonly: true });
+  const RO = (k, l, v, x) => R(k, l, 'readonly', v, x);
   const res = (title, groups) => ({ title, groups: groups.filter((g) => g.rows.length), actions: [] });
-  const how = '' + AI_NAME_CAP + ' sets this frame up and solves it with beam elements (no STEP file or mesh). Change it by asking ' + AI_NAME + '; the console shows it read-only.';
+  const how = `${AI_NAME_CAP} sets this frame up and solves it with beam elements (no STEP file or mesh). Change it by asking ${AI_NAME}; the console shows it read-only.`;
   const nodes = isObj(fr.nodes) ? fr.nodes : {}, dofW = (d) => (d || []).map((k) => ['x', 'y', 'z', 'rx', 'ry', 'rz'][k - 1]).join(', ');
   const verdict = (p) => (p == null ? null : p ? 'Pass' : 'Fail'), fm = frameMargins(r);
   if (!set) return { title: id === 'model' ? 'Model' : 'Frame', groups: [], actions: [], plain: `${how} No frame setup is saved yet.` };
@@ -1135,7 +1044,6 @@ function frameDetails(s, id, ctx) {
 const canonMat = (id) => id === 'material/part' ? 'material' : id.startsWith('material/mp/') ? `geometry/mp/${id.slice(12)}` : id;
 // how many elements the set size puts around each hole size, so a bore can be judged before any solve
 function holeMesh(me, holes = []) {
-  const G = (title, rows) => ({ title, rows: rows.filter((x) => x.value != null && x.value !== '') });   // UX-900: G was only defined inside other functions, so Mesh Details threw a ReferenceError on a part with holes
   if (!(me.size_mm > 0)) return [];
   const by = new Map(holes.filter((h) => h.d_mm > 0).map((h) => [h.d_txt, h.d_mm]));
   if (!by.size) return [];
@@ -1160,7 +1068,7 @@ export function details(s, id0, ctx = {}) {
   if (ctx.results) d.groups = [...d.groups, ...outRows(s, id, ctx.results, ctx.sample ? 'sample bar, not your part' : old ? tag : `built geometry${ctx.rev != null ? `, Rev ${ctx.rev}` : ''}`, ctx.sample)
     .map((g) => (note ? { ...g, title: `${g.title} (${note})`, rows: old ? g.rows.map((r) => (r.key === 'out.pass' && r.value ? { ...r, value: `${r.value} (${tag})` } : r)) : g.rows } : g))
     // an inconsistent run: one verdict word everywhere, never PASS/FAIL
-    .map((g) => (ctx.untrusted && !old ? { ...g, rows: g.rows.map((r) => (r.key === 'out.pass' && r.value ? { ...r, value: 'Untrusted (re-run needed)' } : r)) } : g))];
+    .map((g) => (ctx.untrusted && !old ? { ...g, rows: g.rows.map((r) => (r.key === 'out.pass' && r.value ? { ...r, value: 'Untrusted (check again)' } : r)) } : g))];
   return d;
 }
 
@@ -1177,7 +1085,7 @@ export function firstEmptyField(s, id) {
   return null;
 }
 // before any solve: a rough element count from the part's volume and the Element size (a tetrahedron of edge h has about 0.1179 h³), so a size change can be judged without a run
-export function meshEstimate(me, ctx = {}) {
+function meshEstimate(me, ctx = {}) {
   const v = ctx.props?.volume_mm3, h = me?.size_mm;
   if (ctx.results || ctx.mesh || !(v > 0) || !(h > 0)) return [];
   const n = v / (0.1179 * h ** 3), r = n >= 1e4 ? Math.round(n / 1e3) * 1e3 : Math.round(n / 100) * 100;
@@ -1196,8 +1104,6 @@ function meshCount(ctx = {}) {
   if (m.inverted) rows.push(R('mesh.inverted', 'Curved elements straightened (were inverted)', 'readonly', m.inverted));
   return [{ title: 'Mesh stats (built mesh, nothing solved)', rows }];
 }
-// the mesh settings that shape the mesh: a built mesh is out of date when these change (the same four values the engine meshes from)
-export const meshKeyOf = (me) => JSON.stringify([me?.size_mm ?? null, me?.curvature_pts ?? 0, me?.local ?? [], me?.split_planes ?? []]);
 // the one Build mesh action (Mesh Details and the Mesh ribbon tab): label and state from the run status, the same states a solve shows
 export function buildMeshAction(ctx = {}) {
   const run = ctx.solve?.mode === 'mesh' ? ctx.solve : ctx.meshRun || null;
@@ -1206,15 +1112,11 @@ export function buildMeshAction(ctx = {}) {
   const hint = built ? 'The mesh is built and current. A solve reuses it.' : 'Meshes the part with no solve and shows it with its counts and quality. Same queue and Stop as a solve. A later solve reuses this mesh while the mesh settings stay the same.';
   return { id: 'build-mesh', label, hint };
 }
-const meshActions = (ctx) => [buildMeshAction(ctx)];
 
-// a part that has results but no saved setup: what was run is not stored here, so an empty Supports or Loads list is unknown, not "never set up"
-export const unsavedRun = (s, id, ctx) => !!ctx.results && ctx.savedSetup === null && !ctx.dirty
-  && !(id === 'supports' ? (s.bcs || []).length : (s.loads || []).length || (s.steps || []).length);
 function detailsOf(s, id, ctx = {}) {
-  const p = id.split('/'), title = (t) => t;
+  const p = id.split('/');
   const G = (t, rows) => ({ title: t, rows });
-  const res = (t, groups = [], actions = []) => ({ title: title(t), groups, actions });
+  const res = (t, groups = [], actions = []) => ({ title: t, groups, actions });
   // the extra analyses the New part form offers, added or removed after creation (saved with the brief); shown on Static Structural and Analysis Settings
   const anGroup = () => { const ex = ctx.brief?.analyses || []; return G('Analyses', [R('brief.analyses.modal', 'Vibration (modal)', 'bool', ex.includes('modal'), { hint: 'First 6 natural frequencies, same supports, no loads. No settings.' }), R('brief.analyses.buckle', 'Buckling', 'bool', ex.includes('buckle'), { hint: 'First 3 buckling factors of your loads. No settings.' })]); };
   const it = getItem(s, id);
@@ -1230,17 +1132,16 @@ function detailsOf(s, id, ctx = {}) {
   }
   if (p[0] === 'geometry' && p[1] === 'up') return { title: p[2], groups: [G('Definition', [R('name', 'Name', 'readonly', p[2]), R('step', 'STEP file', 'readonly', `inputs/${p[2]}.step`), R('use', 'In the setup', 'readonly', 'Not yet. Add it as a mating part with its material and connections.')])], actions: [{ id: 'add-mating', label: 'Add as mating part' }] };
   if (p[0] === 'geometry' && p[1] === 'mp' && it) {
-    return res(it.name, [G('Definition', [R('name', 'Name', 'text', it.name), R('step', 'STEP file', 'text', it.step), R('mesh_scale', 'Mesh scale', 'num', it.mesh_scale ?? 1)]),
-      G('Properties', [R('material.name', 'Material', 'text', it.material?.name), R('material.E_MPa', 'Young\'s modulus', 'num', it.material?.E_MPa, { unit: 'mod' }),
-        R('material.nu', 'Poisson\'s ratio', 'num', it.material?.nu), R('material.density_t_mm3', 'Density', 'num', it.material?.density_t_mm3, { unit: 'dens' })]),
+    return res(it.name, [G('Definition', [R('name', 'Name', 'text', it.name), R('preset', 'Material', 'select', hasMaterial(it.material) ? presetOf(it.material) : '', { options: [...(hasMaterial(it.material) ? [] : [{ value: '', label: 'Not chosen' }]), ...presets().map((p) => ({ value: p.key, label: p.label })), { value: 'custom', label: 'Custom' }] }), R('step', 'STEP file', 'text', it.step), R('mesh_scale', 'Mesh scale', 'num', it.mesh_scale ?? 1)]),
+      G('Properties', [R('material.name', 'Material name', 'text', it.material?.name), R('material.E_MPa', 'Young\'s modulus', 'num', it.material?.E_MPa, { unit: 'mod' }),
+        R('material.nu', 'Poisson\'s ratio', 'num', it.material?.nu), R('material.yield_MPa', 'Yield strength', 'num', it.material?.yield_MPa, { unit: 'stress' }), R('material.density_t_mm3', 'Density', 'num', it.material?.density_t_mm3, { unit: 'dens' })]),
       G('Connection', [R('conn', 'Connected by', 'readonly', connNames(s, it.name) || 'No connection yet')])], ITEM_ACTIONS);
   }
   if (id === 'material') {
-    const m = s.material || {};
-    const cur0 = presetOf(m);
-    // nothing chosen yet: the Preset reads "Not chosen", so picking any preset (the default one too) is a change that clears "not set"
-    const cur = ctx.matUnset ? '' : cur0;
-    const none = ctx.matUnset ? [{ value: '', label: `Not chosen (default ${presets().find((p) => p.key === cur0)?.label || m.name || 'Structural Steel'})` }] : [];
+    const m = s.material || {}, open = ctx.matUnset || !hasMaterial(s.material);
+    // nothing chosen yet: the Preset reads "Not chosen", and picking any preset is a change that clears "not set"
+    const cur = open ? '' : presetOf(m);
+    const none = open ? [{ value: '', label: 'Not chosen' }] : [];
     // the layer strength shows for a printed material, or once the setup has an FDM block
     const zRows = m.z_strength_MPa != null || s.fdm ? [R('material.z_strength_MPa', 'Z (layer) strength', 'num', m.z_strength_MPa, { unit: 'stress' })] : [];
     return res('Material', [G('Definition', [R('preset', 'Preset', 'select', cur, { options: [...none, ...presets().map((p) => ({ value: p.key, label: p.label })), { value: 'custom', label: 'Custom' }] }),
@@ -1278,9 +1179,15 @@ function detailsOf(s, id, ctx = {}) {
       pr.push(R('d_mm', 'Diameter', 'num', it.d_mm, { unit: 'len', hint: fit.text || ('The bolt shank, a little smaller than its hole (M8 = 8 mm in an 8.4 mm hole).' + ((ctx.holes || []).length ? ' A bolt added from Detected holes (under Connections) takes the hole size for you.' : ' Type the size that fits your hole.')), ...(fit.bad ? { warn: fit.text } : {}) }),
         ...(fit.hole ? [R('hole_d', 'Hole you picked', 'readonly', `Ø ${fit.hole.d_txt} (Face ${fit.hole.id})`)] : []),
         R('preload_N', 'Preload (tightening force)', 'num', it.preload_N, { unit: 'force', hint: `How hard the bolt is tightened (the force along the bolt).${boltPreloadFor(boltSizeFor(it.d_mm)) ? ` Typical for ${boltSizeFor(it.d_mm)}: about ${ctx.forceText?.(boltPreloadFor(boltSizeFor(it.d_mm))) ?? `${boltPreloadFor(boltSizeFor(it.d_mm))} N`} (75 % of the proof load of a class 8.8 bolt).` : ' Typical: 50 to 75 % of the bolt proof load.'}` }),
-        R('torque_Nm', 'Wrench torque for this preload, N·m (about 0.2 × force × diameter)', 'readonly', num(it.preload_N) && num(it.d_mm) ? Math.round(0.2 * it.preload_N * it.d_mm / 100) / 10 : null));
+        R('torque_Nm', 'Wrench torque for this preload, N·m (about 0.2 × force × diameter)', 'readonly', num(it.preload_N) && num(it.d_mm) ? Math.round(0.2 * it.preload_N * it.d_mm / 100) / 10 : null, { unit: 'N·m' }));
       // the head and thread faces sit in Properties with the hole list: a bolt needs them before anything else (UX-142, UX-173)
-      pr.push(scopeRow('head', 'Head side (face under the bolt head)', it.head, s, { hint: 'Head side: the face the bolt head presses on, usually the flat seat (the hole wall on the head side also works). It must differ from the threaded hole.' }), scopeRow('thread', 'Threaded hole (face the thread grips)', it.thread, s, { hint: 'Threaded hole: the hole wall, or the face at the hole\'s far end, where the thread grips. It must differ from the head side.' }));
+      pr.push(scopeRow('head', 'Head side (face under the bolt head)', it.head, s, { hint: 'Head side: the face the bolt head presses on, usually the flat seat around the hole. When the wall of the hole is picked, the head sits on the flat ring around it. It must differ from the threaded hole.' }), scopeRow('thread', 'Threaded hole, or the nut side', it.thread, s, { ...(it.threaded ? {} : { short: 'Nut' }), hint: 'With a nut: the flat face the nut presses on. Or the wall of the hole: Nut end held on then says what holds the nut. With a thread: the wall of the hole.' }),
+        R('threaded', 'The hole has a thread', 'bool', !!it.threaded, { hint: 'The bolt then holds on to the wall of the hole. A hole narrower than the bolt, or one that ends inside the part, counts as threaded by itself.' }),
+        ...(!it.threaded && endKind(it.thread, s, ctx) === 'wall' ? [R('nut', 'Nut end held on', 'select', nutOn(it, ctx), { options: [{ value: 'wall', label: 'wall of the hole' }, { value: 'ring', label: 'flat ring under the nut' }], hint: 'Wall of the hole: the bolt pulls on the wall, so the stress at the rim of the hole there reads too high. Flat ring: the bolt pulls on the ring a nut presses on.' })] : []));
+      const cls = ctx.boltClass?.(it.d_mm, it.preload_N); if (cls) pr.splice(pr.findIndex((r) => r.key === 'torque_Nm') + 1, 0, R('class', 'Bolt class it needs', 'say', cls.text, cls.bad ? { bad: true } : {}));
+      const held = boltHeld(it, s, ctx); if (held) pr.push(R('held', 'How it is held', 'say', held)); const seat = ctx.seatSay?.(it.name); if (seat) pr.push(R('seat', 'Seat pressure', 'say', seat));
+      const own = (key, short, what) => R(key, `Outer diameter of the ${what}, or of the washer under it`, 'num', it[key], { unit: 'len', short, hold: 'by size', hint: `Empty: 1.6 × the diameter of the bolt, as wide as a hexagon ${what}. The model presses on this ring, so stress and seat pressure both change. A washer counts as stiff: a thin one bends and spreads the force less` });   // boltHoleFit: what falls through its hole
+      adv.push({ ...own('head_mm', 'Head or washer', 'head'), ...tooSmall(it, 'head_mm', fit) }); if (!it.threaded && !(endKind(it.thread, s, ctx) === 'wall' && nutOn(it, ctx) === 'wall')) adv.push({ ...own('nut_mm', 'Nut or washer', 'nut'), ...tooSmall(it, 'nut_mm', fit) });
       adv.push(R('E_MPa', 'Bolt modulus', 'num', it.E_MPa, { unit: 'stress' }));
     } else {
       // a pin or spring's two faces sit in Properties, not Advanced: they are the first thing it needs (UX-071)
@@ -1296,7 +1203,8 @@ function detailsOf(s, id, ctx = {}) {
     const me = s.mesh || {};
     return res('Mesh', [G('Sizing', [R('mesh.size_mm', 'Element size', 'num', me.size_mm, { unit: 'len', hint: 'The size of the mesh pieces in the first solve. The Full check then makes a finer mesh to compare against and, when the two do not agree, refines by itself (up to 2 more passes), so its later meshes are smaller than this. Quick look uses this size only.' }), R('mesh.refine', 'Finer mesh for the check pass (divide the size by, default 1.5)', 'num', me.refine ?? 1.5, { hint: 'The finer second solve uses pieces this many times smaller than the Element size. Example: 1.5 turns 4 mm into 2.67 mm.' }),
       ...(me.size_mm > 0 && (me.refine ?? 1.5) > 1 ? [R('mesh.fine_size', 'Element size in the check pass', 'readonly', me.size_mm / (me.refine ?? 1.5), { unit: 'len', sig: 3 })] : []),
-      R('mesh.curvature_pts', 'Points around a full circle (0 = use the element size)', 'int', me.curvature_pts ?? 0, { hint: 'The default, 0, leaves curved faces to the element size. Otherwise give the mesh points around a full circle: 16 or more.' }), R('convergence.tol_pct', 'Accept the mesh if the answer changes less than (%)', 'num', s.convergence?.tol_pct ?? null, { hint: 'How much the answer may change, in percent, between the coarse and the finer mesh before the result counts as settled (converged).' })])].concat(holeMesh(me, ctx.holes), meshCount(ctx), meshEstimate(me, ctx)), meshActions(ctx));
+      R('mesh.auto', 'Refine by itself: where the two meshes do not agree, the check solves again on finer ones', 'bool', selfRefines(me)),
+      R('mesh.curvature_pts', 'Points around a full circle (0 = use the element size)', 'int', me.curvature_pts ?? 0, { hint: 'The default, 0, leaves curved faces to the element size. Otherwise give the mesh points around a full circle: 16 or more.' }), R('convergence.tol_pct', 'Accept the mesh if the answer changes less than (%)', 'num', s.convergence?.tol_pct ?? null, { hint: 'How much the answer may change, in percent, between the coarse and the finer mesh before the result counts as settled (converged).' })])].concat(holeMesh(me, ctx.holes), meshCount(ctx), meshEstimate(me, ctx)), [buildMeshAction(ctx)]);
   }
   if (id.startsWith('mesh/local/') && it) {
     return res('Face Sizing', [G('Scope', [R('faces', 'Geometry', 'faces', it.faces || [])]), G('Definition', [R('size_mm', 'Element size', 'num', it.size_mm, { unit: 'len' })])], ITEM_ACTIONS);
@@ -1312,7 +1220,7 @@ function detailsOf(s, id, ctx = {}) {
   if (id === 'settings') {
     // the load cases are the setup's load steps: each name is editable here (renames the step), Add load case adds one
     const st = s.steps || [];
-    return res('Analysis Settings', [st.length ? G('Load cases', [R('loadcase.count', 'Load cases', 'readonly', `${st.length}`), ...st.map((x, j) => R(`loadcase.${j}`, `Name of load case ${j + 1}`, 'text', x.name))]) : G('Definition', [R('steps', 'Load cases', 'readonly', '1 (all loads act together)')]), requirementsGroup(ctx), anGroup()],
+    return res('Analysis Settings', [st.length ? G('Load cases', [R('loadcase.count', 'Load cases', 'readonly', `${st.length}`), ...st.map((x, j) => R(`loadcase.${j}`, `Load case ${j + 1}`, 'text', x.name))]) : G('Definition', [R('steps', 'Load cases', 'readonly', '1 (all loads act together)')]), requirementsGroup(ctx), anGroup()],
       (s.analysis || 'static') === 'static' ? [ADD_CASE] : []);
   }
   if (p[0] === 'step' && p.length === 2 && it) return res(it.name, [G('Definition', [R('name', 'Load case name', 'text', it.name, { hint: 'Loads you add while this load case is selected go to it. Select another load case in the tree to add loads to that one.' })])], (s.analysis || 'static') === 'static' ? [ADD_CASE, ...ITEM_ACTIONS] : ITEM_ACTIONS);
@@ -1333,17 +1241,16 @@ function detailsOf(s, id, ctx = {}) {
       const rpm = it.rpm ?? (it.omega_rad_s != null ? it.omega_rad_s * 60 / (2 * Math.PI) : null);
       return res(labelOf(it, k), [G('Definition', [R('rpm', 'Speed (rpm)', 'num', rpm), R('axis', 'Axis', 'vec3', it.axis ?? [0, 0, 1]), R('center', 'Center', 'vec3', it.center ?? [0, 0, 0], { unit: 'len' })])], ITEM_ACTIONS);
     }
-    const def = it.type === 'remote' ? [R('name', 'Name (labels its reaction in the results)', 'text', it.name ?? '')] : [];
+    const def = it.type === 'remote' || it.type === 'joint' ? [R('name', 'Name (labels its reaction in the results)', 'text', it.name ?? '')] : [];
     // the value boxes come first (X/Y/Z are what is typed next), then Define By, then Behavior (UX-918)
-    const beh = [];
-    if (k === 'force') beh.push(R('behavior', 'Behavior', 'select', it.type === 'force' ? 'rigid' : 'deformable', { options: O(['deformable', 'rigid']), hint: 'Deformable faces can flex under the load; rigid ones keep their shape.' }));
     if (k === 'pressure') def.push(R('p_MPa', 'Magnitude', 'num', it.p_MPa ?? 0, { unit: 'stress' }));
     else { const vr = vecRows(it, vk(it), k === 'moment' ? 'Force' : 'Components'); def.push(...vr.filter((x) => x.key !== 'defineBy'), ...vr.filter((x) => x.key === 'defineBy')); }
-    def.push(...beh);
+    if (k === 'force') def.push(R('behavior', 'Behavior', 'select', it.type === 'force' ? 'rigid' : 'deformable', { options: O(['deformable', 'rigid']), hint: 'Deformable faces can flex under the load; rigid ones keep their shape.' }));
     if (it.type === 'remote') {
       def.push(R('moment', 'Moment', 'vec3', it.moment || [0, 0, 0], { unit: 'moment' }), R('at', 'Reference point', 'vec3', it.at ?? [0, 0, 0], { unit: 'len' }),
         R('coupling', 'Coupling', 'select', it.coupling ?? 'distributing', { options: O(['distributing', 'kinematic']) }));
     }
+    if (it.type === 'joint') def.push(R('moment', 'Moment', 'vec3', it.moment || [0, 0, 0], { unit: 'moment' }));
     const from = fromForm(it, ctx.loadCases);
     const shear = k === 'force' ? shearNote(it, s, ctx) : '';
     const hint = shear ? { hint: shear } : from ? { hint: `Your ${from} load: size and direction were copied from the brief. Only the face is missing: click the loaded face on the model or tick it in the list.` } : scopeHint(k, it.region, ctx);
@@ -1370,7 +1277,7 @@ function detailsOf(s, id, ctx = {}) {
   if (p[0] === 'probe' && it) {
     const mode = it.field === 'F' || it.field === 'BF', an = s.analysis || 'static';
     const rows = [R('name', 'Name', 'text', p.slice(1).join('/'))];
-    rows.push(R('field', 'Field', 'select', it.field, { options: O(an === 'static' ? [['U', 'Displacement'], ['S', 'Stress']] : ['F', 'BF']) }));
+    rows.push(R('field', 'Field', 'select', it.field, { options: O(['modal', 'buckle'].includes(an) ? ['F', 'BF'] : [['U', 'Displacement'], ['S', 'Stress']]) }));
     if (mode) rows.push(R('mode', 'Mode', 'int', it.mode ?? 1));
     else {
       rows.push(scopeRow('region', 'Scope', it.region, s, { options: ['ALL', ...Object.keys(s.regions || {})] }),
@@ -1386,7 +1293,7 @@ function detailsOf(s, id, ctx = {}) {
     const c = s.criteria || {};
     // with criteria.exclude the SF's stress probe gives the verdict stress outside the excluded regions: one label for it, naming them
     const exl = (c.exclude || []).map((x) => (typeof x === 'string' ? regionName(x, s) : 'a region')).join(', '), spl = (k) => (k === c.stress_probe && exl ? `Verdict stress (outside ${exl})` : probeLabel(k, s.probes[k], s));
-    return res('Safety Factor', [G('Definition', [R('criteria.stress_probe', 'Stress probe', 'select', c.stress_probe ?? '', { options: O(Object.keys(s.probes || {}).filter((k) => s.probes[k]?.field !== 'U' || k === c.stress_probe).map((k) => [k, spl(k)])) }), // stress probes only (a displacement is no safety-factor stress)
+    return res('Safety Factor', [G('Definition', [R('criteria.stress_probe', 'Stress probe', 'select', c.stress_probe ?? '', { options: O(Object.keys(s.probes || {}).filter((k) => judges(s.probes[k]) || k === c.stress_probe).map((k) => [k, spl(k)])) }), // only what a safety factor can be read from
       // a solved run with no SF and none required: say so instead of an empty field
       c.sf_required == null && ctx.results && !ctx.results.sf ? R('criteria.sf_required', 'Required safety factor (ratio, no unit)', 'readonly', noSfReq(ctx.results) ? 'None: no SF requirement for this benchmark (Pass = matches analytical targets)' : 'None set: this run computed no SF')
         : R('criteria.sf_required', 'Required safety factor (ratio, no unit)', 'num', c.sf_required ?? null, { hint: `Pass if yield strength ÷ peak stress is at least this. Empty = ${ctx.sfBrief != null ? `${ctx.sfBrief} (brief)` : '1.5'}` }),
@@ -1395,7 +1302,7 @@ function detailsOf(s, id, ctx = {}) {
   if (id === 'fatigue') {
     const f = s.fatigue || {};
     return res('Fatigue Tool', [G('Definition', [R('fatigue.steps', 'Load cases of one cycle (comma separated)', 'text', (f.steps ?? (s.steps || []).map((x) => x.name)).join(', ')),
-      R('fatigue.Sf_MPa', 'Fatigue strength Sf', 'num', f.Sf_MPa ?? null, { unit: 'stress' }), R('fatigue.Sut_MPa', 'Ultimate strength Sut', 'num', f.Sut_MPa ?? null, { unit: 'stress' }),
+      R('fatigue.Sf_MPa', 'Fatigue strength Sf', 'num', f.Sf_MPa ?? null, { unit: 'stress', hold: 'type it' }), R('fatigue.Sut_MPa', 'Ultimate strength Sut', 'num', f.Sut_MPa ?? null, { unit: 'stress', hold: 'type it' }),
       R('fatigue.sf_required', 'Required factor', 'num', f.sf_required ?? null)])], defActs('fatigue'));
   }
   if (id === 'convergence') {
@@ -1453,179 +1360,6 @@ const nsKind = (it) => (typeof it === 'string' ? 'alias' : Object.keys(it).find(
 const ANALYSIS_LABEL = { static: 'Static Structural', modal: 'Modal', buckle: 'Eigenvalue Buckling', frame: 'Frame (beam elements)' };
 const labelConn = (c) => titled(LABEL[c.type] ?? c.type, c.name);
 
-// ---------- tree ----------
-export function buildTree(s, ctx = {}) {
-  if (s?.analysis === 'frame' || ctx.frame) return frameTree(s, ctx);   // a frame part shows its nodes, members, supports and loads
-  const st = {}, why = {};
-  const issues = validate(s, ctx);   // the same inputs as every other caller (the geometry's holes too), so the dot, Needs attention and Details agree
-  for (const i of issues) {
-    if (st[i.nodeId] !== 'error') st[i.nodeId] = i.level === 'error' && !i.incomplete ? 'error' : 'warn';
-    (why[i.nodeId] ||= []).push(i.msg);
-  }
-  // a warning on a Fixed Support, Load or other input (a duplicate support) also marks Static Structural "?", so it is not read as ready
-  for (const i of issues) if (i.level === 'warn' && i.nodeId.startsWith('bc/') && st.analysis !== 'error') { st.analysis = 'warn'; if (!(why.analysis ||= []).includes(i.msg)) why.analysis.push(i.msg); }
-  // 'empty' = nothing real behind the node yet. With no saved setup (savedSetup === null) the draft only holds defaults, which are not decisions.
-  const fresh = ctx.savedSetup === null && !ctx.results, dflt = fresh ? 'empty' : 'ok';
-  const an = s.analysis || 'static', stat = an === 'static';
-  const sol = ctx.solve?.state === 'running' ? runPhase(ctx.solve) : ctx.solve?.state === 'failed' ? 'failed'
-    // only results can go out of date: an edit on a never-solved part leaves its result rows at "Not solved"
-    // probes are post-processing: adding one leaves the solve current, so the comparison leaves them out
-    : (ctx.results || ctx.solve?.state === 'done') && ((ctx.solveDirty ?? ctx.dirty) || ctx.stale || (ctx.savedSetup && JSON.stringify(solveKeys(ctx.savedSetup)) !== JSON.stringify(solveKeys(s)))) ? 'stale'
-      // an inconsistent run (its two stresses disagree) gives no verdict: no result node claims Solved
-      // a solved sample bar is not a solved part
-      : ctx.results ? (ctx.untrusted ? 'untrusted' : ctx.sample ? 'sample' : 'solved') : 'empty';
-  // items the user inserted (supports, loads, selections, connections, local sizing) are real data: 'ok' unless validate says otherwise
-  const N = (id, label, icon, children, x = {}) => ({ id, label, icon, state: st[id] || 'ok', ...(why[id] ? { msg: why[id].join('; ') } : {}), ...(children ? { children } : {}), ...x });
-  const D = (id, label, icon, children, x = {}) => N(id, label, icon, children, { state: st[id] || dflt, ...x });   // setup-wide nodes: defaults until saved
-  const E_ = (cond, id, label, icon, children, x = {}) => N(id, label, icon, children, { state: st[id] || (cond ? 'ok' : 'empty'), ...x });   // optional lists: empty until something is in them
-  // icon = the item's kind (fixed, force, bolt ...): one drawn icon per kind in part.html's sprite
-  const noGeo = !ctxHas3D(ctx), G_ = noGeo ? { state: ctx.building ? 'building' : 'warn', msg: ctx.building ? `Building the 3D model… ${ACTIONS.full} and ${ACTIONS.quick} turn on when it is ready.` : 'No 3D model yet. Upload a STEP file.' } : ctx.preparing ? { state: 'preparing', msg: `${BUILD_WORD.preparing}… the part's numbers are ready; the 3D view shows when the picture is written.` } : {};
-  // a mesh exists once a solve has built one; a saved mesh size that differs from the built one makes it stale
-  const meshOnly = !!ctx.mesh && !ctx.results && ctx.solve?.state !== 'done';   // built by Build mesh, never solved
-  const meshBuilt = !!ctx.results || ctx.solve?.state === 'done' || !!ctx.mesh;
-  const meshStale = meshBuilt && !!ctx.savedSetup && (meshOnly ? meshKeyOf(ctx.mesh.mesh) !== meshKeyOf(s.mesh) : JSON.stringify(ctx.savedSetup.mesh ?? null) !== JSON.stringify(s.mesh ?? null));
-  // no 3D model yet: a support or load has no faces to sit on, so it waits for geometry instead of a check mark
-  const sup = (it, id) => (it.suppressed ? { state: 'suppressed' } : noGeo && !st[id] ? { state: 'nogeo' } : {});
-  const loadNode = ({ id, item }) => { const k = loadKind(item); return N(id, labelOf(item, k, ctx.loadCases), LABEL[k] ? k : 'force', undefined, sup(item, id)); };
-  // N, not D: solver defaults are valid, nothing here is required before solving
-  const bcs = (s.bcs || []).map((b, i) => N(`bc/${i}`, labelOf(b, bcKind(b)), bcKind(b), undefined, sup(b, `bc/${i}`)));
-  const loads = s.steps ? [] : loadRefs(s).map(loadNode);
-  // Supports and Loads are each a dropdown under Analysis; a group shows the worst state of what it holds
-  const grp = (id, label, icon, kids) => {
-    const w = kids.some((c) => c.state === 'error') ? 'error' : kids.some((c) => c.state === 'warn') ? 'warn' : null;
-    return E_(kids.length > 0, id, label, icon, kids, w ? { state: w, msg: kids.filter((c) => c.state === w && c.msg).map((c) => c.msg).join('; ') } : {});
-  };
-  const supports = grp('supports', 'Supports', 'fixed', bcs);
-  const loadGrp = s.steps ? null : grp('loads', 'Loads', 'force', loads);
-  for (const g of [supports, loadGrp]) if (g && unsavedRun(s, g.id, ctx)) Object.assign(g, { state: 'unsaved' });
-  // Supports sit under Analysis Settings beside the load steps (stepped) or the Loads group (unstepped), so collapsing Settings hides both
-  const settings = N('settings', 'Analysis Settings', 'settings', s.steps ? [...s.steps.map((x, j) => N(`step/${j}`, x.name, 'step',
-    loadRefs(s).filter((r) => r.step === j).map(loadNode), (x.loads || []).some((l) => l.region) ? {} : { state: 'warn', msg: (x.loads || []).length ? STATE_TEXT.caseNoFace(x.name) : STATE_TEXT.emptyCase(x.name) })), supports] : [supports, ...(loadGrp ? [loadGrp] : [])]);
-  // never solved: result and probe nodes say "Not solved", not a check mark on a setup that has no results
-  // anything listed under Solution is an output (solve: true): it follows the solve, so nothing reads Complete before one
-  const rs = sol === 'empty' ? 'notsolved' : sol;
-  // a rerun that gave no result while the earlier one was put back (kept_prev): Solution Information carries the failure,
-  // the rows under it follow the kept result the viewer and Results panel show
-  const kept = sol === 'failed' && !!ctx.keptPrev && !!ctx.results;
-  const rowSol = kept ? (ctx.stale ? 'stale' : ctx.untrusted ? 'untrusted' : ctx.sample ? 'sample' : 'solved') : sol, rr = rowSol === 'empty' ? 'notsolved' : rowSol;
-  const sols = [N('solinfo', 'Solution Information', 'info', undefined, { state: rs, solve: true, ...(kept ? { msg: 'The last run gave no result; the earlier result is kept and shown' } : {}) }),
-    ...(ctx.fields || []).map((f) => N(`result/${f.value}`, f.label, 'result', undefined, { res: true, field: f.value, state: rr, solve: true })),
-    // a probe the solved run has no value for (inserted since) waits for the next solve; only that row is pending
-    // a probe of a field the viewer has (umag, ux, mises ...) carries that field, so selecting it colours the model by it
-    ...Object.keys(s.probes || {}).map((n) => D(`probe/${n}`, probeLabel(n, s.probes[n], s), 'probe', undefined, { solve: true, ...((ctx.fields || []).some((f) => f.value === s.probes[n]?.comp) ? { field: s.probes[n].comp } : {}), ...(rr === 'notsolved' && !st[`probe/${n}`] ? { state: rr }
-      : (rr === 'solved' || rr === 'untrusted' || rr === 'sample') && ctx.results?.levels && !Object.values(ctx.results.levels).some((l) => l?.probes && n in l.probes) ? { state: 'noteval' } : {}) }))];
-  // the threshold shows only once there are results (as the frame criteria node does), never a preset before the first solve
-  // a required SF nobody chose (no brief value, still the 1.5 preset) is flagged for review before the solve; the label keeps
-  // no threshold before results
-  const sfDef = !ctx.sample && ctx.sfBrief == null && (s.criteria?.sf_required ?? SF_DEFAULT) === SF_DEFAULT;
-  if (stat && (s.criteria || s.material?.yield_MPa > 0)) sols.push(D('criteria', ctx.sample ? 'Safety Factor: your part not checked' : `Safety Factor${ctx.results ? ` (≥${s.criteria?.sf_required ?? ctx.sfBrief ?? '?'})` : ''}`, 'criteria', undefined,
-    { solve: true, ...(sfDef && !st.criteria && !ctx.results ? { state: 'warn', msg: `Required safety factor is the default ${SF_DEFAULT}: check it matches what was decided (a setup Question or the brief) and set it in Details` } : {}) }));
-  const fatReq = !!s.fatigue || (ctx.brief?.analyses || []).includes('fatigue') || !!ctx.results?.fatigue;
-  if (fatReq) sols.push(N('fatigue', 'Fatigue Tool', 'fatigue', undefined, { solve: true }));
-  else if (stat && (s.steps || []).length >= 2) sols.push(N('fatigue', 'Fatigue Tool (not requested)', 'fatigue', undefined, { solve: true, state: 'na', msg: 'Not requested: tick Fatigue in Analysis Settings or add a fatigue setup here to include it in the solve' }));
-  // a buckle part's required buckling factor and a print-layer check are criterion rows too, so they can read result failed
-  if (an === 'buckle' && bucklingReq(s) != null) sols.push(N('buckling', `Buckling (≥${bucklingReq(s)})`, 'criteria', undefined, { solve: true }));
-  if (s.fdm || ctx.results?.fdm) sols.push(N('fdm', 'Print-layer Factor', 'criteria', undefined, { solve: true }));
-  if (s.convergence || stat) sols.push(D('convergence', 'Convergence', 'convergence', undefined, { solve: true }));
-  // a run whose mesh levels disagree is not converged: the Convergence item says so instead of a check mark
-  const cvNode = sols.find((c) => c.id === 'convergence');
-  if (cvNode && ctx.results?.converged === false && cvNode.state !== 'error' && sol !== 'running' && sol !== 'queued' && sol !== 'starting') {   // a rerun in progress shows Queued / Solving, not the old run's verdict
-  cvNode.state = 'error'; cvNode.msg = 'Not converged: the mesh levels disagree (see Convergence)'; }
-  // a failed solve has no results: nothing under it may claim to be complete
-  if (!kept && sol === 'failed') for (const c of sols) if (c.id !== 'solinfo' && c.state !== 'error' && c.state !== 'warn') c.state = 'na';
-  // results from an older setup, or none yet: no result node under Solution keeps a check mark
-  // and with current results every result node reads Solved, as the result fields do
-  // while a solve runs or waits in the queue, nothing under Solution reads Complete either: each row follows the solve
-  if (['stale', 'empty', 'solved', 'untrusted', 'sample', 'running', 'queued', 'starting'].includes(rowSol)) for (const c of sols) if (c.id !== 'solinfo' && c.state === 'ok') c.state = rr;
-  // the Safety Factor and Convergence rows describe the result shown (a kept one included), not the setup typed since:
-  // no SF in it reads "not computed" with no threshold, no convergence probes reads "not checked", and the threshold is the result's own
-  const R_ = ctx.results;
-  if (R_ && ['solved', 'untrusted', 'stale'].includes(rowSol) && !ctx.sample) {
-    const crN = sols.find((c) => c.id === 'criteria');
-    if (crN && crN.state !== 'error' && crN.state !== 'warn') {
-      if (!Number.isFinite(R_.sf?.value)) Object.assign(crN, { label: 'Safety Factor: not computed', state: 'na', msg: 'Not computed: the result shown has no safety factor (its setup had no criteria)' });
-      else if (R_.sf?.required != null) crN.label = `Safety Factor (≥${R_.sf.required})`;
-    }
-    // / every criterion row reads result failed from its own stored pass flag (SF, buckling, fatigue, print-layer)
-    if (rowSol === 'solved') for (const [id, pass] of [['criteria', R_.sf?.pass], ['buckling', R_.buckling?.pass], ['fatigue', R_.fatigue?.pass], ['fdm', R_.fdm?.pass]]) {
-      const c = sols.find((x) => x.id === id);
-      if (c && !(id === 'criteria' && R_.converged === false)) c.state = critState(pass, c.state);   // an unproven safety factor is not a failed one: the unproven row below says so
-    }
-    // an unconverged mesh makes the safety factor not proven: its row warns instead of a green Solved, and says what to change
-    const crU = sols.find((c) => c.id === 'criteria');
-    if (rowSol === 'solved' && R_.converged === false && crU && (crU.state === 'ok' || crU.state === 'solved')) Object.assign(crU, { state: 'warn', unproven: true, msg: `${notProvenLine(R_.mesh_passes?.stop)}. ${NOT_PROVEN_PLAIN} ${notProvenNext(R_)}` });
-    if (cvNode && cvNode.state !== 'error' && R_.mesh_checked === false) Object.assign(cvNode, { state: 'na', msg: R_.mesh_note ? R_.mesh_note.replace(/^./, (c) => c.toUpperCase()) : 'Not checked: the result shown has no convergence probes' });   // the engine's mesh_note: one wording for the mesh
-  }
-  const solution = N('solution', 'Solution', 'solution', sols, { res: true, state: rr, solve: true, ...(kept ? { msg: 'Earlier result kept: the last run gave no result (see Solution Information)' } : {}) });   // never solved reads "Not solved", not "Not set up"
-  // a warning or error anywhere under the analysis (a duplicate support, a missing load) shows on the analysis node too
-  const kids = [settings, solution];
-  const rolled = [...kids, supports, ...(loadGrp ? [loadGrp] : [])];   // the groups under Settings still roll their warnings up to the analysis node
-  const worst = rolled.some((c) => c.state === 'error') ? 'error' : rolled.some((c) => c.state === 'warn') ? 'warn' : null;
-  const subMsg = rolled.filter((c) => (c.state === 'warn' || c.state === 'error') && c.msg).map((c) => c.msg).join('; ');
-  const analysis = E_(!!(s.bcs || []).length && (!stat || !!loadRefs(s).length), 'analysis', ANALYSIS_LABEL[an] ?? an, 'analysis', kids,
-    worst ? { state: worst === 'error' || st.analysis === 'error' ? 'error' : 'warn', msg: [...(why.analysis || []), subMsg].filter(Boolean).join('; ') } : {});
-  // no 3D model: parents roll up from their children, so Model and the analysis never read Complete over "Waiting for geometry"
-  if (noGeo && analysis.state === 'ok') analysis.state = 'nogeo';
-  // Materials is a dropdown with one row per body: the part, then each mating part, each with its own material
-  const matRows = [N('material/part', `${ctx.sample ? 'Sample bar' : 'Part'} · ${ctx.matUnset || !s.material?.name ? 'not set' : s.material.name}`, 'body', undefined, fresh && s.material?.name && !st.material ? (ctx.brief?.material ? { state: 'ok', msg: matSaysFrom(s, ctx) } : { state: 'preset' }) : {}),
-    ...(s.mating_parts || []).map((m, i) => N(`material/mp/${i}`, `${m.name} · ${m.material?.name || 'not set'}`, 'body'))];
-  const tree = [D('model', 'Model', 'model', [
-    N('geometry', 'Geometry', 'geometry', [N('geometry/part', ctx.sample ? 'Sample bar (not your design)' : 'Part', 'body', undefined, G_), ...(s.mating_parts || []).map((m, i) => N(`geometry/mp/${i}`, m.name, 'body')),
-      // uploaded mating parts the setup does not use yet show from the upload on, marked as not in the setup
-      ...(ctx.matingUploads || []).filter((n) => !(s.mating_parts || []).some((m) => m.name === n)).map((n) => N(`geometry/up/${n}`, `${n} · uploaded, not in the setup yet: select it, then Add as mating part`, 'body', undefined, { state: 'empty' }))], G_),
-    // nothing chose the material yet (no brief material, no saved setup): the default is named as a default, not as a choice
-    // a named material in a never-saved setup is a preset, not "Not set up"
-    // an unset material shows no invented default name (the solver default is not a choice the user made)
-    D('material', s.material?.name ? `Materials · ${ctx.matUnset ? 'not set' : s.material.name}${ctx.matUnset || (fresh && ctx.brief?.material) ? '' : ctx.dirty && JSON.stringify(s.material) !== JSON.stringify(ctx.savedSetup?.material) ? ' · unsaved' : ''}` : 'Materials', 'material', matRows, fresh && s.material?.name && !st.material ? (ctx.brief?.material ? { state: 'ok', msg: matSaysFrom(s, ctx) } : { state: 'preset' }) : {}),
-    E_(Object.keys(s.regions || {}).length > 0, 'ns', 'Named Selections', 'ns', Object.keys(s.regions || {}).map((n) => N(`ns/${n}`, regionName(n, s), 'ns'))),
-    grp('connections', 'Connections', 'connection', (s.connections || []).map((c, i) => N(`conn/${i}`, labelConn(c), LABEL[c.type] ? c.type : 'connection', undefined, sup(c, `conn/${i}`)))),
-    // the mesher failed on the last solve: Mesh is a failure, not a check mark
-    // before the first save Mesh shows the default sizes the solve will use, not "Not set up"
-    D('mesh', fresh && !noGeo && s.mesh?.size_mm > 0 ? `Mesh · default ${s.mesh.size_mm} mm` : 'Mesh', 'mesh', (s.mesh?.local || []).map((l, i) => N(`mesh/local/${i}`, 'Face Sizing', 'mesh')),
-      ctx.solve?.state === 'running' ? { state: runPhase(ctx.solve), msg: { queued: 'Queued: the mesh is built when this run starts', starting: 'Starting: the mesh is built when the engine answers' }[runPhase(ctx.solve)] || 'Building: this run is meshing the part' }   // never "Not built yet" while it is being built
-      : ctx.meshRun?.state === 'failed' ? { state: 'error', msg: `Mesh build failed${userWhy(ctx.meshRun.msg) ? `: ${userWhy(ctx.meshRun.msg)}` : ''}` }
-      : ctx.solve?.state === 'failed' && nodeLimit(ctx.solve) ? { state: 'error', msg: nodeLimit(ctx.solve).why }   // a size choice, not a mesher fault
-      : ctx.solve?.state === 'failed' && /\[mesh\]/.test(ctx.solve.msg || '') ? { state: 'error', msg: 'The mesher failed.' }
-        : fresh && !noGeo && !st.mesh && s.mesh?.size_mm > 0 ? { state: 'preset', msg: STATE_TEXT.defaultMesh(s.mesh.size_mm) }
-        // no mesh exists until a solve builds one: Not built, never Complete (UX-134)
-        : !noGeo && !meshBuilt && !fresh ? { state: 'notbuilt', msg: 'Not built yet: Build mesh (Mesh ribbon or Details) meshes the part and draws the mesh in the 3D view, with no solve' }
-        // the saved mesh size changed after the last build: the mesh is out of date (UX-154, UX-155)
-        : meshStale ? { state: 'stale', msg: 'Stale: the mesh settings changed since the last mesh. Build mesh or solve to rebuild it.' } : G_), // no geometry yet: nothing to mesh, so Mesh carries Geometry's not-ready mark, never a check
-    analysis], noGeo && !st.model ? { state: 'nogeo' } : {})];
-  // Model is the parent of Geometry, Materials, Connections, Mesh and the analysis: it never reads "Not set up" while every child reads Complete
-  // (the setup-wide status the server returns can lag a few seconds behind the model build)
-  if (tree[0]?.id === 'model' && tree[0].state === 'empty' && !noGeo) {
-    const geo = (tree[0].children || []).find((c) => c.id === 'geometry');
-    if (geo?.state === 'ok') tree[0].state = 'ok';   // the model is what Geometry is: built and Complete
-  }
-  // a node-limit refusal is not a failed solve: Solution and Solution Information read "Run refused", and the setup stays valid
-  // (only the mesh size was over the limit, which Mesh marks), so its inputs are not marked rejected
-  const refused = sol === 'failed' && !!nodeLimit(ctx.solve);
-  if (refused) { sols[0].state = 'refused'; if (!kept) solution.state = 'refused'; }
-  // the last solve refused this setup (exit 5): what it holds is not a valid setup, so no input reads Complete (Solution keeps its own failed marks)
-  if (ctx.solve?.rejected && sol === 'failed' && !refused) markRejected(tree);
-  // a finished part (signed off, or results with no setup file saved beside them) has no input left "to do"
-  if (!noGeo && (ctx.signedOff || (ctx.results && ctx.savedSetup === null && !ctx.dirty))) clearTodo(tree);
-  return tree;
-}
-
-function clearTodo(nodes) {
-  for (const n of nodes) {
-    if (n.id === 'solution') continue;
-    if (n.state === 'warn') n.state = 'ok';   // the note (msg) stays readable in Details
-    clearTodo(n.children || []);
-  }
-}
-
-// a node that reads Complete (ok or preset) under a refused setup becomes an error; Solution and its results are left as they are
-function markRejected(nodes) {
-  for (const n of nodes) {
-    if (n.id === 'solution') continue;
-    if (n.children) markRejected(n.children);
-    if (n.state === 'ok' || n.state === 'preset') { n.state = 'error'; n.msg = 'The last solve rejected this setup (exit 5). Fix it, then solve again.'; }
-  }
-}
-
 // ---------- edits ----------
 function setPath(o, path, v) {
   const k = path.split('.');
@@ -1655,15 +1389,16 @@ function setItem(s, id, it, key, v) {
   else setPath(it, key, v);
 }
 
+export const selfRefines = (me) => (me?.auto_passes ?? 2) > 0;   // the engine's two switches for it are one on the page
 export function setProp(setup, id0, key, value, bbox) {
   const id = canonMat(id0), s = clone(setup), p = id.split('/');
   const full = key.includes('.') ? key : (PFX[id] || '') + key;
-  if (id === 'material' && key === 'preset') {
+  const mated = p[0] === 'geometry' && p[1] === 'mp';
+  if ((id === 'material' || mated) && key === 'preset') {
+    const of = mated ? s.mating_parts[p[2]] : s;   // the body whose material it is
     const pick = presets().find((x) => x.key === value);
     if (pick) {
-      const next = { ...s.material, ...presetMat(pick) };
-      if (!Number.isFinite(pick.z_strength_MPa)) delete next.z_strength_MPa;   // a metal after a printed material drops its layer strength
-      s.material = next;
+      of.material = presetMat(pick);   // whole: nothing of the material before stays, such as its layer strength, its curve or its source
     }
     return s;
   }
@@ -1678,6 +1413,7 @@ export function setProp(setup, id0, key, value, bbox) {
     if (/(^|\.)(exclude|probes|steps)$/.test(full)) value = toList(value);
     // a convergence probe typed as its label ("Verdict stress") saves as its engine id (vm_max); an id typed as-is stays
     if (full === 'convergence.probes') value = value.map((x) => (x in (s.probes || {}) ? x : Object.keys(s.probes || {}).find((n) => probeLabel(n, s.probes[n], s) === x) ?? x));
+    if (full === 'mesh.auto') { const { auto_passes, auto_refine, ...me } = s.mesh || {}; s.mesh = value ? me : { ...me, auto_passes: 0, auto_refine: false }; return s; }
     setPath(s, full, value);
     return s;
   }
@@ -1720,6 +1456,7 @@ export function setProp(setup, id0, key, value, bbox) {
       it.name = value;
       for (const pr of Object.values(s.probes || {})) if (pr.step === old) pr.step = value;
       if (s.fatigue?.steps) s.fatigue.steps = s.fatigue.steps.map((x) => (x === old ? value : x));
+      for (const c of s.combinations || []) if (old in (c.factors || {})) c.factors = renameKey(c.factors, old, value);
     }
     return s;
   }
@@ -1729,6 +1466,7 @@ export function setProp(setup, id0, key, value, bbox) {
   }
   if (p[0] === 'conn' && key === 'name' && (s.connections || []).some((c, i) => c.name === value && i !== Number(p[1]))) return s;
   if (p[0] === 'conn' && key === 'stiffness' && value === undefined) value = null;
+  if (p[0] === 'conn' && ['threaded', 'head_mm', 'nut_mm'].includes(key) && !value) { delete it[key]; return s; }
   setItem(s, id, it, key, value);
   return s;
 }
@@ -1743,7 +1481,7 @@ export function renamedId(id, key, value) {
 }
 
 // the New part form folds its load rows into brief.load_cases as "50 N along -Z; …" (older briefs add " at tip hole"): read them back as vectors in N
-export function briefForces(text) {
+function briefForces(text) {
   return [...String(text ?? '').matchAll(/(?:^|; )([\d.]+(?:e[+-]?\d+)?) (N|lbf) along ([+-])([XYZ])(?= at |;|$)/g)].map(([, f, u, sign, axis]) => {
     const v = [0, 0, 0];
     v['XYZ'.indexOf(axis)] = (sign === '-' ? -1 : 1) * Number((f * (u === 'lbf' ? 4.448222 : 1)).toPrecision(6));
@@ -1771,7 +1509,7 @@ export function insert(setup, kind, opts = {}) {
       const j = m && s.steps[m[1]] ? Number(m[1]) : s.steps[opts.step] ? Number(opts.step) : s.steps.length - 1;
       const ls = (s.steps[j].loads ??= []);
       // the empty row a new step starts with is filled by the first load added to it
-      if (ls.length === 1 && !ls[0].region) ls[0] = x; else ls.push(x);
+      if (ls.length === 1 && !ls[0].region && !faceless(ls[0])) ls[0] = x; else ls.push(x);
       return { setup: s, nodeId: `step/${j}/load/${ls.length - 1}` };
     }
     (s.loads ??= []).push(x);
@@ -1779,17 +1517,17 @@ export function insert(setup, kind, opts = {}) {
   };
   const conn = (type, x) => {
     const c = (s.connections ??= []);
-    c.push({ name: uniq(LABEL[type], c.map((y) => y.name)), type, ...x });
+    c.push({ name: uniq(LABEL[type].replace(' / ', ' or '), c.map((y) => y.name)), type, ...x });   // a name with a / in it is refused by the engine
     return { setup: s, nodeId: `conn/${c.length - 1}` };
   };
   // a second Fixed Support on faces that are already fixed adds nothing: pick the existing one instead
   if (kind === 'fixed' && faces.length) {
-    const i = s.bcs.findIndex((b) => !b.suppressed && bcKind(b) === 'fixed' && faces.every((f) => (isObj(b.region) ? b.region.faces || [] : typeof b.region === 'string' ? s.regions[b.region]?.faces || [] : []).includes(f)));
+    const i = s.bcs.findIndex((b) => !b.suppressed && bcKind(b) === 'fixed' && faces.every((f) => regFaces(s, b.region).includes(f)));
     if (i >= 0) return { setup: s, nodeId: `bc/${i}`, existing: true };
   }
   // a load on faces a Fixed Support holds does nothing: the face still picked from adding that support is not carried into a new load
   if (['force', 'pressure', 'bearing', 'remote_force', 'moment'].includes(kind) && faces.length) {
-    const held = new Set(s.bcs.filter((b) => !b.suppressed && bcKind(b) === 'fixed').flatMap((b) => (isObj(b.region) ? b.region.faces || [] : typeof b.region === 'string' ? s.regions[b.region]?.faces || [] : [])));
+    const held = new Set(s.bcs.filter((b) => !b.suppressed && bcKind(b) === 'fixed').flatMap((b) => regFaces(s, b.region)));
     if (faces.every((f) => held.has(f))) faces = [];
   }
   switch (kind) {
@@ -1818,11 +1556,12 @@ export function insert(setup, kind, opts = {}) {
       return { setup: s, nodeId: `mesh/local/${s.mesh.local.length - 1}` };
     }
     case 'mating_part': {
-      const mp = (s.mating_parts ??= []), m = s.material || {};
+      const mp = (s.mating_parts ??= []);
       // opts.mating: the STEP name the console uploaded for this part (inputs/<name>.step); none: the placeholder row
       const stem = opts.mating || '';
       const taken = mp.map((x) => x.name);
-      mp.push({ name: stem && !taken.includes(stem) ? stem : uniq(stem || 'Mating Part', taken), step: stem ? `inputs/${stem}.step` : 'inputs/mating.step', material: { name: m.name, E_MPa: m.E_MPa, nu: m.nu, density_t_mm3: m.density_t_mm3 } });
+      mp.push({ name: stem && !taken.includes(stem) ? stem : uniq(stem || 'Mating Part', taken), step: stem ? `inputs/${stem}.step` : 'inputs/mating.step' });
+      const k = sig2(elementSize(opts.shape) / elementSize(opts.props)); if (k > 0 && k < Infinity && Math.abs(k - 1) > 0.1) mp[mp.length - 1].mesh_scale = k;   // a small pin in a large plate, or a small bracket on a large block: each body gets elements of its own size
       return { setup: s, nodeId: `geometry/mp/${mp.length - 1}` };
     }
     case 'named_selection': {
@@ -1837,7 +1576,7 @@ export function insert(setup, kind, opts = {}) {
       // never a copy of the Verdict stress probe over the whole part
       let n = 1; s.probes ??= {};
       while (`probe_${n}` in s.probes) n++;
-      s.probes[`probe_${n}`] = v2probe(an === 'static' ? 'S' : an === 'modal' ? 'F' : 'BF', an === 'static' ? { region: reg() } : {});
+      s.probes[`probe_${n}`] = v2probe(an === 'modal' ? 'F' : an === 'buckle' ? 'BF' : 'S', ['modal', 'buckle'].includes(an) ? {} : { region: reg() });
       return { setup: s, nodeId: `probe/probe_${n}` };
     }
     case 'step': {
@@ -1851,6 +1590,28 @@ export function insert(setup, kind, opts = {}) {
     }
     default: return { setup: s, nodeId: opts.nodeId };
   }
+}
+
+// A body leaves the setup with everything that needs it: the faces picked on it, and each row that has no face left. also: the ids of those rows, as the setup had them.
+function removeBody(s0, name) {
+  let s = s0; const also = [];
+  const cut = (r, seen = []) => {   // the region without the body's faces; null when nothing of it is left
+    if (typeof r === 'string') return s.regions?.[r] && !seen.includes(r) && cut(s.regions[r], [...seen, r]) === null ? null : r;
+    if (!isObj(r)) return r;
+    if (r.body === name) return null;
+    const k = ['or', 'and', 'not'].find((x) => Array.isArray(r[x])); if (!k) return r;
+    const L = r[k].map((x) => cut(x, seen)), left = L.filter((x) => x !== null); return !left.length || k === 'and' && left.length < L.length ? null : left.length < L.length ? { ...r, [k]: left } : r;
+  };
+  const lost = (x, keys = ['region']) => { let no = false; for (const k of keys) if (x[k] != null) { const r = cut(x[k]); if (r === null) no = true; else x[k] = r; } return no || x.body === name; };
+  const ids = [...(s.bcs || []).map((b, i) => lost(b) && `bc/${i}`), ...(s.loads || []).map((l, i) => lost(l) && `load/${i}`), ...(s.steps || []).flatMap((t, j) => (t.loads || []).map((l, i) => lost(l) && `step/${j}/load/${i}`)),
+    ...(s.connections || []).map((c, i) => lost(c, ['a', 'b', 'head', 'thread']) && `conn/${i}`), ...Object.entries(s.probes || {}).map(([n, p]) => lost(p) && `probe/${n}`)].filter(Boolean);
+  const keep = (L) => L?.map((x) => (isObj(x) && 'region' in x ? { ...x, region: cut(x.region) } : cut(x))).filter((x) => x !== null && x.region !== null);
+  if (s.preload?.loads) s.preload.loads = s.preload.loads.filter((l) => !lost(l)); if (s.criteria?.exclude) s.criteria.exclude = keep(s.criteria.exclude); if (s.topology?.keep) s.topology.keep = keep(s.topology.keep);
+  const dead = Object.keys(s.regions || {}).filter((n) => cut(n) === null); for (const n of Object.keys(s.regions || {})) if (!dead.includes(n)) s.regions[n] = cut(s.regions[n]); for (const n of dead) delete s.regions[n];
+  s.mating_parts = s.mating_parts.filter((p) => p.name !== name);
+  for (const x of ids.sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))) { also.unshift(x); s = remove(s, x).setup ?? s; }   // from the last to the first: the numbers of those before stay
+  if (!preloads(s)) delete s.preload;
+  return { setup: s, also };
 }
 
 export function remove(setup, id) {
@@ -1873,6 +1634,7 @@ export function remove(setup, id) {
   if (id === 'criteria' || id === 'fatigue' || id === 'convergence') { delete s[id]; return { setup: s }; }
   const sl = slot(s, id);
   if (!sl) return { error: 'This item cannot be deleted' };
+  if (id.startsWith('geometry/mp/')) return removeBody(s, sl[0][sl[1]].name);
   const [arr, i] = sl, gone = arr[i];
   arr.splice(i, 1);
   if (p[0] === 'conn' && (gone.type === 'bolt' || gone.type === 'pin')) { // a fastener's own regions go with it (unless another item still uses one)
@@ -1883,9 +1645,15 @@ export function remove(setup, id) {
       if (!used) delete s.regions[n];
     }
   }
+  if (p[0] === 'conn' && !preloads(s)) delete s.preload;
+  if (p[0] === 'bc' && gone.name && !(s.bcs || []).some((b) => b.name === gone.name)) {   // a movement goes with the support it moves
+    const stays = (l) => l.type !== 'move' || l.support !== gone.name; if (s.loads) s.loads = s.loads.filter(stays); for (const st of s.steps || []) if (st.loads) st.loads = st.loads.filter(stays);
+    if (s.preload?.loads) { s.preload.loads = s.preload.loads.filter(stays); if (!preloads(s)) delete s.preload; }
+  }
   if (p[0] === 'step' && p.length === 2) {
     for (const pr of Object.values(s.probes || {})) if (pr.step === gone.name) delete pr.step;
     if (s.fatigue?.steps) s.fatigue.steps = s.fatigue.steps.filter((x) => x !== gone.name);
+    if (s.combinations) { for (const c of s.combinations) delete c.factors?.[gone.name]; s.combinations = s.combinations.filter((c) => Object.keys(c.factors || {}).length); if (!s.combinations.length) delete s.combinations; }
     if (!s.steps.length) { delete s.steps; s.loads = []; }
   }
   return { setup: s };
@@ -1894,7 +1662,7 @@ export function remove(setup, id) {
 // bring back a criteria / fatigue / convergence definition that was removed
 export function addDef(setup, id) {
   const s = clone(setup);
-  if (id === 'criteria') s.criteria = { stress_probe: Object.keys(s.probes || {})[0] ?? '', sf_required: 1.5 };
+  if (id === 'criteria') s.criteria = { stress_probe: Object.keys(s.probes || {}).find((k) => judges(s.probes[k])) ?? '', sf_required: 1.5 };
   else if (id === 'fatigue') s.fatigue = {};
   else if (id === 'convergence') s.convergence = { probes: [], tol_pct: 5 };
   else return { setup: s };
@@ -1917,188 +1685,29 @@ export function duplicate(setup, id) {
   else if (c.name) c.name += ' copy';
   arr.splice(i + 1, 0, c);
   p[p.length - 1] = String(i + 1);
-  if (p[0] === 'step' && p.length === 2) p[1] = String(i + 1);
   return { setup: s, nodeId: p.join('/') };
 }
 
-// radius of the least-squares circle (Kasa fit) through a face's vertices projected on the plane (u, w) normal to its axis; null when degenerate
-export function circleFitR(fids, tris, verts, fid, u, w) {
-  const seen = new Set(), P = [];
-  for (let t = 0; t < fids.length; t++) {
-    if (fids[t] !== fid) continue;
-    for (let k = 0; k < 3; k++) {
-      const vi = tris[t * 3 + k]; if (seen.has(vi)) continue; seen.add(vi);
-      const x = verts[vi * 3], y = verts[vi * 3 + 1], z = verts[vi * 3 + 2];
-      P.push([x * u[0] + y * u[1] + z * u[2], x * w[0] + y * w[1] + z * w[2]]);
-    }
-  }
-  if (P.length < 3) return null;
-  const m = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]);   // centred, for conditioning
-  let Sxx = 0, Sxy = 0, Syy = 0, Sx = 0, Sy = 0, Bx = 0, By = 0, B = 0;
-  for (const [x0, y0] of P) { const x = x0 - m[0], y = y0 - m[1], q = x * x + y * y; Sxx += x * x; Sxy += x * y; Syy += y * y; Sx += x; Sy += y; Bx += q * x; By += q * y; B += q; }
-  // x^2 + y^2 + D x + E y + F = 0 in least squares: [Sxx Sxy Sx; Sxy Syy Sy; Sx Sy n] [D E F] = -[Bx By B]
-  const A = [[Sxx, Sxy, Sx, -Bx], [Sxy, Syy, Sy, -By], [Sx, Sy, P.length, -B]];
-  for (let i = 0; i < 3; i++) {
-    let p = i; for (let r = i + 1; r < 3; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r;
-    [A[i], A[p]] = [A[p], A[i]]; if (Math.abs(A[i][i]) < 1e-12) return null;
-    for (let r = 0; r < 3; r++) if (r !== i) { const f = A[r][i] / A[i][i]; for (let c = i; c < 4; c++) A[r][c] -= f * A[i][c]; }
-  }
-  const [D, E, F] = [0, 1, 2].map((i) => A[i][3] / A[i][i]), r2 = (D * D + E * E) / 4 - F;
-  return r2 > 0 && Number.isFinite(r2) ? Math.sqrt(r2) : null;
-}
-
 // Fasteners from a clicked hole. Sizes are ISO coarse; As is the tensile stress area (mm^2).
-export const BOLT_SIZES = [[3, 5.03], [4, 8.78], [5, 14.2], [6, 20.1], [8, 36.6], [10, 58], [12, 84.3], [16, 157], [20, 245], [24, 353], [30, 561], [36, 817]];
+const BOLT_SIZES = [[3, 5.03], [4, 8.78], [5, 14.2], [6, 20.1], [8, 36.6], [10, 58], [12, 84.3], [16, 157], [20, 245], [24, 353], [30, 561], [36, 817]];
 // the size a hole takes: the largest M size whose nominal diameter fits in the hole (8.4 -> M8, 9 -> M8); null when none fits
 export function boltSizeFor(dMm) {
   const hit = BOLT_SIZES.filter(([m]) => m <= dMm + 1e-9);
   return hit.length ? `M${hit[hit.length - 1][0]}` : null;
 }
-// default preload: 75 % of a 600 MPa proof load (class 8.8), rounded to 100 N (M8 -> 16500 N)
+// default preload: 75 % of the proof load of class 8.8 (joints.py: 580 MPa up to M16, 600 MPa above), down to a full 100 N, so class 8.8 carries it (M8 -> 15900 N)
 export function boltPreloadFor(size) {
   const row = BOLT_SIZES.find(([m]) => `M${m}` === size);
-  return row ? Math.round((0.75 * 600 * row[1]) / 100) * 100 : null;
+  return row ? Math.floor((0.75 * (row[0] > 16 ? 600 : 580) * row[1]) / 100) * 100 : null;
 }
-// preload from a tightening torque with nut factor K (0.2 for dry steel): F = T / (K d)
-export const boltPreloadFromTorque = (torqueNm, dMm, K = 0.2) => Math.round((torqueNm * 1000) / (K * dMm) / 100) * 100;
-// one outer face: a plane at `at` on `axis`, inside a cylinder of `radius` about the hole axis, on `body` (omitted for PART)
-export function seatRegion(axis, at, center, radius, body) {
-  const r = { and: [{ plane: { axis, at } }, { cylinder: { center, axis, radius, inside: true } }] };
-  if (body && body !== 'PART') r.body = body;
-  return r;
-}
-// Hole from a clicked cylindrical face (mesh face id fid). Returns { ok, axis, center, d_mm, grip_mm, size, ends: [{ at, body }, { at, body }] }
-// where ends are the outer flats at the high and low end of the hole, found across every body on that axis (ends[0] = high side).
-// Coordinates are the undeformed mesh; bodies come from data.tri_body (-1 or missing = PART) and data.bodies.
-export function holeFromMesh(data, fid) {
-  const cyl = [];
-  for (let t = 0; t < data.triangles.length / 3; t++) if (data.face_ids[t] === fid) cyl.push(t);
-  if (!cyl.length) return { ok: false, error: 'No face picked: click the round wall of a hole.' };
-  return holeFromTris(data, cyl);
-}
-// Hole from a clicked triangle on a mating body (mating faces have no face id): the curved triangles joined to it
-// by shared corners, on the same body, form the wall. Flat triangles (normal along an axis) are not walls.
-export function holeFromTriangle(data, seed) {
-  const { vertices: VX, triangles: TR, tri_body: TB = [] } = data;
-  const nT = TR.length / 3;
-  const P = (v) => [VX[v * 3], VX[v * 3 + 1], VX[v * 3 + 2]];
-  const tri = (t) => [TR[t * 3], TR[t * 3 + 1], TR[t * 3 + 2]];
-  const nrm = (t) => { const [a, b, c] = tri(t).map(P); const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; const l = Math.hypot(...n) || 1; return n.map((x) => x / l); };
-  if (!(seed >= 0 && seed < nT)) return { ok: false, error: 'No face picked: click the round wall of a hole.' };
-  const body = TB[seed];
-  const byVert = new Map();
-  // corners are joined by position, not index: a mesh can repeat a corner where two faces meet
-  const key = (v) => P(v).map((x) => x.toFixed(4)).join(',');
-  for (let t = 0; t < nT; t++) for (const v of tri(t)) { const k = key(v); if (!byVert.has(k)) byVert.set(k, []); byVert.get(k).push(t); }
-  // Wall facets have normals square to the hole axis, and a facet facing along a coordinate axis still counts. So try each axis the
-  // clicked facet is square to, grow over same-body facets square to it, and keep the largest set that is a full round wall.
-  const ns = nrm(seed);
-  let best = null, bestN = 0;
-  for (let k = 0; k < 3; k++) {
-    if (Math.abs(ns[k]) > 0.2) continue;
-    const seen = new Set([seed]), queue = [seed], cyl = [];
-    while (queue.length) {
-      const t = queue.pop(); cyl.push(t);
-      for (const v of tri(t)) for (const u of byVert.get(key(v)) || []) if (!seen.has(u) && TB[u] === body && Math.abs(nrm(u)[k]) < 0.2) { seen.add(u); queue.push(u); }
-    }
-    const h = holeFromTris(data, cyl);
-    if (h.ok && cyl.length > bestN) { best = h; bestN = cyl.length; }
-  }
-  return best || { ok: false, error: 'Not a hole: click the round wall of a hole, not a flat face.' };
-}
-function holeFromTris(data, cyl) {
-  const { vertices: VX, triangles: TR, tri_body: TB = [], bodies = [] } = data;
-  const nT = TR.length / 3;
-  const P = (v) => [VX[v * 3], VX[v * 3 + 1], VX[v * 3 + 2]];
-  const tri = (t) => [TR[t * 3], TR[t * 3 + 1], TR[t * 3 + 2]];
-  const bodyName = (t) => (TB[t] >= 0 && bodies[TB[t]] ? bodies[TB[t]] : 'PART');
-  const fail = (error) => ({ ok: false, error });
-  // the wall normals have no part along the hole axis, so the axis is the coordinate with the smallest squared normal sum
-  const nsq = [0, 0, 0];
-  for (const t of cyl) {
-    const [a, b, c] = tri(t).map(P);
-    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-    const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-    const l = Math.hypot(...n) || 1;
-    for (let k = 0; k < 3; k++) nsq[k] += (n[k] / l) ** 2;
-  }
-  const k = nsq.indexOf(Math.min(...nsq));
-  const p = (k + 1) % 3, q = (k + 2) % 3;
-  const cv = [...new Set(cyl.flatMap(tri))].map(P);
-  const mid = (i) => { const xs = cv.map((v) => v[i]); return (Math.min(...xs) + Math.max(...xs)) / 2; };
-  const cp = mid(p), cq = mid(q);
-  const rad = (v) => Math.hypot(v[p] - cp, v[q] - cq);
-  const rs = cv.map(rad), R = rs.reduce((s, x) => s + x, 0) / rs.length;
-  const tol = 0.02 * R + 0.01;
-  if (Math.max(...rs) - Math.min(...rs) > 2 * tol) return fail('Not a hole: the clicked face is not a full round wall. Click a hole wall.');
-  const onRim = (v) => Math.abs(rad(v) - R) <= tol;
-  // wall triangles: every corner on the rim circle, on any body, same axis and centre
-  const walls = [];
-  for (let t = 0; t < nT; t++) if (tri(t).every((v) => onRim(P(v)))) walls.push(t);
-  const axial = (t) => tri(t).map((v) => P(v)[k]);
-  const hi = Math.max(...walls.flatMap(axial)), lo = Math.min(...walls.flatMap(axial));
-  if (!(hi - lo > 1e-3)) return fail('No coaxial hole found through the bodies on this axis.');
-  // outer flat at a given axial level: a ring of triangles at one level, all corners outside the rim, touching it
-  const flatAt = (E) => {
-    for (let t = 0; t < nT; t++) {
-      const vs = tri(t).map((v) => P(v));
-      if (!vs.every((v) => Math.abs(v[k] - E) <= 1e-3)) continue;
-      if (!vs.every((v) => rad(v) >= R - tol)) continue;
-      if (vs.some(onRim)) return bodyName(t);
-    }
-    return null;
-  };
-  const bodyHi = flatAt(hi), bodyLo = flatAt(lo);
-  if (bodyHi == null || bodyLo == null) return fail('No flat face at one end of this hole: the head or nut has nothing to sit on.');
-  const r3 = (x) => Math.round(x * 1000) / 1000;
-  const center = [0, 0, 0];
-  center[p] = r3(cp); center[q] = r3(cq); center[k] = r3(lo);
-  const d = r3(2 * R), size = boltSizeFor(d);
-  return { ok: true, axis: 'xyz'[k], center, d_mm: d, grip_mm: r3(hi - lo), size, ends: [{ at: r3(hi), body: bodyHi }, { at: r3(lo), body: bodyLo }] };
-}
-
-// Flips a bolt's head side: the head and thread seat names swap, so the same schema fields hold the other way round.
-export function flipBoltHead(setup, id) {
-  const s = clone(setup), it = getItem(s, id);
-  if (!it || it.type !== 'bolt') return { setup: s };
-  [it.head, it.thread] = [it.thread, it.head];
-  return { setup: s };
-}
-
-// Adds a bolt or pin from a hole plan (derived from the clicked hole in part.js) to a setup.
-// plan = { kind: 'bolt'|'pin', size, d_mm, axis: 'x'|'y'|'z', center: [x,y,z] on the hole axis,
-//          ends: [{ at, body }, { at, body }] (outer faces, head side first), flip, preload_N }
-// flip swaps the head side. Output uses only the existing schema: bolt {head, thread, d_mm, preload_N, E_MPa}, pin {a, b, dofs, k_N_per_mm}.
-export function addFastener(setup, plan) {
-  const s = clone(setup);
-  s.regions ??= {}; s.connections ??= [];
-  const ends = plan.flip ? [plan.ends[1], plan.ends[0]] : plan.ends;
-  const base = plan.kind === 'bolt' ? plan.size : 'PIN';
-  const ai = { x: 0, y: 1, z: 2 }[plan.axis];
-  const names = [];
-  const regName = (suffix) => { let k = 1, n = `${base}_${suffix}`; while (s.regions[n] || names.includes(n)) n = `${base}_${suffix} ${++k}`; names.push(n); return n; };
-  const made = ends.map((e, i) => {
-    const n = regName(plan.kind === 'bolt' ? (i === 0 ? 'HEAD' : 'NUT') : `END${i + 1}`);
-    const center = plan.center.map((c, j) => (j === ai ? e.at : c));
-    s.regions[n] = seatRegion(plan.axis, e.at, center, +(0.8 * plan.d_mm).toFixed(2), e.body);
-    return n;
-  });
-  // a bolt is named for its size (M8) and a pin after the Pin label; a second one gets the numbered name
-  // a name may not hold "/" (the server rejects it), so the pin is named "Pin" here, not its menu label
-  const taken = s.connections.map((y) => y.name), want = plan.kind === 'bolt' ? plan.size : 'Pin';
-  const name = taken.includes(want) ? uniq(want, taken) : want;
-  s.connections.push(plan.kind === 'bolt'
-    ? { name, type: 'bolt', head: made[0], thread: made[1], d_mm: plan.d_mm, preload_N: plan.preload_N ?? boltPreloadFor(plan.size), E_MPa: 200000 }
-    : { name, type: 'pin', a: made[0], b: made[1], dofs: [1, 2, 3], k_N_per_mm: null });
-  return { setup: s, nodeId: `conn/${s.connections.length - 1}` };
-}
+export function swapEnds(c) { [c.head, c.thread, c.head_mm, c.nut_mm] = [c.thread, c.head, c.nut_mm, c.head_mm]; for (const k of ['head_mm', 'nut_mm']) if (c[k] == null) delete c[k]; }   // a washer stays on its side
 
 // A mating-part face has no CAD face id, so a click on one picks a patch: the triangles joined to the clicked one on the same body
 // that lie in the same plane (flat) or on the same round wall (curved). The patch is written in the existing region schema, tagged
 // with the body: a flat face is plane + box, a round wall is cylinder + box along its axis.
 // Returns { ok, body, tris, region, label } or { ok: false, error }.
 export function mateFaceOf(data, seed) {
-  const { vertices: VX, triangles: TR, tri_body: TB = [], bodies = [] } = data;
+  const { vertices: VX, triangles: TR, tri_body: TB = [], tri_face: TF = null, bodies = [] } = data;
   const nT = TR.length / 3;
   if (!(seed >= 0 && seed < nT) || !(TB[seed] >= 0)) return { ok: false, error: 'Not a mating part face.' };
   const body = TB[seed], name = bodies[body] ?? 'PART';
@@ -2119,41 +1728,30 @@ export function mateFaceOf(data, seed) {
   };
   const r3 = (x) => Math.round(x * 1000) / 1000, AXN = 'xyz';
   const range = (tris, i) => { const xs = tris.flatMap((t) => tri(t).map((v) => P(v)[i])); return [r3(Math.min(...xs)), r3(Math.max(...xs))]; };
-  const n0 = nrm(seed), ai = n0.findIndex((x) => Math.abs(x) > 0.95);
+  // with the face of every triangle known (tri_face) the face is exactly those triangles, however round it is; without it the face is grown from the clicked triangle
+  const own = TF && Array.from({ length: nT }, (_, t) => t).filter((t) => TB[t] === body && TF[t] === TF[seed]), n0 = nrm(seed), even = !own || own.every((t) => nrm(t).reduce((s, x, i) => s + x * n0[i], 0) > 0.999), ai = even ? n0.findIndex((x) => Math.abs(x) > 0.95) : -1;
   if (ai >= 0) {
     const at = P(tri(seed)[0])[ai];
-    const tris = grow((u) => Math.abs(nrm(u)[ai] * Math.sign(n0[ai]) - 1) < 0.02 && tri(u).every((v) => Math.abs(P(v)[ai] - at) <= 1e-3));
+    const tris = own || grow((u) => Math.abs(nrm(u)[ai] * Math.sign(n0[ai]) - 1) < 0.02 && tri(u).every((v) => Math.abs(P(v)[ai] - at) <= 1e-3));
     const box = {}; [0, 1, 2].filter((i) => i !== ai).forEach((i) => { box[AXN[i]] = range(tris, i); });
     return { ok: true, body: name, tris, label: `${name}: flat face at ${AXN[ai]} = ${r3(at)}`, region: { and: [{ plane: { axis: AXN[ai], at: r3(at) } }, { box }], body: name } };
   }
   const curved = (t) => Math.max(...nrm(t).map(Math.abs)) < 0.95;
-  if (!curved(seed)) return { ok: false, error: 'This face is slanted: it cannot be written as a plane. Use a box region instead.' };
-  const tris = grow(curved);
+  if (own ? even : !curved(seed)) return { ok: false, error: 'This face is slanted: it cannot be written as a plane. Use a box region instead.' };
+  const tris = own || grow(curved);
   const nsq = [0, 0, 0]; for (const t of tris) nrm(t).forEach((x, i) => { nsq[i] += x * x; });
   const k = nsq.indexOf(Math.min(...nsq)), p = (k + 1) % 3, q = (k + 2) % 3;
   const cv = [...new Set(tris.flatMap(tri))].map(P), mid = (i) => { const xs = cv.map((v) => v[i]); return (Math.min(...xs) + Math.max(...xs)) / 2; };
-  const cp = mid(p), cq = mid(q), rs = cv.map((v) => Math.hypot(v[p] - cp, v[q] - cq)), R = rs.reduce((s, x) => s + x, 0) / rs.length;
+  // the circle that fits the points best, so part of a round wall has its true middle too
+  const mp = mid(p), mq = mid(q), m = [0, 0, 0, 0, 0, 0, 0, 0]; for (const v of cv) { const x = v[p] - mp, y = v[q] - mq, z = x * x + y * y; [x * x, x * y, y * y, x, y, x * z, y * z, z].forEach((w, i) => { m[i] += w / cv.length; }); }
+  const a = m[0] - m[3] * m[3], b = m[1] - m[3] * m[4], c = m[2] - m[4] * m[4], e = (m[5] - m[3] * m[7]) / 2, f = (m[6] - m[4] * m[7]) / 2, det = a * c - b * b || 1;
+  const cp = mp + (e * c - f * b) / det, cq = mq + (a * f - b * e) / det, rs = cv.map((v) => Math.hypot(v[p] - cp, v[q] - cq)), R = rs.reduce((s, x) => s + x, 0) / rs.length;
   if (Math.max(...rs) - Math.min(...rs) > 0.04 * R + 0.02) return { ok: false, error: 'This round face is not a plain cylinder wall: pick a flat face or a hole wall.' };
   const center = [0, 0, 0]; center[p] = r3(cp); center[q] = r3(cq); center[k] = r3(mid(k));
   return { ok: true, body: name, tris, label: `${name}: round wall r ${r3(R)}`, region: { and: [{ cylinder: { center, axis: AXN[k], radius: r3(R) } }, { box: { [AXN[k]]: range(tris, k) } }], body: name } };
 }
 
-// One scope value from the mating patches picked in the 3D view (all on one body): a single patch is its region, several are an "or" tagged with the body.
-export function mateScope(patches) {
-  const bodies = [...new Set(patches.map((x) => x.body))];
-  if (!patches.length || bodies.length > 1) return null;
-  if (patches.length === 1) return patches[0].region;
-  return { or: patches.map((x) => { const { body, ...r } = x.region; return r; }), body: bodies[0] };
-}
-
 // ---------- picking faces in the 3D view (S4) ----------
-// ONE name for a face, used by the pick list, the 3D status line, the Apply bar and the face summary:
-// `Face 12 · Hole Ø 8 mm`. `hole` is the hole's size text (a round hole wall), `name` the plain description (faceName).
-export function faceShort({ hole, name, end } = {}) {
-  const what = hole ? `Hole Ø ${hole}` : name || 'Part';
-  return `${what}${end && !String(what).includes(end) ? ` (${end})` : ''}`;
-}
-export const faceLabel = (f = {}) => `Face ${f.id} · ${faceShort(f)}`;
 // faces of a region as the engine reads it (a named selection or an inline { faces })
 const regFaces = (s, r) => ((typeof r === 'string' ? s?.regions?.[r]?.faces : isObj(r) ? r.faces : null) || []).map(Number);
 const isLoadId = (id) => /^load\/|^step\/\d+\/load\//.test(id || '');
@@ -2189,15 +1787,4 @@ export function pickConflict(setup, nodeId, key, ids, name = (f) => `Face ${f}`,
     if (bad.length) return `${nm(bad)} ${bad.length > 1 ? 'are' : 'is'} already the ${cap(pair)} of ${it.name || (it.type === 'bolt' ? 'this bolt' : 'this connection')}. Pick a different face for the ${cap(key)}.`;
   }
   return null;
-}
-// the setup items that still need a face (support, load or bolt face), in tree order, from the same check Solve uses
-export function needsFace(setup, ctx = {}) {
-  const ids = [];
-  for (const m of validate(setup, ctx)) if (m.incomplete && /^(bc|load|conn)\/|^step\/\d+\/load\//.test(m.nodeId) && !ids.includes(m.nodeId)) ids.push(m.nodeId);
-  return ids;
-}
-// after a pick is applied: the item to arm next, only when exactly ONE other item still needs a face (else null)
-export function nextFaceItem(setup, current, ctx = {}) {
-  const left = needsFace(setup, ctx).filter((id) => id !== current);
-  return left.length === 1 ? left[0] : null;
 }

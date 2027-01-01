@@ -18,9 +18,9 @@ def make(name, edit=None):
     return final
 
 
-def jobs(pd, extra_env=None, code=None, mode=None):
-    cmd = [sys.executable, str(HERE / "jobs.py"), str(pd), *([mode] if mode else [])] if not code else [sys.executable, "-c", code, str(pd)]
-    return subprocess.run(cmd, env={**ENV, **(extra_env or {})}, cwd=HERE, capture_output=True, text=True, timeout=900)
+def jobs(pd, code=None):
+    cmd = [sys.executable, str(HERE / "jobs.py"), str(pd)] if not code else [sys.executable, "-c", code, str(pd)]
+    return subprocess.run(cmd, env=ENV, cwd=HERE, capture_output=True, text=True, timeout=900)
 
 
 STUBS = tmp / "stubs"; STUBS.mkdir()
@@ -51,14 +51,6 @@ def test_real_run_passes_and_writes_rc(solved):
     assert (pd / ".mcp" / "solved-setup.json").is_file()
 
 
-def test_no_billing_artifacts(solved):
-    pd, _ = solved
-    assert not (pd / ".jobs").exists()
-    src = (HERE / "jobs.py").read_text()
-    for word in ("billing", "charge", "refund", "modal", "fcntl", "ADMIN"): assert word not in src, word
-    assert not (HERE / "billing.py").exists() and not (HERE / "modal_app.py").exists()
-
-
 def test_bad_setup_exits_5(solved):
     bad = make("bad-01", lambda s: s["material"].update(E_MPa=0)); r = jobs(bad)
     assert r.returncode == 5, r.stdout[-400:] + r.stderr[-400:]
@@ -69,12 +61,12 @@ def test_no_stale_pictures_after_run():
     sp = make("stale-01"); (sp / "pics").mkdir(exist_ok=True); (sp / "pics" / "stale-fea.png").write_bytes(b"old")
     r = jobs(sp)
     assert r.returncode == 0 and not (sp / "pics" / "stale-fea.png").exists(), r.stdout[-300:] + r.stderr[-300:]
-    assert not (sp / ".mcp" / "prev-pics").exists()
+    assert not (sp / ".mcp" / "prev").exists()
 
 
 def test_chain_whitelist():
     import jobs as J
-    assert J.CHAINS == {"topology": ("topo", "recon", "engine", "dfm", "export"), "frame": ("frame",)}
+    assert J.CHAINS == {"topology": ("topo", "recon", "engine", "dfm", "export"), "frame": ("frame",), "size": ("size",)}
 
 
 @pytest.mark.parametrize("rcs,want_rc,want_stage,absent", [
@@ -113,8 +105,7 @@ def test_post_solve_tool_failure_becomes_exit_1():
 
 def test_refused_run_keeps_previous_result(solved):
     pd0, _ = solved; RL = json.loads((pd0 / "results.json").read_text())
-    kp = make("keep-01", lambda s: s["material"].update(E_MPa=0)); (kp / ".mcp").mkdir(exist_ok=True)
-    (kp / ".mcp" / "prev-results.json").write_text(json.dumps(RL))  # what mcp_server.launch sets aside
+    kp = make("keep-01", lambda s: s["material"].update(E_MPa=0)); (kp / "results.json").write_text(json.dumps(RL))
     (kp / "pics").mkdir(exist_ok=True); (kp / "pics" / "fine-mises.png").write_bytes(b"prev")
     r = jobs(kp)
     assert r.returncode == 5, r.stdout[-400:]
@@ -123,11 +114,35 @@ def test_refused_run_keeps_previous_result(solved):
 
 
 def test_chain_sets_pictures_aside_and_puts_them_back():
-    pk = make("chain-pics"); (pk / ".mcp").mkdir(exist_ok=True); (pk / ".mcp" / "prev-results.json").write_text("{}")
+    pk = make("chain-pics"); (pk / "results.json").write_text("{}")
     (pk / "pics").mkdir(exist_ok=True); (pk / "pics" / "fine-sf.png").write_bytes(b"prev")
-    (STUBS / "peek.py").write_text("import sys, pathlib; p = pathlib.Path(sys.argv[1]); print('peek', (p / '.mcp' / 'prev-pics' / 'fine-sf.png').is_file(), (p / 'pics').exists())\n")
+    (STUBS / "peek.py").write_text("import sys, pathlib; p = pathlib.Path(sys.argv[1]); print('peek', (p / '.mcp' / 'prev' / 'pics' / 'fine-sf.png').is_file(), (p / 'pics').exists())\n")
     r = cjobs(pk, chain=CHAIN.replace("('s1', 's2', 's3')", "('peek', 's2')"), RC_s2="2")
     assert "peek True False" in r.stdout and (pk / "pics" / "fine-sf.png").read_bytes() == b"prev", r.stdout[-400:] + r.stderr[-300:]
+
+
+@pytest.mark.parametrize("change", ["S['material']['E_MPa'] = 1000", "S['frame']['loads'][0]['force'] = [0, 0, -7]", ""])
+def test_setup_changed_while_the_run_goes(change):
+    import rawout
+    pd = testkit.copy_part("frame-cantilever", parts); pd = pd.rename(parts / f"late-{len(change)}"); S = json.loads((pd / "setup.json").read_text(encoding="utf-8"))
+    (STUBS / "late.py").write_text("""import json, pathlib, sys
+sys.path.insert(0, %r)
+import events, frame
+f, solve = pathlib.Path(sys.argv[1]) / 'setup.json', frame.analyse
+def late(M):  # a save of the page, after frame.py read the setup and before it writes the result
+    S = json.loads(f.read_text(encoding='utf-8')); %s
+    with events.writes(f.parent, 'user'): f.write_text(json.dumps(S), encoding='utf-8')
+    return solve(M)
+frame.analyse = late; sys.exit(frame.main())
+""" % (str(HERE), change or "pass"), encoding="utf-8")
+    r = cjobs(pd, chain=CHAIN.replace("CHAINS['topology'] = ('s1', 's2', 's3')", "CHAINS['frame'] = ('late',)").replace("'topology'])", "'frame'])"))
+    assert r.returncode in (0, 1) and (json.loads((pd / "setup.json").read_text(encoding="utf-8")) == S) == (not change), r.stdout[-600:] + r.stderr[-600:]
+    assert rawout.solved_setup(pd) == S  # not the one on disk now
+    kept = [json.loads(f.read_text(encoding="utf-8")) for f in (pd / ".mcp").rglob("*.json") if f.parent.name == "checked"]
+    assert all(k["setup"] == S for k in kept) and bool(kept) == (not change)
+    says = subprocess.run([sys.executable, "-c", "import sys, json, pathlib; sys.path.insert(0, 'console'); import server as s, studio; pd = pathlib.Path(sys.argv[1]); "
+                           "print(json.dumps([s.events.current(s, pd), studio.checked(s, pd) is not None, s.summary(pd)['stale']]))", str(pd)], env=ENV, cwd=HERE, capture_output=True, text=True, timeout=60)
+    assert json.loads(says.stdout.splitlines()[-1]) == [not change, not change, bool(change)], says.stdout + says.stderr[-600:]
 
 
 def test_queue_lines_while_lock_is_held():
@@ -148,10 +163,10 @@ def test_queue_lines_while_lock_is_held():
 def test_frame_mode_skips_the_queue():
     f = oskit.open_lock(ENV["ENGINE_LOCK"]); assert oskit.try_lock(f)
     try:
-        pd = make("frame-q"); r = subprocess.run([sys.executable, "-c", CHAIN.replace("'topology'", "'frame'").replace("jobs.CHAINS['frame'] =", "jobs.CHAINS['frame'] ="), str(pd), str(STUBS)],
+        pd = make("frame-q"); r = subprocess.run([sys.executable, "-c", CHAIN.replace("'topology'", "'frame'"), str(pd), str(STUBS)],
                                                 env={**ENV, "RC_s1": "0"}, cwd=HERE, capture_output=True, text=True, timeout=60)
     finally: f.close()
-    assert "[queue]" not in r.stdout
+    assert r.returncode == 0 and "[queue]" not in r.stdout, f"{r.returncode} {r.stdout[-300:]}{r.stderr[-300:]}"
 
 
 @pytest.mark.parametrize("code_", [-9, 137, 3])
@@ -159,6 +174,8 @@ def test_killed_engine_is_exit_2(code_):
     kd = make(f"killed-{abs(code_)}")
     r = jobs(kd, code=f"import sys, subprocess, jobs; subprocess.call = lambda *a, **k: {code_}; jobs.main(sys.argv[1:])")
     assert r.returncode == 2 and "unexpected exit code" in r.stdout and rc_file(kd) == "2", f"{r.returncode} {r.stdout[-300:]}{r.stderr[-300:]}"
+    from console import server  # the page and the chat name the crash, not the engine's last line before it
+    why = server.fail_cause("[metric] top_uz=0.01\n" + r.stdout); assert "ended unexpectedly" in why and "exit code" not in why, why
 
 
 def test_queue_sets_engine_lock_held_for_children():

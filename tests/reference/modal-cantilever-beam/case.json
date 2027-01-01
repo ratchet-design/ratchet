@@ -1,0 +1,57 @@
+{
+ "name": "modal-cantilever-beam",
+ "type": "modal",
+ "title": "Cantilever beam, first bending frequencies",
+ "tests": "fixed-free modes in both bending planes",
+ "analysis": "modal",
+ "needs": [],
+ "geometry": "200 x 10 x 5 mm, x=0 clamped",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "none",
+ "expected": [
+  {
+   "name": "f1",
+   "value": 101.92258071368809,
+   "unit": "Hz",
+   "tol_pct": 1.5,
+   "tol_reason": "beam theory against 3D (shear, rotary inertia < 0.5 %) and mesh",
+   "at": {
+    "probe": "f1"
+   },
+   "where": "natural frequency of mode 1 (engine probe f1)"
+  },
+  {
+   "name": "f2",
+   "value": 203.84516142737618,
+   "unit": "Hz",
+   "tol_pct": 1.5,
+   "tol_reason": "beam theory against 3D (shear, rotary inertia < 0.5 %) and mesh",
+   "at": {
+    "probe": "f2"
+   },
+   "where": "natural frequency of mode 2 (engine probe f2)"
+  },
+  {
+   "name": "f3",
+   "value": 638.737920867101,
+   "unit": "Hz",
+   "tol_pct": 1.5,
+   "tol_reason": "beam theory against 3D (shear, rotary inertia < 0.5 %) and mesh",
+   "at": {
+    "probe": "f3"
+   },
+   "where": "natural frequency of mode 3 (engine probe f3)"
+  }
+ ],
+ "source": {
+  "ref": "Blevins, Formulas for Natural Frequency and Mode Shape, table 8-1"
+ },
+ "independent": "Timoshenko beam FE",
+ "limits": "L/h=40: shear and rotary inertia below 0.3 %. 4 mm tets."
+}

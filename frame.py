@@ -1,11 +1,11 @@
 """Beam-frame solver: setup.json "frame" block -> 3D direct stiffness (12-dof Euler-Bernoulli beams, 4 elements per member), numpy only.
 Usage: python frame.py <part_dir> [check]   Exit: 0 pass, 1 a criterion failed, 2 tool failure, 5 invalid setup (check: prints OK or the ERROR lines, writes nothing).
 Axial + torsion + bending in two planes, no shear deformation (exact for nodal loads on prismatic members within beam theory). Units mm, N, MPa, tonne/mm3."""
-import sys, os, json, datetime
+import sys, os, json
 import oskit  # first: puts the environment's DLL folders on PATH, or numpy's BLAS/LAPACK dies (oskit.fix_dll_path)
 import numpy as np
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from contract import splice_report
+import contract
+from contract import material_keys, splice_report
 
 if __name__ == "__main__":
     for _s in (sys.stdout, sys.stderr): _s.reconfigure(encoding="utf-8", errors="replace")  # member and load names reach a redirected stdout: UTF-8 whatever the Windows code page
@@ -14,8 +14,7 @@ CHECK = sys.argv[2:3] == ["check"]
 P = sys.argv[1] if len(sys.argv) > 1 else "."
 def log(msg, quiet=False):
     if CHECK: return
-    with open(os.path.join(P, "log.jsonl"), "a", encoding="utf-8") as f:
-        f.write(json.dumps({"t": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "step": "frame", "msg": msg}) + "\n")
+    contract.log_line(os.path.join(P, "log.jsonl"), "frame", msg)
     if not quiet: print(f"[frame] {msg}", flush=True)
 def die(code, *msgs):
     for m in msgs:
@@ -51,14 +50,19 @@ def props(name, s, err):  # section -> A, Iy (about local y, depth along `up`), 
         return dict(A=w * h, Iy=w * h ** 3 / 12, Iz=h * w ** 3 / 12, J=a * b ** 3 * (1 / 3 - .21 * b / a * (1 - b ** 4 / (12 * a ** 4))), Wt=a * b * b / (3 + 1.8 * b / a), box=(w / 2, h / 2))
     t = v[2]
     if 2 * t >= min(w, h): return err(f"section {name}: wall_mm must be under half of the smaller side")
-    wi, hi, Am = w - 2 * t, h - 2 * t, (w - t) * (h - t)  # closed thin-wall torsion (Bredt)
-    return dict(A=w * h - wi * hi, Iy=(w * h ** 3 - wi * hi ** 3) / 12, Iz=(h * w ** 3 - hi * wi ** 3) / 12, J=4 * Am * Am * t / (2 * (w + h - 2 * t)), Wt=2 * Am * t, box=(w / 2, h / 2))
+    wi, hi = w - 2 * t, h - 2 * t
+    # St Venant torsion of a tube with sharp corners: stress function = f x psi (1 at the hole, 0 outside) + chi (0 at both). The four walls are strips; one corner adds .5587 to the integral of |grad psi|^2, .1448 t^2 to that of psi
+    # and .4057 t^4 to J (solved once by finite elements). Within .1 % of the exact J up to a wall of about .4 of the short side; Bredt's thin-wall formula is 2 to 25 % low. f / t + t: the shear at the outside of the wall, twist rate x G = 1
+    p = 2 * (wi + hi); C = p / t + 4 * .5587; f = (2 * wi * hi + p * t + 8 * .14485 * t * t) / C; J = f * f * C + p * t ** 3 / 3 + 4 * .4057 * t ** 4
+    return dict(A=w * h - wi * hi, Iy=(w * h ** 3 - wi * hi ** 3) / 12, Iz=(h * w ** 3 - hi * wi ** 3) / 12, J=J, Wt=J / (f / t + t), box=(w / 2, h / 2))
 
 def parse(S):
     errs = []; err = errs.append
     if not isinstance(S, dict): return None, ["setup.json must be an object"]
     if S.get("analysis") != "frame": err('"analysis" must be "frame"')
     mt, fr, cr = (S[k] if isinstance(S.get(k), dict) else {} for k in ("material", "frame", "criteria"))
+    material_keys(errs, mt)
+    if mt.get("brittle") is True: err("a frame is judged by yield, so a brittle material cannot be used: model the part as a solid")
     for k in ("E_MPa", "yield_MPa"):
         if not (num(mt.get(k)) and mt[k] > 0): err(f"material.{k} must be a positive number")
     if not (num(mt.get("nu")) and 0 <= mt["nu"] < .5): err("material.nu must be a number in [0, 0.5)")
@@ -141,6 +145,8 @@ def parse(S):
             if ix[l["node"]] not in on and ix[l["node"]] not in rej: err(f"{w}: {orphan(l['node'])}"); told.add(ix[l["node"]])
             fo, mo = l.get("force", [0, 0, 0]), l.get("moment", [0, 0, 0])
             if not (vec(fo) and vec(mo)): err(f"{w}: force and moment must be [x, y, z]"); continue
+            if any(fo + mo) and all(d + 1 in fix.get(ix[l["node"]], ()) for d, v in enumerate(fo + mo) if v):
+                err((f"Load case {sn}: " if fr.get("steps") else "") + f"the load at joint {l['node']} does nothing to the frame: the support there holds that joint in every direction the load acts in, so all of it goes straight into the support. Move the load to another joint, or free that direction of the support"); continue
             f[6 * ix[l["node"]]:6 * ix[l["node"]] + 6] += fo + mo
         out.append((sn, f))
     # a node no member uses (often a typo'd name) is refused too, as the reference says, not only when a support or load names it
@@ -151,20 +157,34 @@ def parse(S):
                 sf_req=cr["sf_required"], bk_req=bk), []
 
 # --- elements
-def bend(c, L, s, geo=False):  # 4x4 (disp1, rot1, disp2, rot2): stiffness c = EI/L^3, geometric c = N/(30 L); s = +1 plane xy, -1 plane xz
-    a = np.array([[36, 3 * L * s, -36, 3 * L * s], [0, 4 * L * L, -3 * L * s, -L * L], [0, 0, 36, -3 * L * s], [0, 0, 0, 4 * L * L]]) if geo else \
-        np.array([[12, 6 * L * s, -12, 6 * L * s], [0, 4 * L * L, -6 * L * s, 2 * L * L], [0, 0, 12, -6 * L * s], [0, 0, 0, 4 * L * L]])
+def bend(c, L, s):  # 4x4 (disp1, rot1, disp2, rot2), c = EI/L^3; s = +1 plane xy, -1 plane xz
+    a = np.array([[12, 6 * L * s, -12, 6 * L * s], [0, 4 * L * L, -6 * L * s, 2 * L * L], [0, 0, 12, -6 * L * s], [0, 0, 0, 4 * L * L]])
     return c * (a + a.T - np.diag(np.diag(a)))
-def kel(M, p, L, N=None):  # local 12x12: stiffness, or the geometric one for axial force N (tension positive)
+def kel(M, p, L):  # local 12x12 stiffness
     k, E, G = np.zeros((12, 12)), M["E"], M["G"]
     def put(i, m): k[np.ix_(i, i)] += m
     q = np.array([[1, -1], [-1, 1]])
-    if N is None:
-        put([0, 6], E * p["A"] / L * q); put([3, 9], G * p["J"] / L * q)
-        put([1, 5, 7, 11], bend(E * p["Iz"] / L ** 3, L, 1)); put([2, 4, 8, 10], bend(E * p["Iy"] / L ** 3, L, -1))
-    else:
-        put([3, 9], N * (p["Iy"] + p["Iz"]) / p["A"] / L * q)
-        put([1, 5, 7, 11], bend(N / 30 / L, L, 1, True)); put([2, 4, 8, 10], bend(N / 30 / L, L, -1, True))
+    put([0, 6], E * p["A"] / L * q); put([3, 9], G * p["J"] / L * q)
+    put([1, 5, 7, 11], bend(E * p["Iz"] / L ** 3, L, 1)); put([2, 4, 8, 10], bend(E * p["Iy"] / L ** 3, L, -1))
+    return k
+def kgeo(p, L, a, b):
+    """Local 12x12 geometric stiffness of an element whose section forces at its ends are a and b (N, Vy, Vz, T, My, Mz; N in tension positive).
+    It is the work of the stresses on the second-order part of the strains, for sections that stay plane and turn by (r, -w', v'):
+      1/2 N (v'^2 + w'^2 + (Iy + Iz)/A r'^2) + 1/2 T (w' v'' - v' w'') + 1/2 My (v'' r) - 1/2 v' (My r)' + 1/2 Mz (w'' r) - 1/2 w' (Mz r)'
+    The halves in the moment terms are the second-order part of the end sections' own rotation: it cancels between two members in line and keeps
+    the moments in balance where members meet at a corner (Argyris et al., Comput. Methods Appl. Mech. Eng. 20, 1979). Terms with the axial strain are left out."""
+    k = np.zeros((12, 12))
+    for s, g in zip(*np.polynomial.legendre.leggauss(4)):
+        s, g = (1 + s) / 2, g * L / 2; v1, v2, w1, w2, r, r1 = np.zeros((6, 12))
+        v1[[1, 5, 7, 11]] = 6 * s * (s - 1) / L, (3 * s - 1) * (s - 1), 6 * s * (1 - s) / L, s * (3 * s - 2)
+        v2[[1, 5, 7, 11]] = (12 * s - 6) / L ** 2, (6 * s - 4) / L, (6 - 12 * s) / L ** 2, (6 * s - 2) / L
+        w1[[2, 4, 8, 10]], w2[[2, 4, 8, 10]] = v1[[1, 5, 7, 11]] * [1, -1, 1, -1], v2[[1, 5, 7, 11]] * [1, -1, 1, -1]
+        r[[3, 9]], r1[[3, 9]] = (1 - s, s), (-1 / L, 1 / L)
+        N, Vy, Vz, T, _, _ = a + (b - a) * s; x = s * L
+        My, Mz = a[4] + x * (a[2] + (b[2] - a[2]) * s / 2), a[5] - x * (a[1] + (b[1] - a[1]) * s / 2)  # My' = Vz, Mz' = -Vy
+        h = N / 2 * (np.outer(v1, v1) + np.outer(w1, w1) + (p["Iy"] + p["Iz"]) / p["A"] * np.outer(r1, r1)) + T / 2 * (np.outer(w1, v2) - np.outer(v1, w2)) \
+            + (My * np.outer(v2, r) - np.outer(v1, My * r1 + Vz * r) + Mz * np.outer(w2, r) - np.outer(w1, Mz * r1 - Vy * r)) / 2
+        k += g * (h + h.T)
     return k
 def release(k, rel, fl):  # static condensation of released local dofs: u = Phi u_kept + c
     Phi, c = np.eye(12), np.zeros(12)
@@ -233,7 +253,7 @@ def analyse(M):
     F = np.stack([f + fg for _, f in M["steps"]], 1)
     solve, buckle = solver(K, fixed, M["nm"], mem); U = solve(F)
     diag = np.linalg.norm(np.ptp(X[:nN], 0)) or 1.0
-    res = dict(steps={}, members=[dict(name=m["name"], section=m["sec"], length_mm=r6(m["L"]), steps={}) for m in mem], reactions={}, equilibrium={}, bk={})
+    res = dict(steps={}, members=[dict(name=m["name"], section=m["sec"], length_mm=r6(m["L"]), steps={}) for m in mem], reactions={}, equilibrium={}, bk={}); bal = {}
     for si, (sn, _) in enumerate(M["steps"]):
         u, f = U[:, si], F[:, si]; Rv = K @ u - f; Rv[np.setdiff1d(np.arange(len(u)), fixed)] = 0  # support reactions on the held dofs
         res["steps"][sn] = {"displacements": {n: [r6(x) for x in u[6 * i:6 * i + 6]] for i, n in enumerate(M["nm"])}, "max_disp_mm": r6(np.linalg.norm(u.reshape(-1, 6)[:, :3], axis=1).max()), "max_disp_node": M["nm"][int(np.linalg.norm(u.reshape(-1, 6)[:nN, :3], axis=1).argmax())]}  # the largest translation (magnitude) and its node
@@ -243,18 +263,20 @@ def analyse(M):
         fa, ma = np.linalg.norm(frc(f)), np.linalg.norm(mom(f)); sF, sM = max(fa, ma / diag), max(ma, fa * diag)
         res["equilibrium"][sn] = {"applied_force": [r6(x) for x in frc(f)], "applied_moment": [r6(x) for x in mom(f)], "reaction_force": [r6(x) for x in frc(Rv)], "reaction_moment": [r6(x) for x in mom(Rv)],
                                   "force_residual_pct": round(float(100 * np.linalg.norm(frc(Rv + f)) / sF), 6) if sF else None, "moment_residual_pct": round(float(100 * np.linalg.norm(mom(Rv + f)) / sM), 6) if sM else None}  # rounded: a 1e-11 residual reads 0
+        size = lambda v: float(np.linalg.norm(v.reshape(-1, 6)[:, :3], axis=1).sum()); bal[sn] = float(np.linalg.norm(frc(Rv + f))), [(float(fa), "applied"), (float(np.linalg.norm(mom(f) - np.cross(X.mean(0), frc(f))) / diag), "that the applied moment stands for"), (1e-3 * max(size(f), size(Rv)), "that is a thousandth of the forces in the frame")]
         Kg, st = np.zeros_like(K), [[] for _ in mem]
         for e in els:
             m = mem[e["mi"]]; fe = e["k"] @ (e["PT"] @ u[e["d"]] + e["c"]) - e["fl"]
             st[e["mi"]].append(-fe[:6]); last = fe[6:]
             if e["j"] == NSUB - 1: st[e["mi"]].append(last)
-            PT = e["PT"]; Kg[np.ix_(e["d"], e["d"])] += PT.T @ kel(M, m["p"], e["L"], (-fe[0] + fe[6]) / 2) @ PT
+            PT = e["PT"]; Kg[np.ix_(e["d"], e["d"])] += PT.T @ kgeo(m["p"], e["L"], -fe[:6], fe[6:]) @ PT
         res["bk"][sn] = buckle(Kg)
         for mi, m in enumerate(mem):
             s = np.array(st[mi]); p = m["p"]; vm = vmax(p, s[:, 0], s[:, 3], s[:, 4], s[:, 5]); i = int(vm.argmax()); comp = -s[:, 0].min()
             eu = np.pi ** 2 * M["E"] * min(p["Iy"], p["Iz"]) / (m["k"] * m["L"]) ** 2
             res["members"][mi]["steps"][sn] = {"a": dict(zip(("N", "Vy", "Vz", "T", "My", "Mz"), map(r6, s[0]))), "b": dict(zip(("N", "Vy", "Vz", "T", "My", "Mz"), map(r6, s[-1]))),
                 "vm_MPa": r6(vm[i]), "at": f"{i / NSUB * 100:.0f}% of the length", "sf": r6(M["fy"] / vm[i]) if vm[i] > 1e-9 else None, "euler_sf": r6(eu / comp) if comp > 1e-9 else None}
+    if q := contract.balance(bal): res["balance"] = q
     return X, U, res
 
 def summarize(M, res):
@@ -266,14 +288,13 @@ def summarize(M, res):
         m["sf"] = min((v["sf"] for v in m["steps"].values() if v["sf"] is not None), default=None)
         m["euler_sf"] = min((v["euler_sf"] for v in m["steps"].values() if v["euler_sf"] is not None), default=None)
     gl = min(((v, k) for k, v in res.pop("bk").items() if v is not None), default=None)
-    res["sf"] = dict(value=sf["value"] if sf else None, required=M["sf_req"], pass_=sf is None or sf["value"] >= M["sf_req"], member=sf and sf["member"], step=sf and sf["step"])
+    res["sf"] = {"value": sf["value"] if sf else None, "required": M["sf_req"], "member": sf and sf["member"], "step": sf and sf["step"], "pass": sf is None or sf["value"] >= M["sf_req"]}
     res["buckling"] = {"global": gl and {"value": r6(gl[0]), "step": gl[1]}, "member": eu, "required": M["bk_req"]}
     res["buckling"]["pass"] = all(x is None or x["value"] >= M["bk_req"] for x in (res["buckling"]["global"], eu))
-    res["sf"]["pass"] = res["sf"].pop("pass_")
     md = max(((v["max_disp_mm"], v.get("max_disp_node"), k) for k, v in res["steps"].items()), default=None, key=lambda x: x[0])
     res["max_disp"] = {"value": md[0], "node": md[1], "step": md[2]} if md else None  # the frame's largest displacement over every step, shown with the SF and buckling
     res["mass_kg"] = r6(1e3 * M["rho"] * sum(m["p"]["A"] * m["L"] for m in M["mem"])) if M["rho"] else None
-    res["pass"] = bool(res["sf"]["pass"] and res["buckling"]["pass"])
+    res["pass"] = bool(res["sf"]["pass"] and res["buckling"]["pass"] and not contract.unbalanced(res))
     res["analysis"] = "frame"; res["note"] = "linear, small displacement, Euler-Bernoulli (no shear deformation), nodal loads and self weight only"
 
 def round_tol(res):  # solve round-off: 1e-9 of the largest applied/reaction force or moment (the report prints numbers under it as 0)
@@ -332,10 +353,10 @@ def picture(M, X, U, res, path):
     fig.subplots_adjust(bottom=.1)
     os.makedirs(os.path.dirname(path), exist_ok=True); fig.savefig(path, dpi=110); plt.close(fig)
 
-def model_lines(S):  # what the result rests on, as the solid parts' report lists it (engine.model_lines): material, supports, loads
+def model_lines(S):  # what the result rests on, as the solid parts' report lists it (record.model_lines): material, supports, loads
     mt, fr = S.get("material") or {}, S.get("frame") or {}
     dw = lambda d: ", ".join("xyz"[k - 1] if k <= 3 else "r" + "xyz"[k - 4] for k in d if isinstance(k, int) and 1 <= k <= 6)
-    o = [f"- Material: {mt.get('name') or 'unnamed'} (E {mt.get('E_MPa')} MPa, nu {mt.get('nu')}, yield {mt.get('yield_MPa')} MPa" + (f", density {mt['density_t_mm3']:g} t/mm3" if mt.get("density_t_mm3") else "") + ")"]
+    o = [f"- Material: {mt.get('name') or 'unnamed'} (E {mt.get('E_MPa')} MPa, nu {mt.get('nu')}, yield {mt.get('yield_MPa')} MPa" + (f", density {mt['density_t_mm3'] * 1e12:g} kg/m3" if mt.get("density_t_mm3") else "") + ")" + (f". Own material: your value, {mt.get('source_date')} | {mt.get('source')}" if mt.get("own") is True else "")]
     o.append("- Supports: " + "; ".join(f"node {x.get('node')} held in {'all dofs' if sorted(x.get('dofs') or []) == [1, 2, 3, 4, 5, 6] else dw(x.get('dofs') or [])}" for x in fr.get("supports") or []))
     ld = lambda l: f"node {l.get('node')}" + (f" force {l['force']} N" if l.get("force") else "") + (f" moment {l['moment']} N mm" if l.get("moment") else "")
     lds = [ld(l) for l in fr.get("loads") or []] + [f"[{st.get('name')}] {ld(l)}" for st in fr.get("steps") or [] for l in st.get("loads") or []]
@@ -377,7 +398,7 @@ def main():
     if len(sys.argv) < 2: die(5, "usage: python frame.py <part_dir> [check]")
     p = os.path.join(P, "setup.json")
     if not os.path.exists(p): die(5, f"setup.json not found in {P}")
-    try: S = json.load(open(p, encoding="utf-8"))
+    try: ran = open(p, "rb").read(); S = json.loads(ran.decode("utf-8"))
     except ValueError as e: die(5, f"setup.json is not valid JSON: {e}")
     M, errs = parse(S)
     if errs: die(5, *errs)
@@ -386,6 +407,9 @@ def main():
         os.makedirs(P, exist_ok=True); log(f"{len(M['mem'])} members, {len(M['nm'])} nodes, {len(M['steps'])} step(s)")
         X, U, res = analyse(M); summarize(M, res); snap_roundoff(res)
         res["equilibrium_max_pct"] = max(max(e["force_residual_pct"] or 0, e["moment_residual_pct"] or 0) for e in res["equilibrium"].values())
+        res["ratchet"] = contract.version()
+        if (n := os.environ.get("RATCHET_STEP", "")).isdigit(): res["for_step"] = int(n)  # as in engine.py
+        contract.keep_ran(P, ran)  # as in engine.py
         json.dump(res, open(os.path.join(P, "results.json"), "w", encoding="utf-8"), indent=1)
         try: picture(M, X, U, res, os.path.join(P, "pics", "frame.png"))
         except Exception as e: log(f"WARNING: picture failed: {e}")
@@ -394,7 +418,6 @@ def main():
         g3 = lambda d: "none" if not d or d.get("value") is None else f"{d['value']:.3g}"
         log(f"{'PASS' if res['pass'] else 'FAIL'}: yield SF {g3(res['sf'])} (need {M['sf_req']:g}), buckling: whole frame {g3(res['buckling']['global'])}, weakest member {g3(res['buckling']['member'])} (need {M['bk_req']:g})")
         return 0 if res["pass"] else 1
-    except SystemExit: raise
     except Exception:
         import traceback; die(2, "unexpected failure: " + " | ".join(traceback.format_exc().strip().splitlines()[-3:]))
 

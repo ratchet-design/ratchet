@@ -1,0 +1,46 @@
+{
+ "name": "static-cantilever-tip-force",
+ "type": "static",
+ "title": "Cantilever with a tip force",
+ "tests": "force load, built-in end, bending stress and deflection",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "200 x 10 x 10 mm, root x=0 clamped",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "100 N in -z on the end face",
+ "expected": [
+  {
+   "name": "uz_tip",
+   "value": -1.6030600000000002,
+   "unit": "mm",
+   "tol_pct": 1,
+   "tol_reason": "beam theory against 3D, < 0.5 %",
+   "at": {
+    "probe": "uz_tip"
+   },
+   "where": "mean uz over the end face"
+  },
+  {
+   "name": "sxx_mid",
+   "value": 60.0,
+   "unit": "MPa",
+   "tol_pct": 2,
+   "tol_reason": "away from both ends; mesh",
+   "at": {
+    "probe": "sxx_mid"
+   },
+   "where": "mean sxx on the top face, x 95..105"
+  }
+ ],
+ "source": {
+  "ref": "Timoshenko beam: PL^3/3EI + PL/(kappa G A), kappa=10(1+nu)/(12+11nu) (Cowper 1966)"
+ },
+ "independent": "Timoshenko beam FE, 40 elements",
+ "limits": "Slender (L/h=20): shear adds 0.2 %. The clamped face restrains Poisson strain (0.1 %). Quadratic tets need 2 through the depth."
+}

@@ -1,7 +1,7 @@
 """Checks fdm.py. Closed form on synthetic tensors (no engine), then one native engine run on a tension bar.
 Bar 100x20x10 along x, 3000 N tension: s = 15 MPa, Z = 30 -> build along x n = 2.0, along y and z the cap, away from the ends.
 Usage: python tests/test_fdm.py"""
-import json, os, shutil, subprocess, sys, tempfile
+import json, os, shutil, sys, tempfile
 import numpy as np
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, APP)
 import fdm

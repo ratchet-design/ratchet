@@ -2,16 +2,13 @@
 F1 inspect's face list gives a cylinder face its CAD radius, so the console's face card never fits one from a mesh (Ø 10 bore read 91.52)."""
 import json, subprocess, sys, tempfile
 from pathlib import Path
+from testkit import FAIL, ok as check
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE / "console"))
 import server as console  # noqa: E402  (STEP_STUB: cad/part.py of an uploaded part)
 import gmsh  # noqa: E402
 
-fails = 0
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
 
 with tempfile.TemporaryDirectory() as td:
     wd = Path(td) / "part"; (wd / "inputs").mkdir(parents=True); (wd / "cad").mkdir()
@@ -25,4 +22,4 @@ with tempfile.TemporaryDirectory() as td:
     check("F1 the bore face carries its CAD radius 5 mm", len(cyl) >= 1 and all(abs(f.get("radius", 0) - 5) < 1e-6 for f in cyl), (r.stderr[-400:], cyl))
     check("F1 planar faces get no radius", all("radius" not in f for f in faces if f["type"] == "Plane"), faces)
 
-print("FAILED" if fails else "all r44 checks passed"); sys.exit(1 if fails else 0)
+print("FAILED" if FAIL else "all r44 checks passed"); sys.exit(1 if FAIL else 0)

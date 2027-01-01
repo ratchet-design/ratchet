@@ -2,17 +2,13 @@
 F1 the part bundle carries the library keys of the brief's and the setup's material ("steel" and "A36" are one entry);
 F3 an MCP run refused at the node limit reads as a refusal, not "invalid setup";
 F6 a profile wall cut by an extruded spline is named (SurfaceOfExtrusion), not "Unknown"."""
-import json, os, subprocess, sys, tempfile, time
+import json, subprocess, sys, tempfile, time
 from pathlib import Path
+from testkit import FAIL, ok as check
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE / "console"))
 import server as console  # noqa: E402
-
-fails = 0
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
 
 
 # one library entry, two names
@@ -31,7 +27,7 @@ if M:
     with tempfile.TemporaryDirectory() as td:
         pd = Path(td) / "p"; (pd / ".mcp").mkdir(parents=True); (pd / "inputs").mkdir()
         (pd / "inputs" / "part.step").write_text("x")
-        (pd / ".mcp" / "job.json").write_text(json.dumps({"pid": 999999, "started": time.time()}))
+        (pd / ".mcp" / "job.json").write_text(json.dumps({**console.oskit.process(), "started": time.time()}))
         (pd / ".mcp" / "rc").write_text("5")
         (pd / ".mcp" / "engine.out").write_text("[mesh] ERROR: [coarse] NODE_LIMIT level=coarse nodes=1009128 cap=500000 size_mm=3.0: the coarse mesh at mesh.size_mm 0.9 mm has 1009128 nodes, over this account's limit of 500000\n")
         st, det = M.state(pd)
@@ -63,7 +59,7 @@ if gmsh:
 
 # a cutout ring that hugs the domain edge is moved just outside it (no sliver faces, no bulge past the domain)
 try:
-    import recon, shapely
+    import recon
     from shapely.geometry import Point, Polygon, box
 except ImportError as ex:
     recon = None; print(f"F6 cut_ring skipped ({ex})")
@@ -77,4 +73,4 @@ if recon:
     moved = [p for p in out if not D.contains(Point(p)) and abs(D.boundary.distance(Point(p)) - eps_) < 1e-3]
     check("F6 the points that hugged the edge sit eps outside it", len(moved) >= 2, out)
 
-print("FAILED" if fails else "all r45 checks passed"); sys.exit(1 if fails else 0)
+print("FAILED" if FAIL else "all r45 checks passed"); sys.exit(1 if FAIL else 0)

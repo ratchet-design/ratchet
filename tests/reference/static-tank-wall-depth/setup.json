@@ -1,0 +1,67 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 7,
+  "curvature_pts": 0
+ },
+ "regions": {
+  "FLOOR": {
+   "plane": {
+    "axis": "z",
+    "at": 0
+   }
+  },
+  "WET": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "TOP": {
+   "plane": {
+    "axis": "z",
+    "at": 400
+   }
+  }
+ },
+ "bcs": [
+  {
+   "name": "floor",
+   "region": "FLOOR",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "pressure",
+   "region": "WET",
+   "depth": {
+    "from": [
+     0,
+     0,
+     300
+    ],
+    "MPa_per_mm": 0.00981
+   }
+  }
+ ],
+ "probes": {
+  "ux_top": {
+   "region": "TOP",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "mean"
+  }
+ }
+}

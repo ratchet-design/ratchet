@@ -1,0 +1,37 @@
+{
+ "name": "harmonic-cantilever-tip-force",
+ "type": "harmonic",
+ "title": "Cantilever shaken at the tip",
+ "tests": "resonance of a continuous body under a force",
+ "analysis": "harmonic",
+ "needs": [
+  "harmonic response analysis"
+ ],
+ "geometry": "200 x 10 x 5 mm, x=0 clamped",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "1 N sine force along z on the tip face, 50 to 150 Hz, damping ratio 0.02",
+ "expected": [
+  {
+   "name": "uz_peak",
+   "value": 3.1069267420343762,
+   "unit": "mm",
+   "tol_pct": 2,
+   "tol_reason": "mesh and beam theory",
+   "at": {
+    "probe": "uz_peak"
+   },
+   "where": "largest uz amplitude of the tip face over the range"
+  }
+ ],
+ "source": {
+  "ref": "Euler-Bernoulli modal superposition (Blevins table 8-1 mode shapes)"
+ },
+ "independent": "beam FE frequency response",
+ "limits": "Beam against 3D shifts the frequency by 0.2 %, not the peak height. 4 mm tets."
+}

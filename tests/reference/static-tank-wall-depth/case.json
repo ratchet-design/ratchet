@@ -1,0 +1,73 @@
+{
+ "name": "static-tank-wall-depth",
+ "type": "static",
+ "title": "Tank wall under water pressure",
+ "tests": "pressure that grows with depth and is 0 above the free surface",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "strip of a wall, 20 thick (x), 20 wide (y), 400 high (z), clamped at the floor",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "water of 1000 times normal weight from z=300 down",
+ "expected": [
+  {
+   "name": "ux_top",
+   "value": 8.476502175,
+   "unit": "mm",
+   "tol_pct": 1,
+   "tol_reason": "global",
+   "at": {
+    "probe": "ux_top"
+   },
+   "where": "mean ux over the top"
+  },
+  {
+   "name": "floor_N",
+   "value": 8828.999999999998,
+   "unit": "N",
+   "tol_pct": 0.5,
+   "tol_reason": "statics",
+   "at": {
+    "result": [
+     "levels",
+     "fine",
+     "reactions",
+     "floor",
+     "static",
+     "force"
+    ],
+    "index": 0
+   },
+   "where": "force of the floor"
+  },
+  {
+   "name": "floor_Nmm",
+   "value": 882900.0,
+   "unit": "N mm",
+   "tol_pct": 0.5,
+   "tol_reason": "statics",
+   "at": {
+    "result": [
+     "levels",
+     "fine",
+     "reactions",
+     "floor",
+     "static",
+     "moment"
+    ],
+    "index": 1
+   },
+   "where": "moment of the floor about the centre of the clamped face"
+  }
+ ],
+ "source": {
+  "ref": "cantilever with a triangular load: M = q b h^3 / 6, w = q b h^5 / (30 E I) + slope x (H - h) (Roark, Table 8.1), plus shear"
+ },
+ "independent": "beam FE with the load integrated per element",
+ "limits": "beam theory for a narrow strip (free sides)."
+}

@@ -1,0 +1,94 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "elastic strip",
+  "E_MPa": 200000,
+  "nu": 0.0,
+  "yield_MPa": 1000000,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 2,
+  "split_planes": [
+   {
+    "axis": "x",
+    "at": 50
+   }
+  ]
+ },
+ "nonlinear": {
+  "large_deflection": true
+ },
+ "regions": {
+  "ROOT": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "END": {
+   "plane": {
+    "axis": "x",
+    "at": 100
+   }
+  },
+  "MID": {
+   "plane": {
+    "axis": "x",
+    "at": 50
+   }
+  },
+  "FAR": {
+   "plane": {
+    "axis": "x",
+    "at": 100
+   }
+  },
+  "TOP": {
+   "plane": {
+    "axis": "z",
+    "at": 1
+   }
+  }
+ },
+ "bcs": [
+  {
+   "region": "ROOT",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "remote",
+   "region": "END",
+   "force": [
+    0,
+    0,
+    0
+   ],
+   "moment": [
+    0,
+    16755.16,
+    0
+   ]
+  }
+ ],
+ "probes": {
+  "uz_tip": {
+   "region": "END",
+   "field": "U",
+   "comp": "uz",
+   "reduce": "mean"
+  },
+  "ux_tip": {
+   "region": "END",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "mean"
+  }
+ }
+}

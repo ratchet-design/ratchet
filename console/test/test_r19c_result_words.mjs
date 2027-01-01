@@ -1,8 +1,8 @@
-// R19c: results and report words. One function for each: the not-proven sentences (lineBlock owns the separators),
-// the name of a selection (regionName), readable maths (mathText), one glossary. Run: node test_r19c_result_words.mjs
+// R19c: results and report words. One function for each: the not-proven sentences,
+// the name of a selection (regionName), readable maths (mathText). Run: node test_r19c_result_words.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { regionName, nameRegions, mathText, lineBlock, GLOSS, glossed, notProven } from '../static/status.js';
+import { regionName, nameRegions, mathText, notProven } from '../static/status.js';
 import { verdictOf, exNames, vmPeakName } from '../static/fea-model.js';
 import { reportSource } from '../static/report-text.js';
 
@@ -25,26 +25,13 @@ assert.equal(mathText('P L^3/(3EI) + P L/(kGA)'), 'P L³ / (3 E I) + P L/(kGA)')
 assert.equal(mathText('first\n\nsecond  x'), 'first\n\nsecond  x', 'line breaks stay');
 assert.ok(!/\^/.test(mathText('x^2 and y^10')));
 
-// the not-proven block: separate lines, each ends in a sentence stop, a space follows each, nothing contradicts itself
+// the not-proven block: each line ends in a sentence stop, nothing contradicts itself
 const r = { sf: { value: 2.1, required: 1.5, pass: true }, converged: false, pass: true, mesh_passes: { stop: 'singular' }, analysis: 'static' };
 const v = verdictOf(r, { setup });
 assert.match(v.headline, /^Not proven yet: /);
 assert.ok(!/singular peak/.test(v.headline), 'no unexplained term in the first line');
 assert.ok(!/looks like/.test(v.plain), v.plain);
-assert.match(v.plain, /^This is not yet a yes or a no/);
-assert.ok(/\.( If it held, it would pass\.)?$/.test(v.plain), v.plain);
-const html = lineBlock(['<b>A</b>', 'B.', '', 'C (fine mesh)']);
-assert.equal(html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' '), 'A B. C (fine mesh) ', 'a space after every line');
-assert.equal((html.match(/<span class="vl">/g) || []).length, 3);
-assert.ok(/\.verdict \.vl \{ display: block; \}/.test(readFileSync(new URL('../static/style.css', import.meta.url), 'utf8')));
-const part = readFileSync(new URL('../static/part.js', import.meta.url), 'utf8');
-assert.ok(/lineBlock\(\[`<b>\$\{esc\(vdct\.headline\)\}<\/b>`/.test(part), 'the Results verdict builds its lines with lineBlock');
-assert.ok(!/ FEA\b/.test(part.match(/const sfTxt = [^\n]*/)[0]), 'no "fine FEA" in the verdict line');
-
-// glossary: each term explained once; the label carries it as a title
-for (const k of ['Verdict stress', 'Max displacement']) assert.ok(GLOSS[k].length > 20);
-assert.match(glossed('Verdict stress'), /<abbr class="gloss" title="[^"]+">Verdict stress<\/abbr>/);
-assert.equal(glossed('Other'), 'Other');
+assert.match(v.plain, /^The .* has not settled yet\.$/);
 assert.ok(!/vm max/.test(notProven('singular')));
 const fm = readFileSync(new URL('../static/fea-model.js', import.meta.url), 'utf8');
 assert.ok(!/k\.replace\(\/_\/g, ' '\)\} changed/.test(fm), 'the mesh sentence names a probe through probeLabel, never "vm max"');

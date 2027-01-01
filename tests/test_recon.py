@@ -238,7 +238,6 @@ def run_unit():  # subprocess side: fast synthetic regression checks (no FEA, no
         finally:
             shutil.rmtree(d, ignore_errors=True)
     # cut_done: a boolean that left the cutout's material in place (loop-16 bad spline seam) is detected, a real cut passes
-    from build123d import Box, Cylinder, Pos
     blk = Box(40, 20, 10); sk = {"plane": {"origin": [0, 0, 0], "normal": [0, 0, 1], "x_dir": [1, 0, 0]}, "loops": [[{"kind": "circle", "center": [0, 0], "r": 5}]]}
     hole = blk.cut(Cylinder(5, 30))
     assert not recon.cut_done(blk, blk, sk, np.array([0, 0, 1.0]), np.array([0, 0, 0.0])) and recon.cut_done(blk, hole, sk, np.array([0, 0, 1.0]), np.array([0, 0, 0.0]))
@@ -312,7 +311,6 @@ def run_unit():  # subprocess side: fast synthetic regression checks (no FEA, no
         print("unconverged topo with --allow-unconverged: not refused, runs on to the stubbed engine failure, cad/ restored: PASS")
     finally: shutil.rmtree(d, ignore_errors=True)
     # the setup's region face ids are remapped to the rebuilt part by geometry; an ambiguous, missing or duplicate match is refused
-    import recon
     F = lambda i, t, a, c, n, bb: {"id": i, "type": t, "area_mm2": a, "centroid": c, "normal": n, "bbox": bb}
     orig = [F(1, "Plane", 400.0, [0, 0, 0], [0, 0, 1], [-10, -10, 0, 10, 10, 0]), F(2, "Plane", 400.0, [0, 0, 4], [0, 0, -1], [-10, -10, 4, 10, 10, 4]),
             F(3, "Cylinder", 120.0, [20, 0, 2], None, [18, -3, 0, 22, 3, 4])]
@@ -321,6 +319,7 @@ def run_unit():  # subprocess side: fast synthetic regression checks (no FEA, no
     setup = {"regions": {"base": {"faces": [1, 3]}, "top": {"and": [{"faces": [2]}]}}, "mating_parts": [{"name": "PLATE", "faces": [99]}], "bcs": [{"region": "base"}]}
     assert recon.face_refs(setup) == {1, 2, 3}, recon.face_refs(setup)
     mp = recon.remap_faces(orig, new, {1, 2, 3}); assert mp == {1: 11, 2: 12, 3: 13}, mp
+    arc = F(14, "Cylinder", 130.0, [20, 0.8, 2], None, [16, -5, 0, 24, 5, 4]); assert recon.remap_faces(orig, new + [arc], {3}) == {3: 13}, "a bore that did not change wins over an arc of the new outline around it"
     rs = recon.remap_setup(setup, mp)
     assert rs["regions"] == {"base": {"faces": [11, 13]}, "top": {"and": [{"faces": [12]}]}} and rs["mating_parts"] == setup["mating_parts"] and rs["bcs"] == setup["bcs"], rs
     assert setup["regions"]["base"]["faces"] == [1, 3], "remap_setup must not change its input"

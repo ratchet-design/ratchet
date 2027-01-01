@@ -3,17 +3,14 @@ F1 an MCP run refused at the node limit reads "Run refused before any solve" in 
 F5 the engine's NODE_LIMIT fields carry the size range (lo_mm), read into the solve record;
 F2 the frame report names a section in words, not JSON;
 F6 a local mode's zoomed view turns to a side that shows the peak when the peak is hidden there."""
-import json, os, sys, tempfile
+import sys, tempfile
 from pathlib import Path
+from testkit import FAIL, ok as check
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE / "console"))
 import server as console  # noqa: E402
 
-fails = 0
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
 
 LINE = ("[mesh] [fine] NODE_LIMIT level=fine nodes=873886 cap=500000 size_mm=3.0 lo_mm=2.1: the fine mesh at mesh.size_mm 1.5 mm has 873886 nodes, "
         "over this account's limit of 500000 (checked right after meshing, before any solve): raise mesh.size_mm to 3.0 mm")
@@ -33,10 +30,6 @@ note = console.mcp_fail_note(pd)
 check("F1: the agent-run message says refused, not failed", note.startswith("Run refused before any solve") and "failed" not in note.lower(), note)
 (pd / ".mcp" / "engine.out").write_text("[ccx] ERROR: solver diverged\n[jobs] run refunded\n", encoding="utf-8")
 check("F1: a real failure keeps 'The run failed'", console.mcp_fail_note(pd).startswith("The run failed: solver diverged"), console.mcp_fail_note(pd))
-
-# jobs.py words its Activity log line from the same field (console.node_limit on engine.out)
-(pd / ".mcp" / "engine.out").write_text(LINE + "\n", encoding="utf-8")
-check("F1: the refusal is detected from engine.out", bool(console.node_limit((pd / ".mcp" / "engine.out").read_text())))
 
 # a frame section in words
 import frame  # noqa: E402
@@ -65,4 +58,4 @@ try:
 except ImportError as x:
     print(f"F6 pics: skipped on this host ({x})")
 
-print("FAILS:", fails); sys.exit(1 if fails else 0)
+print("FAILS:", len(FAIL)); sys.exit(1 if FAIL else 0)

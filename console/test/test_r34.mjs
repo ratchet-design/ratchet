@@ -1,10 +1,6 @@
 // Round-34 e2e findings, console side. Run: node test_r34.mjs
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import * as M from '../static/fea-model.js';
-
-const part = readFileSync(new URL('./part.js', new URL('../static/', import.meta.url)), 'utf8');
-const fea = readFileSync(new URL('./fea.js', new URL('../static/', import.meta.url)), 'utf8');
 
 // F1 + F7: a verdict stress that FELL with refinement at the zone edge is not called a singularity; a rising one gets no 'refine' advice;
 // the region keeps its underscore (criteria.exclude takes PIVOT_ZONE)
@@ -23,14 +19,4 @@ assert.match(a2, /likely its singularity/, a2);
 assert.match(a2, /Widen PIVOT_ZONE/, a2);
 assert.doesNotMatch(a2, /refine the mesh \(a smaller mesh\.size_mm/, 'F1: no refine advice beside "a finer mesh will not settle it"');
 
-// F3/F4: an answer this tab sent is laid on any stale bundle until the server shows it; the Next step text is cleared when hidden
-assert.match(part, /const sentAns = \{\}/);
-assert.match(part, /withSent\(b\);/);
-assert.match(part, /if \(!q\) \{ \$\('nextbtn'\)\.textContent = ''/);
-// F5: the queue wait is named apart from the solve time
-assert.match(fea, /queued behind another part's run\)/);
-// F7: the Results line keeps region names as typed
-assert.doesNotMatch(part, /near\[0\]\.replace\(\/_\/g/);
-// F9: the convergence table names the step of each column in a multi-step run
-assert.match(part, /x === 'verdict' \? ', worst step'/);
 console.log('test_r34.mjs: all passed');

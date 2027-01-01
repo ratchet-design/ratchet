@@ -1,0 +1,31 @@
+{
+ "name": "beam-shock",
+ "order": 14,
+ "title": "Beam under a shock",
+ "text": [
+  "A flat steel bar resting on both ends, hit by a shock given as a spectrum: 10 g at 100 Hz, 100 g from 1,000 Hz.",
+  "A shock spectrum gives the largest answer of the part without following the hit in time."
+ ],
+ "analysis": "shock",
+ "material": "Structural steel A36 (E 200 GPa, yield 250 MPa; Poisson's ratio 0.3 as in the textbook)",
+ "reference": "shock-pinned-beam",
+ "answers": [
+  {
+   "what": "Middle moves, largest",
+   "value": 0.11056,
+   "kind": "len",
+   "at": {
+    "probe": "uz_mid"
+   }
+  },
+  {
+   "what": "Stress in the middle, largest",
+   "value": 13.7574,
+   "kind": "stress",
+   "at": {
+    "probe": "sxx_mid"
+   }
+  }
+ ],
+ "source": "modes n=1,3,5 of a pinned beam (Blevins), participation times mid-span value 4/(n pi), srss"
+}

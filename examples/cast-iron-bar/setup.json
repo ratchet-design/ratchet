@@ -1,0 +1,111 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "EN-GJL-250"
+ },
+ "mesh": {
+  "size_mm": 4
+ },
+ "regions": {
+  "BOT": {
+   "plane": {
+    "axis": "z",
+    "at": 0
+   }
+  },
+  "TOP": {
+   "plane": {
+    "axis": "z",
+    "at": 100
+   }
+  },
+  "MID": {
+   "box": {
+    "x": [
+     -6,
+     6
+    ],
+    "y": [
+     -6,
+     6
+    ],
+    "z": [
+     47,
+     53
+    ]
+   }
+  }
+ },
+ "bcs": [
+  {
+   "region": "BOT",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "name": "pull",
+   "loads": [
+    {
+     "type": "force",
+     "region": "TOP",
+     "vector": [
+      0,
+      0,
+      10000
+     ]
+    }
+   ]
+  },
+  {
+   "name": "push",
+   "loads": [
+    {
+     "type": "force",
+     "region": "TOP",
+     "vector": [
+      0,
+      0,
+      -36000
+     ]
+    }
+   ]
+  }
+ ],
+ "probes": {
+  "vm": {
+   "region": "MID",
+   "field": "S",
+   "comp": "mises",
+   "reduce": "max"
+  },
+  "s_pull": {
+   "region": "MID",
+   "field": "S",
+   "comp": "szz",
+   "reduce": "mean",
+   "step": "pull"
+  },
+  "s_push": {
+   "region": "MID",
+   "field": "S",
+   "comp": "szz",
+   "reduce": "mean",
+   "step": "push"
+  }
+ },
+ "convergence": {
+  "probes": [
+   "vm"
+  ],
+  "tol_pct": 5
+ },
+ "criteria": {
+  "stress_probe": "vm",
+  "sf_required": 2
+ }
+}

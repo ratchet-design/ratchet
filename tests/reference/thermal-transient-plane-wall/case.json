@@ -1,0 +1,50 @@
+{
+ "name": "thermal-transient-plane-wall",
+ "type": "thermal-transient",
+ "title": "Hot wall quenched on both faces (Bi = 1)",
+ "tests": "temperature gradient inside a body over time",
+ "analysis": "thermal",
+ "needs": [
+  "thermal analysis over time"
+ ],
+ "geometry": "100 mm wall modelled as a 100 x 10 x 10 mm bar, sides insulated",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.8e-09,
+  "conductivity_W_mK": 20,
+  "specific_heat_J_kgK": 500
+ },
+ "loads": "starts at 500 C; both ends film h=400 W/m2K to 20 C; read at Fo = 0.5 (243.75 s)",
+ "expected": [
+  {
+   "name": "T_mid",
+   "value": 390.81266404342864,
+   "unit": "C",
+   "tol_pct": 0.5,
+   "tol_reason": "time step and mesh",
+   "at": {
+    "probe": "T_mid"
+   },
+   "where": "mean on the mid plane x=0 at 243.75 s"
+  },
+  {
+   "name": "T_face",
+   "value": 262.17052539001395,
+   "unit": "C",
+   "tol_pct": 0.5,
+   "tol_reason": "time step and mesh",
+   "at": {
+    "probe": "T_face"
+   },
+   "where": "mean on the face x=50 at 243.75 s"
+  }
+ ],
+ "source": {
+  "ref": "Carslaw & Jaeger, plane wall with convection: series solution"
+ },
+ "independent": "1D finite elements, Crank-Nicolson",
+ "limits": "1D field; 4 mm elements, 2.5 s steps."
+}

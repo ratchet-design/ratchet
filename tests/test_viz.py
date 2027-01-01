@@ -58,6 +58,11 @@ def test_multistep_excluded_and_midside():
         assert np.allclose(v["ranges"]["mises"], [100.0, 200.0], rtol=1e-3), v["ranges"]["mises"]
         assert np.allclose(v["ranges"]["sf"], [1.5, 3.0], rtol=1e-3), v["ranges"]["sf"]
         assert np.allclose(v["ranges"]["fatigue_n"], [1.4, 2.5], rtol=1e-3), v["ranges"]["fatigue_n"]  # the fatigue legend min is n_min (excluded node 1 left out), not a vertex blend
+        # the engine makes what depends on the mesh alone while the solver works: the same files, byte for byte, and the same again when that failed
+        read = lambda: {f: open(os.path.join(p, "viz", f), "rb").read() for f in sorted(os.listdir(os.path.join(p, "viz"))) if f.endswith(".json")}
+        was, made = read(), {}; got = viz.shape(p, "fine", {}, made); assert len(was) > 1 and len(made) >= 5
+        for give in (lambda m: (m.update(made), got)[1], lambda m: None):
+            shutil.rmtree(os.path.join(p, "viz")); viz.main(p, "fine", preloaded={"shape": give}); assert read() == was
         assert np.allclose(v1["ranges"]["mises"], [40.0, 50.0], rtol=1e-3), v1["ranges"]["mises"]
         # max principal (here = sxx) leaves the excluded nodes (500 MPa) out of its legend too, as von Mises does
         assert np.allclose(v["ranges"]["s1"], [100.0, 200.0], rtol=1e-3), v["ranges"]["s1"]
@@ -69,24 +74,28 @@ def test_multistep_excluded_and_midside():
         import pics  # every field viz writes must have a legend range pics can draw it with (a field pics renders but the legend misses is a blank key)
         assert [f_ for f_ in v["fields"] if f_ in pics.FIELDS and f_ not in v["ranges"]] == [], (sorted(v["fields"]), sorted(v["ranges"]))
         assert {"mises", "sf", "fatigue_n", "umag"} <= set(v["fields"]) & set(pics.FIELDS), sorted(v["fields"])  # the fixture really exercises the check
-        assert not any("_all_nodes_" in k for k in v), "legacy keys must be gone"
         print("multistep_excluded_and_midside: PASS")
     finally:
         shutil.rmtree(d, ignore_errors=True)
+
+
+def _one_tet(d, setup):  # a part folder with one tet10, its setup and no excluded node
+    p = os.path.join(d, "p")
+    os.makedirs(os.path.join(p, "mesh")); os.makedirs(os.path.join(p, "fea", "fine"))
+    c = np.array([[0, 0, 0], [10, 0, 0], [0, 10, 0], [0, 0, 10]], float)
+    X = np.vstack([c, [(c[i] + c[j]) / 2 for i, j in ((0, 1), (1, 2), (0, 2), (0, 3), (1, 3), (2, 3))]])
+    inp = ["*NODE"] + [f"{i+1}, {x[0]}, {x[1]}, {x[2]}" for i, x in enumerate(X)] + ["*ELEMENT, TYPE=C3D10, ELSET=EALL", "1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10", "*ELSET, ELSET=PART, GENERATE", "1, 1"]
+    open(os.path.join(p, "mesh", "part-fine.inp"), "w").write("\n".join(inp) + "\n")
+    json.dump(setup, open(os.path.join(p, "setup.json"), "w"))
+    json.dump([], open(os.path.join(p, "fea", "fine", "excluded.json"), "w"))
+    return p
 
 
 def test_buckle_mode_numbers():
     """A negative buckling factor is a real mode; Mode k and its label carry bfk, never the k-th positive one."""
     d = tempfile.mkdtemp(prefix="viz-buckle-")
     try:
-        p = os.path.join(d, "p")
-        os.makedirs(os.path.join(p, "mesh")); os.makedirs(os.path.join(p, "fea", "fine"))
-        c = np.array([[0, 0, 0], [10, 0, 0], [0, 10, 0], [0, 0, 10]], float)
-        X = np.vstack([c, [(c[i] + c[j]) / 2 for i, j in ((0, 1), (1, 2), (0, 2), (0, 3), (1, 3), (2, 3))]])
-        inp = ["*NODE"] + [f"{i+1}, {x[0]}, {x[1]}, {x[2]}" for i, x in enumerate(X)] + ["*ELEMENT, TYPE=C3D10, ELSET=EALL", "1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10", "*ELSET, ELSET=PART, GENERATE", "1, 1"]
-        open(os.path.join(p, "mesh", "part-fine.inp"), "w").write("\n".join(inp) + "\n")
-        json.dump({"analysis": "buckle", "buckle": 3, "material": {"yield_MPa": 300.0}}, open(os.path.join(p, "setup.json"), "w"))
-        json.dump([], open(os.path.join(p, "fea", "fine", "excluded.json"), "w"))
+        p = _one_tet(d, {"analysis": "buckle", "buckle": 3, "material": {"yield_MPa": 300.0}})
         def blk(fac, k):  # frd factors are 1000x the load factor (engine.py BS = 1e-3)
             return f" 100CL  10{k} {fac * 1000:12.5E}\n -4  DISP        4\n" + "".join(f" -1{n:10d}" + "".join(f"{v:12.5E}" for v in (0.0, 0.0, 0.1 * (k + 1) * (n % 3 + 1))) + "\n" for n in range(1, 11)) + " -3\n"
         open(os.path.join(p, "fea", "fine", "job.frd"), "wb").write("".join(blk(f, k) for k, f in enumerate([0.0, -769.66, -176.81, 8996.3])).encode())
@@ -104,14 +113,7 @@ def test_modal_hz_labels_five_figures():
     """A modal mode label gives the frequency to 5 significant figures, as the engine log and report do (834.51 Hz, not 834.5)."""
     d = tempfile.mkdtemp(prefix="viz-modal-")
     try:
-        p = os.path.join(d, "p")
-        os.makedirs(os.path.join(p, "mesh")); os.makedirs(os.path.join(p, "fea", "fine"))
-        c = np.array([[0, 0, 0], [10, 0, 0], [0, 10, 0], [0, 0, 10]], float)
-        X = np.vstack([c, [(c[i] + c[j]) / 2 for i, j in ((0, 1), (1, 2), (0, 2), (0, 3), (1, 3), (2, 3))]])
-        inp = ["*NODE"] + [f"{i+1}, {x[0]}, {x[1]}, {x[2]}" for i, x in enumerate(X)] + ["*ELEMENT, TYPE=C3D10, ELSET=EALL", "1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10", "*ELSET, ELSET=PART, GENERATE", "1, 1"]
-        open(os.path.join(p, "mesh", "part-fine.inp"), "w").write("\n".join(inp) + "\n")
-        json.dump({"analysis": "modal", "modes": 2, "material": {"yield_MPa": 300.0}}, open(os.path.join(p, "setup.json"), "w"))
-        json.dump([], open(os.path.join(p, "fea", "fine", "excluded.json"), "w"))
+        p = _one_tet(d, {"analysis": "modal", "modes": 2, "material": {"yield_MPa": 300.0}})
         def blk(hz, k):  # modal frd factors are the frequency in Hz (no load scale)
             return f" 100CL  10{k} {hz:12.5E}\n -4  DISP        4\n" + "".join(f" -1{n:10d}" + "".join(f"{v:12.5E}" for v in (0.0, 0.0, 0.1 * (k + 1) * (n % 3 + 1))) + "\n" for n in range(1, 11)) + " -3\n"
         open(os.path.join(p, "fea", "fine", "job.frd"), "wb").write("".join(blk(f, k) for k, f in enumerate([834.512, 1009.87])).encode())
@@ -129,14 +131,7 @@ def test_mode_legend_peak_is_one():
     midsides 6..10 0.2. The peak is a midside, which the corner-only surface never shows, so the legend must come from the node extremes."""
     d = tempfile.mkdtemp(prefix="viz-mode-")
     try:
-        p = os.path.join(d, "p")
-        os.makedirs(os.path.join(p, "mesh")); os.makedirs(os.path.join(p, "fea", "fine"))
-        c = np.array([[0, 0, 0], [10, 0, 0], [0, 10, 0], [0, 0, 10]], float)
-        X = np.vstack([c, [(c[i] + c[j]) / 2 for i, j in ((0, 1), (1, 2), (0, 2), (0, 3), (1, 3), (2, 3))]])
-        inp = ["*NODE"] + [f"{i+1}, {x[0]}, {x[1]}, {x[2]}" for i, x in enumerate(X)] + ["*ELEMENT, TYPE=C3D10, ELSET=EALL", "1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10", "*ELSET, ELSET=PART, GENERATE", "1, 1"]
-        open(os.path.join(p, "mesh", "part-fine.inp"), "w").write("\n".join(inp) + "\n")
-        json.dump({"analysis": "modal", "modes": 1}, open(os.path.join(p, "setup.json"), "w"))
-        json.dump([], open(os.path.join(p, "fea", "fine", "excluded.json"), "w"))
+        p = _one_tet(d, {"analysis": "modal", "modes": 1})
         uz = {n: 0.4 for n in range(1, 5)}; uz.update({5: -1.0}); uz.update({n: 0.2 for n in range(6, 11)})
         rows = "".join(f" -1{n:10d}" + "".join(f"{v:12.5E}" for v in (0.0, 0.0, uz[n])) + "\n" for n in range(1, 11))
         open(os.path.join(p, "fea", "fine", "job.frd"), "wb").write((" 100CL  101 1.00000E+02\n -4  DISP        4\n" + rows + " -3\n").encode())
@@ -161,14 +156,7 @@ def test_each_mode_picture_uses_its_own_eigenvector():
     """F3 (r13 jacket-print-buckle): Mode 1 and Mode 4 pictures showed the same shape. Each mode file must carry its own block, normalised by its own peak."""
     d = tempfile.mkdtemp(prefix="viz-modes-")
     try:
-        p = os.path.join(d, "p")
-        os.makedirs(os.path.join(p, "mesh")); os.makedirs(os.path.join(p, "fea", "fine"))
-        c = np.array([[0, 0, 0], [10, 0, 0], [0, 10, 0], [0, 0, 10]], float)
-        X = np.vstack([c, [(c[i] + c[j]) / 2 for i, j in ((0, 1), (1, 2), (0, 2), (0, 3), (1, 3), (2, 3))]])
-        inp = ["*NODE"] + [f"{i+1}, {x[0]}, {x[1]}, {x[2]}" for i, x in enumerate(X)] + ["*ELEMENT, TYPE=C3D10, ELSET=EALL", "1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10", "*ELSET, ELSET=PART, GENERATE", "1, 1"]
-        open(os.path.join(p, "mesh", "part-fine.inp"), "w").write("\n".join(inp) + "\n")
-        json.dump({"analysis": "buckle", "buckle": 4, "material": {"yield_MPa": 300.0}}, open(os.path.join(p, "setup.json"), "w"))
-        json.dump([], open(os.path.join(p, "fea", "fine", "excluded.json"), "w"))
+        p = _one_tet(d, {"analysis": "buckle", "buckle": 4, "material": {"yield_MPa": 300.0}})
         rng = np.random.default_rng(3)
         shapes = {k: rng.normal(size=(10, 3)) for k in range(4)}  # four distinct eigenvectors, none a scaled copy of another
         def blk(fac, k):
@@ -191,6 +179,38 @@ def test_each_mode_picture_uses_its_own_eigenvector():
 
 
 test_each_mode_picture_uses_its_own_eigenvector()
+
+
+def test_text_of_a_solver_file():
+    r = np.random.default_rng(0)
+    for size, dec in ((3e-4, 12), (0.7, 12), (85.0, 10), (99999.7, 7)):
+        X = np.concatenate([(r.random((200, 3)) * 2 - 1) * size, [[0, size, -size], [size / 1e6, -size / 1e6, -0.0]]])
+        rows = [[x.strip() for x in ln.split(",")] for ln in viz.fixed_text(X, dec, {2: b" \n"}).tobytes().decode().splitlines()]
+        assert rows == [["%.*f" % (dec, x + 0.0) for x in row] for row in X.tolist()], size
+    n = np.array([[1, 20, 999999], [12345, 9999, 10000]])
+    assert viz.fixed_text(n, 0, {1: b",\n", 2: b" \n"}).tobytes() == b"      1,      20,\n 999999 \n  12345,    9999,\n  10000 \n"
+    assert viz.fixed_text(np.empty((0, 4), int)).shape[:2] == (0, 4)
+
+
+test_text_of_a_solver_file()
+
+
+def test_the_drawn_surface_is_round_and_closed():
+    """A ball of eight curved triangles and a box of twelve flat ones: every edge has two triangles, the ball gets as round as its elements are (eight of them hold 0.85 of a ball), flat sides stay as they are, every piece keeps its face."""
+    c = np.array([[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], float) * 10; t = np.array([[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4], [1, 0, 5], [2, 1, 5], [3, 2, 5], [0, 3, 5]])
+    e = sorted({tuple(sorted((a[i], a[(i + 1) % 3]))) for a in t.tolist() for i in range(3)}); m = (c[[a for a, _ in e]] + c[[b for _, b in e]]) / 2; row = {k: 6 + i for i, k in enumerate(e)}
+    tri6 = np.column_stack([t, [[row[tuple(sorted((a[i], a[(i + 1) % 3])))] for i in range(3)] for a in t.tolist()]]); idx = np.arange(len(c) + len(m) + 1) - 1
+    for name, X in (("ball", np.vstack([c, m / np.linalg.norm(m, axis=1)[:, None] * 10])), ("flat", np.vstack([c, m]))):
+        V, T, own, mn, mw = viz.smooth_surface(tri6 + 1, X, idx); E = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=1); _, n = np.unique(E, axis=0, return_counts=True)
+        assert (n == 2).all() and T.max() == len(V) - 1 and len(np.unique(T)) == len(V), name
+        assert np.allclose(mw.sum(1), 1) and mw.min() > -1e-12 and np.linalg.norm((X[idx[mn]] * mw[..., None]).sum(1) - V, axis=1).max() < (1.0 if name == "ball" else 1e-9), name
+        vol = np.einsum("ij,ij->i", V[T[:, 0]], np.cross(V[T[:, 1]], V[T[:, 2]])).sum() / 6; mid = V[T].mean(1)
+        if name == "flat": assert len(T) == 32 and abs(vol - 4000 / 3) < 1e-9 and (np.sign(mid) == np.sign(X[idx[tri6 + 1]][own][:, :3].mean(1))).all(), (len(T), vol)
+        else: assert len(T) > 1000 and 0.84 < vol / (4000 * np.pi / 3) < 0.855 and np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1).max() < 1.6 and np.ptp(np.linalg.norm(V, axis=1)) < 1.1, (len(T), vol, np.ptp(np.linalg.norm(V, axis=1)))
+    print("the_drawn_surface_is_round_and_closed: PASS")
+
+
+test_the_drawn_surface_is_round_and_closed()
 FX =os.environ.get("VIZ_FIXTURE", "/fx/cantilever")
 if os.path.exists(FX):
     d = tempfile.mkdtemp()
@@ -211,4 +231,30 @@ if os.path.exists(FX):
     v = json.load(open(d + "/p/viz/fine.json"))
     assert v["fields"] == {} and v["ranges"] == {}
     shutil.rmtree(d)
+
+
+def test_a_drawing_file_is_plain_json():
+    r = np.random.default_rng(1); n = np.array([0, 7, -1, 12345]); made = {}
+    for top in (3e-13, 2e-7, 0.05, 1.0, 9.99999996, 10.0, 734.2, 5e7, 2e12):
+        a = np.concatenate([(r.random(300) * 2 - 1) * top, [top, -top, 0.0, -0.0, top / 1e9]])
+        d = json.loads(viz.json_bytes({"tag": "x", "n": n, "fields": {"a": a, "none": np.empty(0)}, "steps": [{"id": "x", "of": 0.1}]}, made))
+        assert d["n"] == n.tolist() and d["steps"] == [{"id": "x", "of": 0.1}] and d["fields"]["none"] == [] and np.abs(np.array(d["fields"]["a"]) - a).max() <= 1e-6 * top, top
+    assert json.loads(viz.json_bytes({"a": {"b": np.zeros(3), "c": np.array([1.0, np.nan])}}))["a"]["b"] == [0, 0, 0]
+
+
+def test_a_drawing_is_read_as_it_was_written():
+    r = np.random.default_rng(2); d = tempfile.mkdtemp(prefix="viz-read-"); f = d + "/x.json"; arrays = 0
+    same = lambda a, b: a.keys() == b.keys() and all(same(a[k], b[k]) for k in b) if isinstance(b, dict) else np.array_equal(a, b, equal_nan=True) if isinstance(a, np.ndarray) else a == b
+    for top in (3e-13, 2e-7, 0.05, 1.0, 9.99999996, 734.2, 5e7, 2e12):
+        a = np.concatenate([(r.random(3000) * 2 - 1) * top, [top, -top, 0.0]])
+        x = {"tag": 'a":[ 1', "ids": r.integers(0, 90000, 3000), "excluded": list(range(10000, 13000)), "fields": {"a": a, "first": -abs(a), "gap": np.where(a > 0.9 * top, np.nan, a), "none": np.empty(0)}, "few": [1.5, 2]}
+        open(f, "wb").write(viz.json_bytes(x)); got = viz.load(f); arrays += isinstance(got["fields"]["a"], np.ndarray)
+        assert same(got, json.load(open(f))) and isinstance(got["ids"], np.ndarray) and isinstance(got["excluded"], list), top
+    assert arrays >= 6, arrays  # else every list went the slow way
+    json.dump({"a": [1.5] * 3000, "b": None}, open(f, "w")); assert viz.load(f) == {"a": [1.5] * 3000, "b": None}  # a file of another writer
+    shutil.rmtree(d)
+
+
+test_a_drawing_file_is_plain_json()
+test_a_drawing_is_read_as_it_was_written()
 print("test_viz OK")

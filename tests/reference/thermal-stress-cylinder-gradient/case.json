@@ -1,0 +1,62 @@
+{
+ "name": "thermal-stress-cylinder-gradient",
+ "type": "thermal-stress",
+ "title": "Thick cylinder, hot inside",
+ "tests": "temperature solve and stress solve in one run",
+ "analysis": "thermal_stress",
+ "needs": [
+  "thermal-stress analysis"
+ ],
+ "geometry": "quarter ring a=20, b=40, 5 mm long, uz=0 on both ends (plane strain)",
+ "material": {
+  "name": "steel, constant",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09,
+  "conductivity_W_mK": 50,
+  "specific_heat_J_kgK": 480,
+  "expansion_per_K": 1.2e-05
+ },
+ "loads": "bore 120 C, outside 20 C (reference 20 C)",
+ "expected": [
+  {
+   "name": "hoop_in",
+   "value": -209.82370727617766,
+   "unit": "MPa",
+   "tol_pct": 2,
+   "tol_reason": "surface stress on tets",
+   "at": {
+    "probe": "hoop_in"
+   },
+   "where": "mean syy where the face y=0 meets the bore"
+  },
+  {
+   "name": "hoop_out",
+   "value": 133.03343558096518,
+   "unit": "MPa",
+   "tol_pct": 2,
+   "tol_reason": "surface stress on tets",
+   "at": {
+    "probe": "hoop_out"
+   },
+   "where": "mean syy where the face y=0 meets the outside"
+  },
+  {
+   "name": "T_mid",
+   "value": 61.50374992788437,
+   "unit": "C",
+   "tol_pct": 0.3,
+   "tol_reason": "conduction solve",
+   "at": {
+    "probe": "T_mid"
+   },
+   "where": "temperature at (30, 0, 2.5)"
+  }
+ ],
+ "source": {
+  "ref": "Timoshenko & Goodier, Theory of Elasticity, art. 150: thick cylinder with a logarithmic temperature"
+ },
+ "independent": "radial finite elements",
+ "limits": "Curved faces and a stress that peaks at the surfaces: 1.5 mm."
+}

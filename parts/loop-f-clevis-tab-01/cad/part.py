@@ -1,4 +1,4 @@
-from build123d import Box, Cylinder, Pos, Rot, Align, Axis, fillet
+from build123d import Box, Cylinder, Pos, Rot, Align, fillet
 T = 10  # tab thickness along the tube axis (x)
 A0 = (Align.MIN, Align.MIN, Align.MIN)
 AZ = (Align.CENTER, Align.CENTER, Align.MIN)

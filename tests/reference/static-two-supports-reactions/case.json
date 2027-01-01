@@ -1,0 +1,157 @@
+{
+ "name": "static-two-supports-reactions",
+ "type": "static",
+ "title": "Beam on two supports, reactions by hand",
+ "tests": "force and moment of every support in every load case",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "200 x 10 x 10 beam on two lines of its lower side (x=0 and x=200), a 20 x 10 pad on top at x 40..60",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "case down: 1000 N down on the pad; case pull: 600 N along x on the end face; case weight: gravity 1000 g",
+ "expected": [
+  {
+   "name": "down_left",
+   "value": 750.0,
+   "unit": "N",
+   "tol_pct": 0.1,
+   "tol_reason": "statics",
+   "at": {
+    "result": [
+     "levels",
+     "fine",
+     "reactions",
+     "left",
+     "down",
+     "force"
+    ],
+    "index": 2
+   },
+   "where": "z force of the left support"
+  },
+  {
+   "name": "down_right",
+   "value": 250.0,
+   "unit": "N",
+   "tol_pct": 0.1,
+   "tol_reason": "statics",
+   "at": {
+    "result": [
+     "levels",
+     "fine",
+     "reactions",
+     "right",
+     "down",
+     "force"
+    ],
+    "index": 2
+   },
+   "where": "z force of the right support"
+  },
+  {
+   "name": "pull_left_x",
+   "value": 600.0,
+   "unit": "N",
+   "tol_pct": 0.1,
+   "tol_reason": "statics",
+   "at": {
+    "result": [
+     "levels",
+     "fine",
+     "reactions",
+     "left",
+     "pull",
+     "force"
+    ],
+    "index": 0
+   },
+   "where": "x force of the left support"
+  },
+  {
+   "name": "pull_left_z",
+   "value": 15.0,
+   "unit": "N",
+   "tol_pct": 0.1,
+   "tol_reason": "statics",
+   "at": {
+    "result": [
+     "levels",
+     "fine",
+     "reactions",
+     "left",
+     "pull",
+     "force"
+    ],
+    "index": 2
+   },
+   "where": "z force of the left support"
+  },
+  {
+   "name": "pull_right_z",
+   "value": 15.0,
+   "unit": "N",
+   "tol_pct": 0.1,
+   "tol_reason": "statics",
+   "at": {
+    "result": [
+     "levels",
+     "fine",
+     "reactions",
+     "right",
+     "pull",
+     "force"
+    ],
+    "index": 2
+   },
+   "where": "z force of the right support"
+  },
+  {
+   "name": "weight_left",
+   "value": 804.738825,
+   "unit": "N",
+   "tol_pct": 0.1,
+   "tol_reason": "statics",
+   "at": {
+    "result": [
+     "levels",
+     "fine",
+     "reactions",
+     "left",
+     "weight",
+     "force"
+    ],
+    "index": 2
+   },
+   "where": "z force of the left support"
+  },
+  {
+   "name": "weight_right",
+   "value": 781.6362750000001,
+   "unit": "N",
+   "tol_pct": 0.1,
+   "tol_reason": "statics",
+   "at": {
+    "result": [
+     "levels",
+     "fine",
+     "reactions",
+     "right",
+     "weight",
+     "force"
+    ],
+    "index": 2
+   },
+   "where": "z force of the right support"
+  }
+ ],
+ "source": {
+  "ref": "statics: F (L - a) / L and F a / L"
+ },
+ "independent": "3 x 3 system of the equations of balance",
+ "limits": "none: statics."
+}

@@ -2,18 +2,18 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.ratchet-design/ratchet",
   "title": "Ratchet",
-  "description": "Free local FEA: safety factor for a STEP part. Needs the free Ratchet app installed on your PC.",
+  "description": "Free local FEA: stress, vibration, heat and safety factor. Needs the Ratchet app.",
   "repository": {
     "url": "https://github.com/ratchet-design/ratchet",
     "source": "github"
   },
   "websiteUrl": "https://ratchetdesign.com",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/ratchet-design/ratchet/releases/download/v0.1.0/ratchet.mcpb",
-      "fileSha256": "6fcf40fb2e9e33f12810bf2fd5687ad82cd0d94c3f10578ba15c85d74332b453",
+      "identifier": "https://github.com/ratchet-design/ratchet/releases/download/v1.0.0/ratchet.mcpb",
+      "fileSha256": "ba31563da3884c578ad951c0fcca643d926d871adadd3501a285594fd5b34fb7",
       "transport": {
         "type": "stdio"
       }

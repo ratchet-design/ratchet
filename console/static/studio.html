@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ratchet Studio</title>
+<script src="/studio/theme.js"></script><script src="/studio/early.js"></script>
+<link rel="icon" type="image/svg+xml" href="/favicon.ico">
+<link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/studio/tokens.css"><link rel="stylesheet" href="/studio/studio.css">
+<script type="importmap">{ "imports": { "three": "/three.module.js", "three/addons/controls/OrbitControls.js": "/OrbitControls.js" } }</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-notes" viewBox="0 0 16 16"><path d="M3.5 2h6l3 3v9h-9zM9.5 2v3h3M5.5 8h5M5.5 10.5h3.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><path d="M7 2.5a4.500 4.500 0 1 0 0 9a4.500 4.500 0 0 0 0-9M10.300 10.300l3.200 3.200"/></symbol>
+  <symbol id="i-q" viewBox="0 0 16 16"><path d="M2.5 3h11v8H7.5l-3 2.5V11h-2z"/><path d="M6.6 5.6a1.5 1.5 0 1 1 2 1.4c-.4.2-.6.5-.6.9M8 9.3v.01"/></symbol>
+  <symbol id="i-model" viewBox="0 0 16 16"><path d="M8 1.8l5.5 3v6.4L8 14.2l-5.5-3V4.8zM2.5 4.8L8 7.8l5.5-3M8 7.8v6.4"/></symbol>
+  <symbol id="i-body" viewBox="0 0 16 16"><path d="M3 2.5h3.5v7.5h7v3.5H3z"/><path d="M4.75 5v.01"/></symbol>
+  <symbol id="i-material" viewBox="0 0 16 16"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"/></symbol>
+  <symbol id="i-bonded" viewBox="0 0 16 16"><path d="M2.5 2.5h11v5.5h-11zM2.5 8h11v5.5h-11zM5 8h6"/></symbol>
+  <symbol id="i-contact" viewBox="0 0 16 16"><path d="M2.5 2.5h11V7h-11zM2.5 9h11v4.5h-11z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 16 16"><path d="M4 2.5h8l1 2-1 2H4l-1-2zM6 6.5v7h4v-7M6 9h4M6 11.5h4"/></symbol>
+  <symbol id="i-weld" viewBox="0 0 16 16"><path d="M4 2v11.5h10M4 6.5c1.5 3.5 3.5 5.5 7 7"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 16 16"><path d="M6.5 2h3v12h-3zM2.5 4.5h4M9.5 4.5h4M2.5 11.5h4M9.5 11.5h4"/></symbol>
+  <symbol id="i-mesh" viewBox="0 0 16 16"><path d="M2.5 2.5h11v11h-11zM2.5 8h11M8 2.5v11M2.5 13.5l11-11M2.5 8L8 2.5M8 13.5L13.5 8"/></symbol>
+  <symbol id="i-analysis" viewBox="0 0 16 16"><path d="M2 9.5h12v2H2zM8 2v5M6 5l2 2 2-2M3.5 11.5l-1 2.5M12.5 11.5l1 2.5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 16 16"><path d="M2.5 4h3.5M9 4h4.5M7.5 2.5v3M2.5 8H4M7 8h6.5M5.5 6.5v3M2.5 12h7M12.5 12h1M11 10.5v3"/></symbol>
+  <symbol id="i-step" viewBox="0 0 16 16"><path d="M8 3.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM8 6v2.5l1.8 1.2M6.5 1.5h3"/></symbol>
+  <symbol id="i-fixed" viewBox="0 0 16 16"><path d="M5 2.5h6V9H5zM2.5 9h11M4 9l-1.5 3.5M7.5 9L6 12.5M11 9l-1.5 3.5"/></symbol>
+  <symbol id="i-displacement" viewBox="0 0 16 16"><path d="M2 7h12M4.5 4.5L2 7l2.5 2.5M11.5 4.5L14 7l-2.5 2.5M2.5 12.5h11"/></symbol>
+  <symbol id="i-cylindrical" viewBox="0 0 16 16"><path d="M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zM8 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></symbol>
+  <symbol id="i-remote_disp" viewBox="0 0 16 16"><path d="M7.5 2.5h6v6h-6zM3.5 11a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM4.6 11.4l3-3"/></symbol>
+  <symbol id="i-force" viewBox="0 0 16 16"><path d="M3 13l9.5-9.5M7 3.5h5.5V9"/></symbol>
+  <symbol id="i-remote_force" viewBox="0 0 16 16"><path d="M4 10.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM5.2 10.8L13 3M8.5 3H13v4.5"/></symbol><symbol id="i-joint" viewBox="0 0 16 16"><path d="M4 10.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM5.2 10.8L13 3M8.5 3H13v4.5"/></symbol>
+  <symbol id="i-pressure" viewBox="0 0 16 16"><path d="M2.5 13h11M5.5 2.5V10M3.5 8l2 2 2-2M10.5 2.5V10M8.5 8l2 2 2-2"/></symbol>
+  <symbol id="i-bearing" viewBox="0 0 16 16"><path d="M3 9a5 5 0 0 0 10 0M8 2v7M6 7l2 2 2-2"/></symbol>
+  <symbol id="i-moment" viewBox="0 0 16 16"><path d="M12.5 8A4.5 4.5 0 1 1 8 3.5M6.5 1.8L8.3 3.5 6.5 5.2M8 8v.01"/></symbol>
+  <symbol id="i-rotational" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-2-4M11.2 1.5V4H8.7M5.5 8h5"/></symbol>
+  <symbol id="i-gravity" viewBox="0 0 16 16"><path d="M8 1.5v9M5 7.5l3 3 3-3M2.5 13.5h11"/></symbol>
+  <symbol id="i-spring" viewBox="0 0 16 16"><path d="M8 1.5v2L4.5 5l7 2-7 2 7 2L8 12.500v1M3 14.500h10"/></symbol>
+  <symbol id="i-moved" viewBox="0 0 16 16"><path d="M2.5 3.5h5v6h-5zM1.5 12.5h7M10 6.5h4M12 4.5l2 2-2 2"/></symbol>
+  <symbol id="i-depth" viewBox="0 0 16 16"><path d="M1.5 3.500c1.100-1.200 2.200-1.200 3.300 0s2.200 1.200 3.300 0 2.200-1.200 3.300 0 2 1.200 3.100 0M2.500 7h3M2.500 10h6M2.500 13h10"/></symbol>
+  <symbol id="i-shake" viewBox="0 0 16 16"><path d="M5 3.500h6v9H5zM2.500 5.500v5M13.500 5.500v5"/></symbol>
+  <symbol id="i-combo" viewBox="0 0 16 16"><path d="M12 4.500v-2H4L8.500 8 4 13.500h8v-2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 16 16"><path d="M8 2a6 6 0 1 1 0 12A6 6 0 0 1 8 2zM8 7.5v4M8 5v.01"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 16 16"><path d="M2.5 2.5v11h11M5 10.5l3-3.5 2 1.5 3.5-4.5"/></symbol>
+  <symbol id="i-result" viewBox="0 0 16 16"><path d="M2.5 2.5h11v11h-11zM2.5 6.5c3 1.2 8-1.2 11 0M2.5 10c3 1.2 8-1.2 11 0"/></symbol>
+  <symbol id="i-probe" viewBox="0 0 16 16"><path d="M8 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM8 1.5v2.5M8 12v2.5M1.5 8H4M12 8h2.5"/></symbol>
+  <symbol id="i-criteria" viewBox="0 0 16 16"><path d="M8 1.5l5 2v4c0 3.5-2.5 6-5 7-2.5-1-5-3.5-5-7v-4zM5.5 8l2 2 3-3.5"/></symbol>
+  <symbol id="i-fatigue" viewBox="0 0 16 16"><path d="M1.5 8c1.5-4.5 3-4.5 4.5 0s3 4.5 4.5 0 3-4.5 4 0M1.5 13.5h13"/></symbol>
+  <symbol id="i-convergence" viewBox="0 0 16 16"><path d="M2.5 2.5v11h11M4.5 4c1.5 4 4 6 9 6.5M4.5 13c1.5-1.5 4-2.5 9-2.5"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 16 16"><path d="M11 2.5l2.5 2.5-7.5 7.5-3.5 1 1-3.5zM9.5 4l2.5 2.5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8zM8 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></symbol>
+  <symbol id="i-report" viewBox="0 0 16 16"><path d="M3.5 2h6l3 3v9h-9zM9.5 2v3h3M6 12V9.5M8 12V7.5M10 12v-3"/></symbol>
+  <symbol id="i-buckling" viewBox="0 0 16 16"><path d="M8 1.5v2.2M8 12.3v2.2M5.5 3.7h5M5.5 12.3h5M8 3.7c4 2.8 4 5.800 0 8.6"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 16 16"><path d="M1.500 8c1.100-4 2.200-4 3.300 0s2.200 4 3.300 0 2.200-4 3.300 0 2 4 3.100 0"/></symbol>
+  <symbol id="i-peak" viewBox="0 0 16 16"><path d="M2.500 2.500v11h11M4.500 11.500c2.500 0 2.800-7.500 4-7.500s1.300 7.500 5 7.500"/></symbol>
+  <symbol id="i-noise" viewBox="0 0 16 16"><path d="M1.500 8h1.500l1-3.500 1.500 7L7 3l1.500 9.500L10 5.500l1.200 4.500L12.500 8h2"/></symbol>
+  <symbol id="i-shock" viewBox="0 0 16 16"><path d="M9 1.500L4 9h3.500L6.500 14.500 12 7H8.500z"/></symbol>
+  <symbol id="i-heat" viewBox="0 0 16 16"><path d="M6.500 9V3a1.500 1.500 0 0 1 3 0v6a3 3 0 1 1-3 0zM8 6v5"/></symbol>
+  <symbol id="i-heatstress" viewBox="0 0 16 16"><path d="M4.500 9V3.500a1.300 1.300 0 0 1 2.600 0V9a2.700 2.700 0 1 1-2.600 0zM12 2.500v8M10 8.500l2 2 2-2"/></symbol>
+  <symbol id="i-film" viewBox="0 0 16 16"><path d="M2 5h8a2 2 0 1 0-2-2M2 8h10.500a1.800 1.800 0 1 1-1.800 2M2 11h5a1.500 1.500 0 1 1-1.500 1.600"/></symbol>
+  <symbol id="i-flux" viewBox="0 0 16 16"><path d="M2.500 2.500v11M5 5h7.500M5 11h7.500M10.500 3l2 2-2 2M10.500 9l2 2-2 2"/></symbol>
+  <symbol id="i-heatgen" viewBox="0 0 16 16"><path d="M2.500 2.500h11v11h-11zM8 5c2 2 2.200 3 2.200 4a2.200 2.200 0 0 1-4.400 0C5.800 8 6.500 7 8 5z"/></symbol>
+  <symbol id="i-cut" viewBox="0 0 16 16"><path d="M2.500 2.500h11v11h-11zM5 5l4 1-3 4zM9.500 11l1.800-3.500"/></symbol>
+  <symbol id="i-topo" viewBox="0 0 16 16"><path d="M2 3.500h12v9H2zM4.300 5.500h2.700l-2.700 3.700zM9 5.500h2.700v3.700zM8 6.800l2.700 3.700H5.300z"/></symbol>
+  <symbol id="i-lighter" viewBox="0 0 16 16"><path d="M4.500 7h7l2 6.500h-11zM8 7a2.200 2.200 0 1 0 0-4.400 2.200 2.200 0 0 0 0 4.400zM6.300 10.300h3.400"/></symbol>
+  <symbol id="i-select" viewBox="0 0 16 16"><path d="M2.500 5V2.500H5M11 2.500h2.500V5M13.500 11v2.500H11M5 13.500H2.500V11M6 6h4v4H6z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.500l3.200 3.200L13 5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></symbol>
+  <symbol id="i-right" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></symbol>
+  <symbol id="i-left" viewBox="0 0 16 16"><path d="M10 4L6 8l4 4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 16 16"><path d="M1.500 8S4 3.500 8 3.500 14.500 8 14.500 8 12 12.500 8 12.500 1.500 8 1.500 8zM3 13.500L13 2.500"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 16 16"><path d="M3.500 7.500h9v6h-9zM5.500 7.500V5a2.500 2.500 0 0 1 5 0v2.500"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 16 16"><path d="M3.500 7.500h9v6h-9zM5.500 7.500V5a2.500 2.500 0 0 1 4.800-1"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 16 16"><path d="M5.500 3L2.500 6l3 3M2.500 6H10a3.500 3.500 0 0 1 0 7H6"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 16 16"><path d="M10.500 3l3 3-3 3M13.500 6H6a3.500 3.500 0 0 0 0 7h4"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 16 16"><path d="M2.500 6V2.500H6M10 2.500h3.500V6M13.500 10v3.500H10M6 13.500H2.500V10"/></symbol>
+  <symbol id="i-section" viewBox="0 0 16 16"><path d="M2.500 4.500h11v7h-11zM5 14l6-12"/></symbol>
+  <symbol id="i-ruler" viewBox="0 0 16 16"><path d="M1.800 10.500l8.700-8.700 3.700 3.700-8.700 8.700zM5 7.300l1.500 1.500M7.500 4.800L9 6.300"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 16 16"><path d="M2 3h12v10H2zM4.500 6l2 2-2 2M8.500 10h3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3l8 5-8 5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 16 16"><path d="M5.500 3.500v9M10.500 3.500v9"/></symbol>
+  <symbol id="i-download" viewBox="0 0 16 16"><path d="M8 2.500v7.500M5 7l3 3 3-3M3 13h10"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 16 16"><path d="M3.500 8v.01M8 8v.01M12.500 8v.01"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 16 16"><path d="M2.500 3h4.500v10H2.500zM9 3h4.500v10H9z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 16 16"><path d="M9.500 2.500h4v4M13.500 2.500L7.500 8.500M11.500 9v4h-9V4.500h4"/></symbol>
+  <symbol id="i-hole" viewBox="0 0 16 16"><path d="M2.500 2.500h11v11h-11zM8 5.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5z"/></symbol>
+  <symbol id="i-fillet" viewBox="0 0 16 16"><path d="M3 2.500v11h10.500M3 6a7.500 7.500 0 0 0 7.500 7.500"/></symbol>
+  <symbol id="i-push" viewBox="0 0 16 16"><path d="M2.500 5.500h7v8h-7zM11.500 9.500h3M13 8l1.500 1.500L13 11"/></symbol>
+  <symbol id="i-deform" viewBox="0 0 16 16"><path d="M2.500 12.500V4h4M2.500 12.500h11M6 12.500c0-4 3-7 7.500-8"/></symbol>
+<symbol id="i-colours" viewBox="0 0 16 16"><path d="M5.500 2.500h5v11h-5zM5.500 5.250h5M5.500 8h5M5.500 10.750h5"/></symbol>
+  <symbol id="i-wire" viewBox="0 0 16 16"><path d="M8 2l5.500 3v6L8 14l-5.500-3V5zM2.500 5L8 8l5.500-3M8 8v6"/></symbol>
+</svg>
+<button type="button" class="skip" data-do="toList">Skip to the list of this part</button>
+<header id="top"></header>
+<aside id="left" aria-label="Setup"><div id="list"><div id="slot0"></div><div id="dims"></div><div id="tree"></div><div id="item" role="group" aria-label="Card of the selected row"></div></div><div id="readout"></div></aside>
+<main id="view">
+  <div id="strip" hidden></div>
+  <div id="stage">
+    <canvas id="gl" role="application" tabindex="0" aria-label="3D model. The keys comma and period go from face to face, the space bar picks one, the arrows turn the view."></canvas>
+    <svg id="ov" aria-hidden="true"><g id="lines"></g><g id="dimlines"></g></svg>
+    <div id="tags"></div>
+    <div id="tools" class="float" role="toolbar" aria-label="Tools"></div>
+    <div id="viewctl" class="float" role="toolbar" aria-label="View"></div>
+    <div id="legend"></div>
+    <svg id="triad" viewBox="0 0 64 64" aria-hidden="true"></svg>
+    <div id="vname"></div>
+    <div id="under" role="status" hidden></div>
+    <div id="busy" role="status"></div>
+    <div id="said" role="status"></div>
+    <div id="bar" aria-live="polite"></div>
+    <div id="cmp"></div>
+  </div>
+  <div id="plot"></div>
+  <div class="rz l" data-side="L" role="separator" aria-orientation="vertical" aria-label="Width of the left panel" tabindex="0"></div>
+  <div class="rz r" data-side="R" role="separator" aria-orientation="vertical" aria-label="Width of the AI pane" tabindex="0"></div>
+</main>
+<aside id="right" aria-label="AI"><div id="ai"></div><div id="term"></div></aside>
+<footer id="hist" aria-label="History"></footer>
+<div id="pop"></div>
+<script type="module" src="/studio/main.js"></script>
+</body>
+</html>

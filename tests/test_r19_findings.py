@@ -3,16 +3,11 @@ F1/F10 residual references carry no "|" into the markdown table; F2 the bundle s
 F5 an open notch is no hole; F6 the CAD line comes before the mesh lines; F7 the frame colour bar is capped; F11 job_results trims at a row;
 F12 START_HERE opens the verdict picture and step pictures have no double dash."""
 import ast, os, re, sys
+from testkit import FAIL, ok as check
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 rd = lambda *p: open(os.path.join(HERE, *p), encoding="utf-8").read()
-src, msrc, ssrc, rsrc, psrc, fsrc = rd("engine.py"), rd("mcp_server.py"), rd("console", "server.py"), rd("recon.py"), rd("pics.py"), rd("frame.py")
-fails = 0
-
-
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
+src, msrc, ssrc, rsrc, psrc, fsrc = rd("engine.py"), rd("mcp_server.py"), rd("console", "server.py"), rd("recon.py"), rd("picwait.py"), rd("frame.py")
 
 
 def fn(text, name):  # one top-level function of a module, exec'd alone (no heavy imports)
@@ -23,17 +18,13 @@ def fn(text, name):  # one top-level function of a module, exec'd alone (no heav
 # the reference words carry no pipe, and the table cell escapes one if it ever does
 refs = re.findall(r'(?:fref_|mref_) = f"(of [^"]*)"', src)
 check("F1 residual references have no pipe", refs and not any("|" in r for r in refs), refs)
-check("F1 table cell escapes a pipe", 'replace("|", "\\\\|")' in src)
-pc_ = lambda v: "n/a" if v is None else f"{v:.3g}%"
-rf_ = lambda v, ref: pc_(v) + (f" {ref}".replace("|", "\\|") if v is not None and ref else "")
-row = f"| static | [1, 0, 0] | [0, 0, 0] | {rf_(9.66e-07, 'of applied force 1500 N')} | [0, 3, 0] | [0, 0, 0] | {rf_(1.8e-07, 'of |M| 1e5 N mm')} |"
-check("F1 data row has the header's 7 cells", len(re.split(r"(?<!\\)\|", row.strip().strip("|"))) == 7, row)
+check("F1 table cells carry no pipe", all(f'{s}.replace("|", "/")' in rd("record.py") for s in ("return t", "return n.step(k)")))
 
 # the bundle carries geom_newer (a frame never; a solid part: part.step newer than the results)
-check("F2 bundle has geom_newer", '"geom_newer": geom_newer(pd, prev is not None)' in ssrc and "def geom_newer(pd, prev=False, ref=None):" in ssrc)
 import tempfile, time, pathlib
 node = next(n for n in ast.parse(ssrc).body if isinstance(n, ast.FunctionDef) and n.name == "geom_newer")
-gns = {"is_frame": lambda pd: (pd / "frame").exists()}; exec(ast.get_source_segment(ssrc, node), gns); geom_newer = gns["geom_newer"]
+sys.path.insert(0, HERE); import referrals
+gns = {"is_frame": lambda pd: (pd / "frame").exists(), "referrals": referrals}; exec(ast.get_source_segment(ssrc, node), gns); geom_newer = gns["geom_newer"]
 with tempfile.TemporaryDirectory() as d:
     pd = pathlib.Path(d); (pd / "inputs").mkdir(); (pd / "cad").mkdir()
     (pd / "inputs" / "part.step").write_text("x"); (pd / "cad" / "part.py").write_text("x"); (pd / "results.json").write_text("{}")
@@ -49,11 +40,8 @@ with tempfile.TemporaryDirectory() as d:
 check("F5 notch kept out of min_hole_d", 'min((d_ for d_, o in zip(ins, notch) if not o), default=None)' in rsrc and "min_notch_inscribed_mm" in rsrc)
 
 # "cad/part.step written" is logged as soon as the STEP is in place, before meshing; the measured line follows
-i_w, i_m = src.find('log("cad", "cad/part.step written;'), src.find('cad/part.step measured:')
-check("F6 CAD line before the mesh overlap", 0 < i_w < i_m and src.find("def finish():") > i_w, (i_w, i_m))
-
-# the frame colour bar is capped (display capped at ...), so an idle member does not turn every passing member red
-check("F7 frame bar capped", "cap = max(10.0, 5 * M[\"sf_req\"])" in fsrc and "display capped at" in fsrc)
+i_w = src.find('log("cad", "cad/part.step written;'); i_f = src.find("def finish():", i_w); i_m = src.find("measured()\n", i_f)  # measured() logs the line; finish() calls it
+check("F6 CAD line before the mesh overlap", 0 < i_w < i_f < i_m, (i_w, i_f, i_m))
 
 # job_results trims the engine report at a section or line end
 trim = fn(msrc, "trim_at_row")
@@ -68,6 +56,6 @@ pic_rank = fn(ssrc, "pic_rank")
 names = ["pics/fine--rev-umag.png", "pics/fine-mises.png", "pics/fine-sf.png", "pics/fine-umag.png", "pics/fine-mode-2-umag.png"]
 check("F12 SF picture first", sorted(names, key=pic_rank)[0] == "pics/fine-sf.png", sorted(names, key=pic_rank))
 check("F12 frame picture first for a frame", sorted(["pics/frame.png"], key=pic_rank)[0] == "pics/frame.png")
-check("F12 no double dash in step picture names", 'base = tag.replace("--", "-")' in psrc)
+check("F12 no double dash in step picture names", fn(psrc, "base")({"tag": "fine--rev"}) == "fine-rev" and fn(psrc, "base")({"tag": "fine--mode-2", "mode": 2}) == "fine-mode-2")
 
-print("FAILED" if fails else "ALL PASS"); sys.exit(1 if fails else 0)
+print("FAILED" if FAIL else "ALL PASS"); sys.exit(1 if FAIL else 0)

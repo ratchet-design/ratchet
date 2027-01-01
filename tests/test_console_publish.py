@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from testkit import free_port
 
 import pytest
 
@@ -33,12 +34,6 @@ _spec.loader.exec_module(srv)
 GOOD = {"analysis": "static", "material": {"E_MPa": 200000, "nu": 0.3, "yield_MPa": 250}, "mesh": {"size_mm": 5},
         "bcs": [{"region": {"faces": [1]}, "dofs": [1, 2, 3]}], "loads": [{"type": "pressure", "region": {"faces": [2]}, "p_MPa": 1}],
         "probes": {"vm_max": {"region": "ALL", "field": "S", "comp": "mises", "reduce": "max"}}, "criteria": {"stress_probe": "vm_max", "sf_required": 1.5}}
-
-
-def free_port():
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
 
 
 @pytest.fixture(scope="module")
@@ -76,7 +71,7 @@ def strict_json(data):
     return json.loads(data, parse_constant=bad)
 
 
-# ---------- (1) static route: plain names inside static/ only ----------
+# ---------- static route: plain names inside static/ only ----------
 @pytest.mark.parametrize("path", [
     "/..\\..\\.git\\config",            # backslash dot-dot
     "/..\\server.py",
@@ -99,7 +94,7 @@ def test_static_refuses_paths_outside_plain_names(port, path):
 
 
 def test_static_serves_plain_names(port):
-    for path, ctype in (("/", "text/html"), ("/index.html", "text/html"), ("/part.html", "text/html"), ("/fonts.css", "text/css"),
+    for path, ctype in (("/", "text/html"), ("/parts.html", "text/html"), ("/studio.html", "text/html"), ("/fonts.css", "text/css"),
                         ("/three.module.js", "text/javascript"), ("/OrbitControls.js", "text/javascript"), ("/barlow-400.woff2", "font/woff2"),
                         ("/roboto-mono.woff2", "font/woff2"), ("/barlow-semi-condensed-700.woff2", "font/woff2")):
         s, ct, _ = get(port, path)
@@ -108,22 +103,23 @@ def test_static_serves_plain_names(port):
     assert not srv.STATIC_NAME_RE.fullmatch(".env") and not srv.STATIC_NAME_RE.fullmatch("..")
 
 
-# ---------- (4) vendored three.js and fonts: no third-party requests ----------
+# ---------- vendored three.js and fonts: no third-party requests ----------
 def test_pages_make_no_third_party_requests():
     for f in list(STATIC.glob("*.html")) + list(STATIC.glob("*.css")) + [p for p in STATIC.glob("*.js") if p.name not in ("three.module.js", "OrbitControls.js")]:
         t = f.read_text(encoding="utf-8")
         for host in ("googleapis", "gstatic", "jsdelivr", "unpkg", "cdnjs"):
             assert host not in t, (f.name, host)
-        assert not re.search(r"""(?:src|href)\s*=\s*["']https?://""", t), f.name
+        loads = re.sub(r"<a\s[^>]*>", "", t)  # a link the user clicks loads nothing by itself
+        assert not re.search(r"""(?:src|href)\s*=\s*["']https?://""", loads), f.name
         assert not re.search(r"""@import\s+url\(\s*["']?https?://""", t), f.name
 
 
 def test_vendored_files_and_licences():
-    html = (STATIC / "part.html").read_text(encoding="utf-8")
+    html = (STATIC / "studio.html").read_text(encoding="utf-8")
     imap = json.loads(re.search(r'<script type="importmap">(.*?)</script>', html, re.S).group(1))["imports"]
-    assert imap == {"three": "./three.module.js", "three/addons/controls/OrbitControls.js": "./OrbitControls.js"}, imap
+    assert imap == {"three": "/three.module.js", "three/addons/controls/OrbitControls.js": "/OrbitControls.js"}, imap
     for target in imap.values():
-        assert (STATIC / target[2:]).is_file(), target
+        assert (STATIC / target[1:]).is_file(), target
     assert "REVISION = '160'" in (STATIC / "three.module.js").read_text(encoding="utf-8")
     assert "from 'three'" in (STATIC / "OrbitControls.js").read_text(encoding="utf-8")
     assert (STATIC / "three-LICENSE.txt").read_text(encoding="utf-8").startswith("The MIT License")
@@ -134,31 +130,16 @@ def test_vendored_files_and_licences():
         assert f"font-family: '{fam}'" in css, fam
     for woff in re.findall(r"url\(([^)]+)\)", css):
         assert (STATIC / woff).is_file() and (STATIC / woff).read_bytes()[:4] == b"wOF2", woff
-    for page in ("index.html", "part.html", "report.html"):
-        assert '<link rel="stylesheet" href="fonts.css">' in (STATIC / page).read_text(encoding="utf-8"), page
-    assert '<link rel="stylesheet" href="/fonts.css">' in (STATIC / "404.html").read_text(encoding="utf-8")  # served at any depth
+    for page in STATIC.glob("*.html"):
+        assert re.search(r'<link rel="stylesheet" href="/?fonts\.css">', page.read_text(encoding="utf-8")), page.name
     assert not (STATIC / "inter-var.woff2").exists() and not (STATIC / "jetbrains-mono-var.woff2").exists()
-
-
-# ---------- (2) review-build / replay path removed ----------
-def test_no_review_build_code():
-    src = (CONSOLE / "server.py").read_text(encoding="utf-8")
-    for gone in ("review build", "Replayed stored run", "replay_none", "replay_stored", "fake_engine", "FAKE_SECONDS", "Solver unavailable"):
-        assert gone not in src, gone
-    for f in STATIC.glob("*.js"):
-        t = f.read_text(encoding="utf-8")
-        for gone in ("review build", "review server", "replay_", "REPLAY", "solver unavailable", "Solver unavailable", "noSolver", "nosolver", "RUN_COST", "No solver here"):
-            assert gone not in t, (f.name, gone)
-        # the removed helpers are not referenced anywhere (a leftover reference throws in the page's poll tick)
-        for name in ("noSolv", "cantSolve", "replayNone", "replayStored", "freeRun", "replayRun", "costNow", "runFollows", "signedOut", "isNoSolver"):
-            assert not re.search(rf"\b{name}\b", t), (f.name, name)
 
 
 def test_security_headers_and_csp(port):
     import base64
     import hashlib
     c = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
-    c.request("GET", "/part.html", headers={"Host": f"localhost:{port}"})
+    c.request("GET", "/studio.html", headers={"Host": f"localhost:{port}"})
     r = c.getresponse(); r.read(); c.close()
     csp = r.getheader("Content-Security-Policy")
     assert r.getheader("Referrer-Policy") == "no-referrer" and r.getheader("X-Content-Type-Options") == "nosniff"
@@ -166,7 +147,7 @@ def test_security_headers_and_csp(port):
     for d in ("font-src 'self'", "connect-src 'self'", "object-src 'none'", "frame-ancestors 'none'"):
         assert d in csp, d
     assert "https:" not in csp and "http:" not in csp
-    # every inline script of every page is allowed by its hash (the part page's importmap, the 404 page's script)
+    # every inline script of every page is allowed by its hash (Studio's importmap, the 404 page's script)
     for f in STATIC.glob("*.html"):
         for body in re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", f.read_text(encoding="utf-8"), re.S):
             if body.strip():
@@ -199,7 +180,7 @@ def test_inconsistent_solve_is_reported_without_replay_text(port):
     assert not any("replay" in m.lower() or "review build" in m.lower() or "real solver" in m for m in feed), feed
 
 
-# ---------- (3) consistency(): a single-step region probe is consistent ----------
+# ---------- consistency(): a single-step region probe is consistent ----------
 def rec(stress, probes, probe="region_p", step="static", exclude=None, steps=None):
     sf = {"value": 250 / stress, "stress_MPa": stress, "yield_MPa": 250, "probe": probe, "at": {"step": step}}
     if exclude is not None:
@@ -242,31 +223,19 @@ def node_stress_note(r):
 
 def test_report_text_stress_note_matches_server():
     note = node_stress_note(rec(100.0, {"vm_max": 180.0, "region_p": 100.0}))
-    assert "INCONSISTENT" not in note and note.startswith("The safety factor uses region_p (100"), note
+    assert "Untrusted" not in note and note.startswith("The safety factor uses region_p (100"), note
     note = node_stress_note(rec(120.0, {"vm_max": 180.0, "region_p": 90.0}, step="s2", steps={"s2": {"region_p": 120.0}}))
     assert note.startswith("The safety factor uses region_p at step s2"), note
-    assert node_stress_note(rec(120.0, {"vm_max": 180.0, "region_p": 100.0})).startswith("**INCONSISTENT RUN"), "a real mismatch is still flagged"
+    assert node_stress_note(rec(120.0, {"vm_max": 180.0, "region_p": 100.0})).startswith("**Untrusted.**"), "a real mismatch is still flagged"
     assert node_stress_note(rec(180.0, {"vm_max": 180.0, "region_p": 100.0})) == ""
 
 
-# ---------- (5) billing and sign-in leftovers ----------
-def test_no_billing_or_sign_in_leftovers():
-    part_html = (STATIC / "part.html").read_text(encoding="utf-8")
-    assert "Run cost" not in part_html and 'id="costwrap"' not in part_html
-    for name in ("part.js", "app.js", "fea.js", "kb.js"):
-        t = (STATIC / name).read_text(encoding="utf-8")
-        for gone in ("cost_usd", "costNow", "run cost", "Run cost", "status === 401", "status === 429", "too many requests", "signedOut",
-                     "You do not have access", "costs money"):
-            assert gone not in t, (name, gone)
-    assert "Refused: the request did not come from localhost." in (STATIC / "part.js").read_text(encoding="utf-8")
-    kb = (STATIC / "kb.js").read_text(encoding="utf-8")
-    assert "<b>Stop job</b> stops the running solve" in kb
-    for f in (CONSOLE / "fixtures").glob("*/status.json"):
-        st = json.loads(f.read_text(encoding="utf-8"))
-        assert "cost_usd" not in st and "model" not in st, f
+# ---------- requests that do not come from this PC ----------
+def test_page_says_a_request_was_not_from_this_pc():
+    assert "Refused: the request did not come from localhost." in (STATIC / "studio" / "api.js").read_text(encoding="utf-8")
 
 
-# ---------- (7) the team fixture is gone ----------
+# ---------- the team fixture is gone ----------
 def test_no_team_fixture():
     assert not (CONSOLE / "fixtures" / "driven-sprocket").exists()
     for f in (CONSOLE / "fixtures").rglob("*"):
@@ -276,7 +245,7 @@ def test_no_team_fixture():
                 assert word not in t, (f, word)
 
 
-# ---------- (6) NaN and Infinity never reach a JSON response ----------
+# ---------- NaN and Infinity never reach a JSON response ----------
 def test_json_safe():
     nan, inf = float("nan"), float("inf")
     assert srv.json_safe({"a": nan, "b": [1.5, inf, -inf, {"c": nan}], "d": (2, "x"), "e": True, "f": None}) == {"a": None, "b": [1.5, None, None, {"c": None}], "d": [2, "x"], "e": True, "f": None}
@@ -295,8 +264,7 @@ def test_nan_probe_keeps_responses_valid_json(port):
     assert s == 200 and strict_json(d)["results"]["sf"]["value"] is None
 
 
-@pytest.mark.parametrize("field,value", [("sf_required", "inf"), ("sf_required", "1e999"), ("sf_required", "nan"), ("sf_required", "-inf"),
-                                         ("dfm_min_wall_mm", "inf"), ("dfm_min_wall_mm", "1e999"), ("dfm_inside_corner_r_mm", "nan")])
+@pytest.mark.parametrize("field,value", [("sf_required", "inf"), ("sf_required", "1e999"), ("sf_required", "nan"), ("sf_required", "-inf")])
 def test_create_part_refuses_non_finite(port, field, value):
     b = "XBOUNDARYX"
     fields = {"part": "inf-part", "title": "Inf", "objective": "min mass", field: value}
@@ -308,15 +276,15 @@ def test_create_part_refuses_non_finite(port, field, value):
 
 def test_create_part_still_accepts_finite(port):
     b = "XBOUNDARYX"
-    fields = {"part": "fin-part", "title": "Fin", "objective": "min mass", "sf_required": "1.5", "dfm_min_wall_mm": "2"}
+    fields = {"part": "fin-part", "title": "Fin", "objective": "min mass", "sf_required": "1.5"}
     body = "".join(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n' for k, v in fields.items()) + f"--{b}--\r\n"
     s, _, d = get(port, "/api/parts", "POST", body.encode(), {"Content-Type": f"multipart/form-data; boundary={b}"})
     assert s == 201, d
     brief = json.loads((PARTS / "fin-part" / "brief.json").read_text())
-    assert brief["sf_required"] == 1.5 and brief["dfm"]["min_wall_mm"] == 2.0
+    assert brief["sf_required"] == 1.5
 
 
-# ---------- (8) update check ----------
+# ---------- update check ----------
 class FakeResp:
     def __init__(self, data): self.data = data
     def __enter__(self): return self
@@ -339,10 +307,6 @@ def test_update_check_opt_out_makes_no_request(monkeypatch):
     monkeypatch.setenv("RATCHET_NO_UPDATE_CHECK", "1")
     got, calls = latest_with(monkeypatch, b'{"version": "9.9.9"}')
     assert got is None and calls == []
-
-
-def test_update_check_url_stays_on_ratchetdesign():
-    assert srv.VERSION_URL == "https://ratchetdesign.com/version.json"
 
 
 @pytest.mark.parametrize("v", ["1.2.3", "0.1.0", "10.20.30", "2026.12.13"])

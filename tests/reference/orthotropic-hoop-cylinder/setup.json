@@ -1,0 +1,144 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "carbon epoxy ply",
+  "density_t_mm3": 1.6e-09,
+  "orthotropic": {
+   "E_MPa": [
+    10000,
+    135000,
+    10000
+   ],
+   "nu": [
+    0.0222222222,
+    0.45,
+    0.3
+   ],
+   "G_MPa": [
+    5000,
+    3500,
+    5000
+   ]
+  },
+  "direction": {
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "center": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "mesh": {
+  "size_mm": 2.5
+ },
+ "regions": {
+  "X0": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "Y0": {
+   "plane": {
+    "axis": "y",
+    "at": 0
+   }
+  },
+  "Z": {
+   "or": [
+    {
+     "plane": {
+      "axis": "z",
+      "at": 0
+     }
+    },
+    {
+     "plane": {
+      "axis": "z",
+      "at": 5
+     }
+    }
+   ]
+  },
+  "BORE": {
+   "cylinder": {
+    "center": [
+     0,
+     0,
+     0
+    ],
+    "axis": "z",
+    "radius": 20
+   }
+  },
+  "OD": {
+   "cylinder": {
+    "center": [
+     0,
+     0,
+     0
+    ],
+    "axis": "z",
+    "radius": 30
+   }
+  },
+  "IN": {
+   "and": [
+    "Y0",
+    "BORE"
+   ]
+  },
+  "OUT": {
+   "and": [
+    "Y0",
+    "OD"
+   ]
+  }
+ },
+ "bcs": [
+  {
+   "region": "X0",
+   "dofs": [
+    1
+   ]
+  },
+  {
+   "region": "Y0",
+   "dofs": [
+    2
+   ]
+  },
+  {
+   "region": "Z",
+   "dofs": [
+    3
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "pressure",
+   "region": "BORE",
+   "p_MPa": 50
+  }
+ ],
+ "probes": {
+  "ur_inner": {
+   "region": "IN",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "mean"
+  },
+  "ur_outer": {
+   "region": "OUT",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "mean"
+  }
+ }
+}

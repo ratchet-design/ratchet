@@ -1,0 +1,31 @@
+{
+ "name": "beam-random-vibration",
+ "order": 13,
+ "title": "Beam under random vibration",
+ "text": [
+  "A flat steel bar held at one end, shaken with 0.01 g²/Hz from 20 to 2,000 Hz.",
+  "Road, launch and transport loads come as a spectrum, not as one frequency. The answers are RMS values (1 sigma)."
+ ],
+ "analysis": "random",
+ "material": "Structural steel A36 (E 200 GPa, yield 250 MPa; Poisson's ratio 0.3 as in the textbook)",
+ "reference": "random-cantilever-base",
+ "answers": [
+  {
+   "what": "Tip acceleration, RMS",
+   "value": 21.4023,
+   "kind": "accel",
+   "at": {
+    "probe": "az_rms"
+   }
+  },
+  {
+   "what": "Tip moves, RMS",
+   "value": 0.236459,
+   "kind": "len",
+   "at": {
+    "probe": "uz_rms"
+   }
+  }
+ ],
+ "source": "Euler-Bernoulli modal superposition (Blevins table 8-1 mode shapes), integrated over the spectrum"
+}

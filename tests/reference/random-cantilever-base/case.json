@@ -1,0 +1,49 @@
+{
+ "name": "random-cantilever-base",
+ "type": "random",
+ "title": "Base-excited cantilever under white noise",
+ "tests": "several modes in a random response",
+ "analysis": "random",
+ "needs": [
+  "random vibration analysis"
+ ],
+ "geometry": "200 x 10 x 5 mm, x=0 clamped",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "base PSD 0.01 g2/Hz from 20 to 2000 Hz along z, damping ratio 0.02",
+ "expected": [
+  {
+   "name": "az_rms",
+   "value": 21.40225642409183,
+   "unit": "g",
+   "tol_pct": 3,
+   "tol_reason": "mesh and beam theory; the third mode is near the band edge",
+   "at": {
+    "probe": "az_rms"
+   },
+   "where": "RMS absolute az of the tip face"
+  },
+  {
+   "name": "uz_rms",
+   "value": 0.2364589457477147,
+   "unit": "mm",
+   "tol_pct": 2,
+   "tol_reason": "mesh and beam theory",
+   "at": {
+    "probe": "uz_rms"
+   },
+   "where": "RMS relative uz of the tip face"
+  }
+ ],
+ "source": {
+  "ref": "Euler-Bernoulli modal superposition (Blevins table 8-1 mode shapes), integrated over the spectrum"
+ },
+ "independent": "beam FE frequency response integrated over the spectrum",
+ "limits": "Three bending modes lie in the band. 4 mm tets.",
+ "independent_tol_pct": 1.5
+}

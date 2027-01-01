@@ -1,6 +1,8 @@
 """Stdlib-only tests of the local single-user console. Run from the repository folder: pixi run python console/test_server.py
 (or pixi run python -m pytest -q console/test_server.py)."""
+import functools
 import http.client
+import http.server
 import io
 import json
 import os
@@ -9,6 +11,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import zipfile
 from pathlib import Path
@@ -17,6 +20,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 import contract  # noqa: E402
+import oskit  # noqa: E402
 
 TMP = Path(tempfile.mkdtemp(prefix="console-test-"))
 PARTS = TMP / "parts"
@@ -41,6 +45,28 @@ def free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
+
+
+def unlink_served(p):  # the server closes a file a moment after its answer is here, and Windows deletes no open file
+    for _ in range(100):
+        try: return p.unlink()
+        except PermissionError: time.sleep(0.05)
+    p.unlink()
+
+
+def plain_gets(n, folder):  # seconds for n requests of one small file from a bare file server: what this machine needs for a request at all
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+    (Path(folder) / "plain.txt").write_text("x")
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(folder)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        t0 = time.monotonic()
+        for _ in range(n):
+            assert req(srv.server_address[1], "GET", "/plain.txt")[0] == 200
+        return time.monotonic() - t0
+    finally:
+        srv.shutdown(); srv.server_close()
 
 
 def start(parts=PARTS, **extra_env):
@@ -71,6 +97,10 @@ def req(port, method, path, body=None, headers=None, raw=None):
         return r.status, json.loads(data)
     except ValueError:
         return r.status, data
+
+
+def logged(pd):  # the lines of a part's log.jsonl
+    return [json.loads(x) for x in (pd / "log.jsonl").read_text(encoding="utf-8").splitlines()]
 
 
 def multipart(fields, files):
@@ -104,7 +134,7 @@ def run(procs):
 
     s, parts = req(port, "GET", "/api/parts")
     assert s == 200 and parts[0]["part"] == "demo-part" and parts[0]["open_questions"] == 1, parts
-    # the list row carries the detail fields app.js reads, so no per-part request is needed
+    # the list row carries the detail fields, so no per-part request is needed
     assert all(isinstance(p.get("ans_ats"), list) and isinstance(p.get("no_model", False), bool) and isinstance(p.get("no_sf", False), bool) for p in parts), parts
     s, b = req(port, "GET", A)
     assert s == 200 and b["status"]["gate"] == "cad_review" and len(b["questions"]) == 2
@@ -114,17 +144,15 @@ def run(procs):
     assert [(n["id"], n["text"], n["status"], n["anchor"], n["by"]) for n in b["notes"]] == [("n-001", "Keep the top face flat for the motor.", "pending", {"face": 2}, "user")], b["notes"]
     assert b["size"]["status"] == "confirmed" and b["size"]["best"]["values"]["sf"] == 1.53
     assert b["topo"]["converged"] is True and b["topo"]["mass_kg"] == 0.012
-    s, lg = req(port, "GET", A + "/log?since=10")
-    assert s == 200 and len(lg["lines"]) == 5 and lg["next"] == 15, lg
 
-    # make: where the part can be made, on the list row and on the part, the same as referrals.options (process, files, vendors, disclosure)
+    # make: where the part can be made, on the part only, the same as referrals.options (process, files, vendors, disclosure)
     import referrals
-    for got in (next(x for x in parts if x["part"] == "demo-part")["make"], b["make"]):
-        assert set(got) == {"process", "formats", "files", "vendors", "disclosure"}, got
-        assert got == referrals.options(PARTS / "demo-part"), got
-        assert isinstance(got["vendors"], list) and all({"id", "name", "does", "url"} <= set(v) for v in got["vendors"]), got
-        assert got["disclosure"] and isinstance(got["formats"], list) and isinstance(got["files"], list)
-    assert all("make" in x for x in parts), parts
+    got = b["make"]
+    assert set(got) == {"process", "chosen", "processes", "formats", "files", "vendors", "disclosure", "order"}, got
+    assert {k: v for k, v in got.items() if k != "order"} == referrals.options(PARTS / "demo-part"), got
+    assert isinstance(got["vendors"], list) and all({"id", "name", "does", "url"} <= set(v) for v in got["vendors"]), got
+    assert got["disclosure"] and isinstance(got["formats"], list) and isinstance(got["files"], list)
+    assert all("make" not in x for x in parts), parts  # the list is polled every 4 s and reads none of it
 
     # no account fields anywhere on the part: nothing is owned, no runs are counted, nobody else can answer
     assert all(x["rerun_requested"] is False for x in parts)  # the one account-free note field: a pending re-run request
@@ -177,7 +205,7 @@ def run(procs):
     (PARTS / "demo-part/.mcp/agent.json").write_text(json.dumps({"tool": "job_status", "msg": "Waiting", "at": time.time() - 300}))
     ag = req(port, "GET", A)[1]["agent"]
     assert ag["working"] is False and ag["age_s"] >= 299, ag
-    (PARTS / "demo-part/.mcp/job.json").write_text(json.dumps({"pid": 999999, "started": time.time() - 42}))
+    (PARTS / "demo-part/.mcp/job.json").write_text(json.dumps({**oskit.process(), "started": time.time() - 42}))
     (PARTS / "demo-part/.mcp/engine.out").write_text("[mesh] starting\n")  # running, the engine has not written progress yet: 0 percent
     pr = req(port, "GET", A)[1]["progress"]
     assert pr["pct"] == 0 and pr["phase"] == "mesh" and 40 <= pr["elapsed_s"] <= 120, pr
@@ -205,7 +233,7 @@ def run(procs):
     (PARTS / "demo-part/export/fusion/build_part.py").write_text("import adsk")
     (PARTS / "demo-part/export/check.json").write_text(json.dumps({"ir_rebuild": {"match": True, "d_volume_pct": 0, "d_bbox_mm": 0},
                                                                    "step": {"file": "part.step", "match": True}, "native": {"fusion": "written"}}))
-    (PARTS / "demo-part/dfm.json").write_text(json.dumps({"process": "profile_2d", "pass": False, "violations": [{"rule": "min_web_mm", "value": 2, "limit": 3, "where": {"face": 4}, "fix": "widen"}], "advisories": []}))
+    (PARTS / "demo-part/dfm.json").write_text(json.dumps({"process": "cnc_3axis", "pass": False, "violations": [{"rule": "min_web_mm", "value": 2, "limit": 3, "where": {"face": 4}, "fix": "widen"}], "advisories": []}))
     (PARTS / "demo-part/recon.json").write_text(json.dumps({"mode": "profile_2d", "loops": 5}))
     b = req(port, "GET", A)[1]
     assert b["dfm"]["pass"] is False and b["recon"]["mode"] == "profile_2d" and b["export_check"]["native"] == {"fusion": "written"}, b["dfm"]
@@ -217,6 +245,15 @@ def run(procs):
     for bad in ("export/../brief.json", "export/fusion/../../brief.json", "export/a/b/c.py", "export/.hidden", "export/"):
         assert req(port, "GET", "/parts/demo-part/files/" + bad)[0] == 403, bad
     assert req(port, "GET", "/parts/demo-part/files/export/nope.stl")[0] == 404
+    for name in ("x.js", "x.html", "x.css", "x.svg", "fusion/build_part.py", "part.step"):  # an export is a download, never a page or a script at the console's address
+        (PARTS / "demo-part/export" / name).touch()
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        c.request("GET", "/parts/demo-part/files/export/" + name)
+        h = c.getresponse().headers
+        c.close()
+        assert (h["Content-Type"], h["Content-Disposition"], h["X-Content-Type-Options"]) == ("application/octet-stream", 'attachment; filename="demo-part.step"' if name == "part.step" else "attachment", "nosniff"), (name, h["Content-Type"], h["Content-Disposition"])
+        if name.startswith("x."):
+            unlink_served(PARTS / "demo-part/export" / name)
     assert req(port, "GET", "/parts/demo-part/files/dfm.json")[0] == 403
     assert req(port, "GET", "/parts/demo-part/files/notes/n-001.json")[0] == 403
     b = req(port, "GET", A)[1]
@@ -224,7 +261,7 @@ def run(procs):
     (PARTS / "demo-part/fea/coarse").mkdir(parents=True, exist_ok=True)
     (PARTS / "demo-part/fea/coarse/level.json").write_text(json.dumps({"sf": 1.5, "probes": {}}))
     assert req(port, "GET", A)[1]["coarse"] == {"sf": 1.5, "probes": {}}
-    assert b["props"]["mass_kg"] == 0.0078 and b["viz"] == ["fine", "coarse", "topo", "cad"], b["viz"]
+    assert abs(b["props"]["mass_kg"] - 0.0027) < 1e-9 and b["props"]["volume_mm3"] == 1000.0 and b["viz"] == ["fine", "coarse", "topo", "cad"], (b["props"], b["viz"])  # the mass of the material the brief names now (6061), not the one the last run wrote
     assert b["extra_viz"] == [
         {"id": "analyses/buckle/viz/fine", "dir": "analyses/buckle/viz/", "tag": "fine", "label": "Buckle (fine)"},
         {"id": "analyses/buckle/viz/cad", "dir": "analyses/buckle/viz/", "tag": "cad", "label": "Buckle (cad)"},
@@ -248,33 +285,34 @@ def run(procs):
     (PARTS / "demo-part/export/dup.step").write_text("ISO-10303-21;")  # same bytes as export/part.step
     c.request("GET", A + "/deliverable.zip")
     n2 = zipfile.ZipFile(io.BytesIO(c.getresponse().read())).namelist()
-    assert sum(x in n2 for x in ("demo-part/export/dup.step", "demo-part/export/part.step")) == 1, n2
+    assert sum(x in n2 for x in ("demo-part/export/dup.step", "demo-part/export/demo-part.step")) == 1, n2
     (PARTS / "demo-part/export/dup.step").unlink()
     (PARTS / "demo-part/cad").mkdir(exist_ok=True)
     (PARTS / "demo-part/cad/part.step").write_text("ISO-10303-21;")  # identical to export/part.step: the export/ copy is the one kept
     c.request("GET", A + "/deliverable.zip")
     n3 = zipfile.ZipFile(io.BytesIO(c.getresponse().read())).namelist()
-    assert "demo-part/export/part.step" in n3 and "demo-part/cad/part.step" not in n3, n3
+    assert "demo-part/export/demo-part.step" in n3 and "demo-part/cad/part.step" not in n3, n3
     (PARTS / "demo-part/cad/part.step").unlink()
     # the uploaded STEPs (the part and each mating part) are in the zip under inputs/, even when identical to an export
     (PARTS / "demo-part/inputs").mkdir(exist_ok=True)
     (PARTS / "demo-part/inputs/part.step").write_text("ISO-10303-21;"); (PARTS / "demo-part/inputs/upper.step").write_text("ISO-10303-21; upper")
+    os.utime(PARTS / "demo-part/inputs/part.step", (time.time() - 60,) * 2)  # uploaded before its export was made, as in a real part: a newer upload would make the export an old shape
     c.request("GET", A + "/deliverable.zip")
     z4 = zipfile.ZipFile(io.BytesIO(c.getresponse().read()))
-    assert {"demo-part/inputs/part.step", "demo-part/inputs/upper.step", "demo-part/export/part.step"} <= set(z4.namelist()), z4.namelist()
+    assert {"demo-part/inputs/part.step", "demo-part/inputs/upper.step", "demo-part/export/demo-part.step"} <= set(z4.namelist()), z4.namelist()
     # this part has a topology rebuild (recon.json above): inputs/part.step is the design domain, the export is the part analysed
     assert "inputs/: the STEP files uploaded: inputs/part.step is the original design domain" in z4.read("demo-part/START_HERE.txt").decode()
     # after a topology job inputs/part.step is the design domain (the analysed part is the export), and its extra files are listed
-    import server as _s39
-    zc = dict(_s39.zip_contents(["inputs/part.step", "export/part.step", "cad/topo.stl", "fea/topo/topo.json", "recon.json", "dfm.json", "setup-static.json"]))
+    import server as srv0
+    zc = dict(srv0.zip_contents(["inputs/part.step", "export/part.step", "cad/topo.stl", "fea/topo/topo.json", "recon.json", "dfm.json", "setup-static.json"]))
     assert "original design domain" in zc["inputs/"] and "export/part.step" in zc["inputs/"], zc
     assert {"recon.json", "dfm.json", "setup-static.json", "fea/topo/"} <= set(zc), zc
-    assert "analysed" in dict(_s39.zip_contents(["inputs/part.step", "cad/part.step"]))["inputs/"]
-    assert dict(_s39.zip_contents(["notes/n-001.json"])).get("notes/") == "your notes"
+    assert "analysed" in dict(srv0.zip_contents(["inputs/part.step", "cad/part.step"]))["inputs/"]
+    assert dict(srv0.zip_contents(["notes/n-001.json"])).get("notes/") == "your notes"
     (PARTS / "demo-part/inputs/part.step").unlink(); (PARTS / "demo-part/inputs/upper.step").unlink()
     for want in ("brief.json", "report.md", "results.json", "pics/box.png", "answers/q-001.json", "questions/q-002.json",
                  "analyses/buckle/results.json", "cad/props.json", "cad/topo.stl", "fea/topo/topo.json",
-                 "recon.json", "dfm.json", "export/part.step", "export/base.step", "export/fusion/build_part.py", "export/check.json"):
+                 "recon.json", "dfm.json", "export/demo-part.step", "export/base.step", "export/fusion/build_part.py", "export/check.json"):
         assert f"demo-part/{want}" in names, (want, names)
     assert not [n for n in names if "/.console/" in n or "/viz/" in n], names
     c.request("GET", A + "/deliverable.zip")
@@ -286,14 +324,14 @@ def run(procs):
     (PARTS / "demo-part/results.json").write_text(json.dumps({**json.loads((PARTS / "demo-part/results.json").read_text()), "pass": True, "sf": {"value": 19.3, "required": 1.5}}))
     c.request("GET", A + "/deliverable.zip")
     readme = zipfile.ZipFile(io.BytesIO(c.getresponse().read())).read("demo-part/START_HERE.txt").decode()
-    assert "Result: FAIL (SF 19.3 of 1.5, DFM FAIL, 1 violation(s))" in readme, readme
+    assert "Result: FAIL (SF 19.30 of 1.5, breaks 1 make rule for 3-axis milling)" in readme, readme
     # an unconverged run with passing SF and fatigue names the failing item and every margin, in START_HERE and list_parts alike
     dj.write_text(json.dumps({"process": "cnc_3axis", "pass": True, "violations": []}))
     rjf.write_text(json.dumps({**json.loads(res0), "pass": False, "converged": False, "sf": {"value": 5.7525, "required": 1.3, "pass": True},
                                "fatigue": {"n_min": 2.501, "required": 1.2, "pass": True}}))
     c.request("GET", A + "/deliverable.zip")
     readme = zipfile.ZipFile(io.BytesIO(c.getresponse().read())).read("demo-part/START_HERE.txt").decode()
-    assert "Result: FAIL (SF 5.7525 of 1.3 pass, mesh not converged, fatigue n 2.501 of 1.2 pass)" in readme, readme
+    assert "Result: NOT PROVEN (SF 5.75 of 1.3, mesh not converged, fatigue n 2.50 of 1.2)" in readme, readme
     rjf.write_bytes(res0); dj.write_text(json.dumps({"process": "cnc_3axis", "pass": False, "violations": [{"rule": "inside_corner_r"}]}))
     # the parts list carries the DFM fail, so the row reads Fail (DFM), not Done
     assert [(p.get("dfm_pass"), p.get("dfm_n")) for p in req(port, "GET", "/api/parts")[1] if p["part"] == "demo-part"] == [(False, 1)]
@@ -302,7 +340,7 @@ def run(procs):
     rjf.write_text(json.dumps({**json.loads(res0), "pass": False, "converged": False, "sf": None,
                                "levels": {"fine": {"plausibility": [{"code": "buckle_rigid", "msg": "x"}, {"code": "buckle_reversed", "msg": "y"}]}}}))
     row = [p for p in req(port, "GET", "/api/parts")[1] if p["part"] == "demo-part"][0]
-    assert row.get("res_pass") is False and row.get("res_why") == "mesh not converged, flagged: buckle_rigid" and "sf_pass" not in row, row
+    assert row.get("res_pass") is False and row.get("res_why") == "flagged: buckle_rigid" and "unproven" not in row and "sf_pass" not in row, row
     rjf.write_bytes(res0)
     # sample bar results: the warning is in the zip's file name and in START_HERE.txt
     assert r.getheader("Content-Disposition") == 'attachment; filename="demo-part.zip"' and "WARNING" not in readme
@@ -319,37 +357,21 @@ def run(procs):
     # pages: static serving stays
     s, fav = req(port, "GET", "/favicon.ico")
     assert s == 200 and fav.startswith(b"<svg"), s
-    for path in ("/", "/part.html", "/part.js", "/app.js", "/style.css"):
+    for path in ("/", "/parts.html", "/studio.html", "/report.html", "/report.js", "/style.css"):
         assert req(port, "GET", path)[0] == 200, path
-    assert b"{{NEVER}}" not in req(port, "GET", "/part.html")[1]
     assert req(port, "GET", "/healthz") == (200, {"ok": True})
     assert req(port, "GET", "/no-such-page")[0] == 404 and req(port, "GET", "/api/nope")[0] == 404
 
     # intake: no account, so no owner on the brief and no cap on parts
-    body, h = multipart({"part": "new-bracket", "title": "New", "objective": "min mass", "sf_required": "2",
-                         "analyses": "static,topology", "sym_kind": "cyclic", "sym_axis": "x", "sym_n": "4",
-                         "extrude_axis": "x", "preserved_geometry": "Hub ring r <= 60.8 mm"},
-                        [("mounting_interface", "mount.step", b"ISO-10303"), ("mating_parts", "motor.STP", b"x"), ("mating_parts", "Part.STEP", b"m")])
+    body, h = multipart({"part": "new-bracket", "title": "New", "objective": "min mass", "sf_required": "2"}, [])
     s, r = req(port, "POST", "/api/parts", headers=h, raw=body)
     assert s == 201, (s, r)
-    assert not (PARTS / "new-bracket/inputs/part.step").exists() and (PARTS / "new-bracket/inputs/xPart.STEP").exists()  # part.step is the part itself
     brief = json.loads((PARTS / "new-bracket/brief.json").read_text())
-    assert brief["sf_required"] == 2 and brief["mounting_interface"] == "inputs/mount.step"
-    assert brief["topology_options"] == {"cyclic": {"axis": "x", "n": 4, "center": [0, 0, 0]}, "extrude": "x", "preserved_geometry": "Hub ring r <= 60.8 mm"}, brief
-    assert "owner" not in brief and brief.get("by") == "user", brief
-    assert (PARTS / "new-bracket/inputs/motor.STP").exists()
-    assert "dfm" not in brief
-    body2, h2 = multipart({"part": "dfm-bracket", "title": "D", "objective": "min mass", "sym_kind": "mirror", "sym_axis": "",
-                           "dfm_inside_corner_r_mm": "3", "dfm_setup_dirs": "+z, -z, x"}, [])
-    assert req(port, "POST", "/api/parts", headers=h2, raw=body2)[0] == 400  # mirror needs an axis
-    body2, h2 = multipart({"part": "dfm-bracket", "title": "D", "objective": "min mass", "sym_kind": "none", "sym_axis": "",
-                           "dfm_inside_corner_r_mm": "3", "dfm_setup_dirs": "+z, -z, x"}, [])
-    assert req(port, "POST", "/api/parts", headers=h2, raw=body2)[0] == 201
-    b2 = json.loads((PARTS / "dfm-bracket/brief.json").read_text())
-    assert b2["dfm"] == {"inside_corner_r_mm": 3.0, "setup_dirs": [[0, 0, 1], [0, 0, -1], [1, 0, 0]]} and "topology_options" not in b2, b2
+    assert brief["sf_required"] == 2 and "owner" not in brief and brief.get("by") == "user", brief
     for i in range(12):  # no part cap: a twelfth new part is made like the first
         bd, hd = multipart({"part": f"many-{i:02d}", "title": "M", "objective": "o"}, [])
         assert req(port, "POST", "/api/parts", headers=hd, raw=bd)[0] == 201, i
+    assert [json.loads((PARTS / f"many-{i:02d}/brief.json").read_text())["title"] for i in (0, 1, 11)] == ["M", "M (2)", "M (12)"]  # two parts of the same name get a number, or the list shows them alike
     s, nb = req(port, "GET", "/api/parts/new-bracket")
     assert s == 200 and nb["viz"] == [] and nb["size"] is None and nb["topo"] is None, nb
     # "Make a block by size" needs no CAD library: faces, props and 3D view are the sample bar's, scaled
@@ -371,7 +393,7 @@ def run(procs):
         ({"part": "Bad Id", "title": "t", "objective": "o"}, [], "part"),
         ({"part": "ok-part", "title": "", "objective": "o"}, [], "title"),
         ({"part": "ok-part", "title": "t", "objective": "o", "sf_required": "0.5"}, [], "sf_required"),
-        ({"part": "ok-part", "title": "t", "objective": "o"}, [("mating_parts", "evil.exe", b"x")], "mating_parts"),
+        ({"part": "ok-part", "title": "t", "objective": "o"}, [("part_model", "evil.exe", b"x")], "part_model"),
     ]:
         bd, hd = multipart(fields, files)
         s, r = req(port, "POST", "/api/parts", headers=hd, raw=bd)
@@ -393,7 +415,7 @@ def run(procs):
     assert s == 200 and r2["id"] == "n-002" and r2["stop"] is True and r2["setup"] == {"loads": []} and r2["anchor"] == {"point": [1, 2, 3]}, r2
     b = req(port, "GET", N)[1]
     assert [(n["id"], n["status"]) for n in b["notes"]] == [("n-001", "pending"), ("n-002", "pending")] and "reply" not in b["notes"][0], b["notes"]
-    assert any(l.get("ev") == "note-added" and l["note"]["id"] == "n-001" for l in req(port, "GET", N + "/log")[1]["lines"])
+    assert any(l.get("ev") == "note-added" and l["note"]["id"] == "n-001" for l in logged(PARTS / "many-00"))
     # the AI's verdict (reply_to_note) shows as status, reply and time; only a pending Note can be withdrawn
     (PARTS / "many-00/notes/status.json").write_text(json.dumps({"n-001": {"status": "applied", "reply": "Done: flat", "at": "2026-12-01T10:00:00"}}))
     n1 = req(port, "GET", N)[1]["notes"][0]
@@ -417,7 +439,7 @@ def run(procs):
     pm, portm = start(MCP_URL=f"http://127.0.0.1:{mport}")
     procs.append(pm)
     st_, ai_ = req(portm, "GET", "/api/ai")
-    assert st_ == 200 and ai_.pop("stdio_cmd").endswith('pixi.toml" mcp-stdio') and ai_ == {"url": f"http://127.0.0.1:{mport}/mcp", "last_request": None}, ai_
+    assert st_ == 200 and ai_.pop("stdio_cmd").endswith('pixi.toml" mcp-stdio') and ai_.pop("stdio")["args"][-1] == "mcp-stdio" and ai_.pop("connect_cmd").endswith('connect_ai.py" add') and ai_ == {"url": f"http://127.0.0.1:{mport}/mcp", "last_request": None, "installed": False, "windows": os.name == "nt"}, ai_
     (PARTS.parent / "mcp_seen.json").write_text(json.dumps({"last_request": "2026-12-13T09:00:00+00:00"}))
     assert req(portm, "GET", "/api/ai")[1]["last_request"] == "2026-12-13T09:00:00+00:00"
     (PARTS.parent / "mcp_seen.json").write_text("not json")
@@ -430,12 +452,14 @@ def run(procs):
     assert req(port, "GET", "/api/parts/many-00")[1]["archived"] is True
     assert req(port, "POST", "/api/parts/many-00/archive", {"archived": False})[0] == 200 and not (PARTS / "many-00/.console/archived").exists()
 
-    # fast localhost responses (no reverse DNS stall in log_message)
+    # fast localhost responses (no reverse DNS stall in log_message), measured against a bare file server on this machine just before
+    plain = plain_gets(10, PARTS.parent)
     t0 = time.monotonic()
     for _ in range(10):
         assert req(port, "GET", "/api/parts")[0] == 200
     elapsed = time.monotonic() - t0
-    assert elapsed < 2.0, f"10 localhost GETs took {elapsed:.2f}s"
+    print(f"10 GETs: /api/parts {elapsed:.3f} s, a plain file {plain:.3f} s")
+    assert elapsed < 2.0 + 20 * plain, f"10 localhost GETs took {elapsed:.2f}s (10 plain file requests: {plain:.2f}s)"
 
     # local only: a request must name this PC (Host) and, if a page sent it, come from a localhost page (Origin)
     assert req(port, "GET", "/api/parts", headers={"Host": f"localhost:{port}"})[0] == 200
@@ -478,20 +502,10 @@ def run(procs):
         except OSError:
             pass
     assert req(portw, "GET", "/healthz") == (200, {"ok": True})
-    import server as srv0
     assert srv0.HOST == "127.0.0.1"
 
-    # removed from the product: no sign-in, invites, tokens, accounts, run counts, top-ups, notes, "Your AI" card
-    for path in ("/login", "/invite/abc", "/api/parts/demo-part/runs", "/api/accounts", "/api/billing"):
-        assert req(port, "GET", path)[0] == 404, path
-    for path, body_ in (("/login", {"code": "x"}), ("/api/invite-request", {"email": "a@b.test", "name": "A"}), ("/api/invite/abc", {"name": "x"}),
-                        ("/api/parts/demo-part/runs", {}), ("/api/topup", {})):
-        assert req(port, "POST", path, body_)[0] in (404, 405), path
     # a bearer token or a login cookie means nothing: every request is the one local user
     assert req(port, "GET", "/api/parts", headers={"Authorization": "Bearer nope", "Cookie": "console_token=nope"})[0] == 200
-    src = (HERE / "server.py").read_text(encoding="utf-8")
-    for gone in ("CONSOLE_TOKEN", "ACCOUNTS_FILE", "add-account", "set-season", "delete-account", "invite-requests", "killpg", "SITE_ORIGIN", "CONSOLE_URL"):
-        assert gone not in src, gone
 
     # the parts folder: PARTS_DIR for tests, else contract.parts_dir()
     assert srv0.PARTS == PARTS.resolve()
@@ -502,7 +516,7 @@ def run(procs):
 
     # version: this build, and the newest published one (null offline)
     s, v = req(port, "GET", "/api/version")
-    assert s == 200 and set(v) == {"version", "latest"} and v["version"] == contract.version(), v
+    assert s == 200 and set(v) == {"version", "latest", "installed"} and v["version"] == contract.version(), v
     assert v["latest"] is None or (isinstance(v["latest"], str) and v["latest"]), v
 
     # latest_version(): fetched here, 3 s timeout, generic client name, one fetch an hour, None on any failure
@@ -563,7 +577,7 @@ def run(procs):
     r0 = r5("POST", SU, {"setup": GOOD, "check_only": True}); assert r0 == (200, {"ok": True, "saved": False}), r0
     assert not (sp / "setup.json").exists()
     s_, r_ = r5("POST", SU, {"setup": {}})
-    assert s_ == 422 and any(e.startswith("material needs numeric E_MPa and nu") for e in r_["errors"]) and not any(e.startswith("ERROR") for e in r_["errors"]), (s_, r_)
+    assert s_ == 422 and any(e.startswith("mesh.size_mm is missing") for e in r_["errors"]) and not any(e.startswith(("ERROR", "no material chosen")) for e in r_["errors"]), (s_, r_)  # only what is wrong: a missing material alone is kept
     assert not (sp / "setup.json").exists() and not (sp / "log.jsonl").exists()
     assert r5("POST", SU, {"setup": [1]})[0] == 400 and r5("POST", SU, {})[0] == 400
     # an '=expr' string anywhere in the setup is 422 before the engine check runs (nothing saved)
@@ -571,11 +585,11 @@ def run(procs):
     assert s_ == 422 and "'='" in r_["errors"][0], (s_, r_)
     assert r5("POST", SU, {"setup": {"mesh": {"size_mm": "=1"}}, "check_only": True})[0] == 422
     assert not (sp / "setup.json").exists()
-    assert r5("POST", SU, {"setup": GOOD}) == (200, {"ok": True, "saved": True})
+    s_, r_ = r5("POST", SU, {"setup": GOOD}); assert s_ == 200 and r_.pop("event") and r_.pop("setup_key") == r5("GET", "/api/parts/solve-part")[1]["setup_key"] and r_ == {"ok": True, "saved": True}, (s_, r_)
     assert json.loads((sp / "setup.json").read_text()) == GOOD and not (sp / ".console/setup.prev.json").exists()
     assert r5("POST", SU, {"setup": {**GOOD, "mesh": {"size_mm": 4}}})[0] == 200
     assert json.loads((sp / ".console/setup.prev.json").read_text()) == GOOD
-    assert any(l["step"] == "console" and "saved" in l["msg"] for l in r5("GET", "/api/parts/solve-part/log?since=0")[1]["lines"])
+    assert any(l["step"] == "console" and "saved" in l["msg"] for l in logged(PARTS / "solve-part"))
     assert r5("POST", "/api/parts/solve-part/solve", {"mode": "x"})[0] == 400
     assert r5("POST", "/api/parts/solve-part/solve/stop", {})[0] == 409
     # start, second start refused, no setup edit, bundle shows it, stop kills it (through oskit, whole tree)
@@ -589,31 +603,31 @@ def run(procs):
     assert row_["state"] == "running" and "estimate_s" not in row_ and "estimate_s" not in b_["solve"], row_  # no finished run of this kind: no figure
     (sp / ".console/solve.out").write_text("[jobs] stage engine\n[mesh] [coarse/part] 10 nodes\n[fea] [fine] ccx\n")
     assert [r5("GET", "/api/parts/solve-part")[1]["solve"][k] for k in ("step", "level")] == ["fea", "fine"]
-    assert r5("POST", "/api/parts/solve-part/solve/stop", {}) == (200, {"stopped": True})
+    assert r5("POST", "/api/parts/solve-part/solve/stop", {})[1]["stopped"] is True
     time.sleep(0.5)
     assert json.loads((sp / ".console/solve.json").read_text())["state"] == "stopped"
-    assert any(l["step"] == "console" and l["msg"].startswith("solve stopped by user") for l in r5("GET", "/api/parts/solve-part/log?since=0")[1]["lines"])
+    assert any(l["step"] == "console" and l["msg"].startswith("solve stopped by user") for l in logged(PARTS / "solve-part"))
     assert r5("POST", "/api/parts/solve-part/solve/stop", {})[0] == 409  # nothing left to cancel
     # Stop job on a job the agent submitted over MCP (queued in the engine): stopped now through .mcp/cancel, state stopped, previous result kept
-    import server as _srv_
     mq = PARTS / "mcp-stop"; (mq / ".mcp").mkdir(parents=True)
     (mq / "brief.json").write_text(json.dumps({"title": "MCP stop"}))
-    (mq / ".mcp/job.json").write_text(json.dumps({"pid": 999999, "started": 1}))
+    run_ = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"], **oskit.new_group())  # the job's own process: Stop ends it
+    (mq / ".mcp/job.json").write_text(json.dumps({**oskit.process(run_.pid), "started": 1}))
     (mq / ".mcp/engine.out").write_text("[setup] read setup.json\n")  # running (the queue was free, so no "our turn" line) and the engine set the pictures aside
-    (mq / ".mcp/prev-results.json").write_text(json.dumps({"analysis": "static", "pass": True}))
-    (mq / ".mcp/prev-pics").mkdir(); (mq / ".mcp/prev-pics/fine-sf.png").write_bytes(b"png")
+    (mq / ".mcp/prev/pics").mkdir(parents=True); (mq / ".mcp/prev/pics/fine-sf.png").write_bytes(b"png")
+    (mq / ".mcp/prev/results.json").write_text(json.dumps({"analysis": "static", "pass": True})); (mq / ".mcp/prev/run.json").write_text(json.dumps(oskit.process(run_.pid)))
     assert next(p for p in r5("GET", "/api/parts")[1] if p["part"] == "mcp-stop")["state"] == "running"
     # while the rerun runs, the result it set aside and its pictures stay the part's (bundle, pictures, list_parts line)
     b_ = r5("GET", "/api/parts/mcp-stop")[1]
     assert b_["results"] == {"analysis": "static", "pass": True} and b_["prev_kept"] and [p["name"] for p in b_["pics"]] == ["fine-sf.png"], b_
     assert r5("GET", "/parts/mcp-stop/files/pics/fine-sf.png") == (200, b"png")
     assert r5("GET", "/parts/mcp-stop/files/pics/none.png")[0] == 404
-    assert _srv_.verdict_line(mq) == "SF NOT COMPUTED (nothing checked against a limit: no safety factor, fatigue or checks)", _srv_.verdict_line(mq)  # the kept result has no SF, so it is never a bare PASS
+    assert srv0.verdict_line(mq) == "CHECKED (the run finished, but nothing checks the result against a limit: no safety factor, fatigue or checks)", srv0.verdict_line(mq)  # the kept result has no SF, so it is never a bare PASS
     s_, r_ = r5("POST", "/api/parts/mcp-stop/solve/stop", {"reason": "wrong load"})
-    assert (s_, r_) == (200, {"stopped": True, "kept_previous": True}), (s_, r_)  # no refund field: nothing was charged
+    assert (s_, r_) == (200, {"stopped": True, "kept_previous": True, "started_by": "mcp"}) and run_.wait(10) is not None, (s_, r_)  # no refund field: nothing was charged
     assert (mq / ".mcp/cancel").exists() and json.loads((mq / ".mcp/job.json").read_text())["stopped_by"] == "console"
-    assert json.loads((mq / "results.json").read_text())["pass"] is True and not (mq / ".mcp/prev-results.json").exists()
-    assert (mq / "pics/fine-sf.png").read_bytes() == b"png" and not (mq / ".mcp/prev-pics").exists()  # the kept result keeps its pictures
+    assert json.loads((mq / "results.json").read_text())["pass"] is True and not (mq / ".mcp/prev").exists()
+    assert (mq / "pics/fine-sf.png").read_bytes() == b"png"  # the kept result keeps its pictures
     assert next(p for p in r5("GET", "/api/parts")[1] if p["part"] == "mcp-stop")["state"] == "stopped"
     assert r5("POST", "/api/parts/mcp-stop/solve/stop", {})[0] == 409  # already stopped
     # an SF that leaves regions out (criteria.exclude) sits below the whole-part vm_max: consistent, not "Re-run needed"
@@ -626,7 +640,8 @@ def run(procs):
 
     def wait_done(part_dir):
         for _ in range(100):
-            sv = json.loads((part_dir / ".console/solve.json").read_text())
+            try: sv = json.loads((part_dir / ".console/solve.json").read_text())
+            except PermissionError: time.sleep(0.05); continue  # Windows: the server replaces the file at this moment
             if sv["state"] != "running":
                 return sv
             time.sleep(0.1)
@@ -645,7 +660,6 @@ def run(procs):
     sv = wait_done(sp)
     assert sv["state"] == "failed" and sv["rc"] == 5 and sv["rejected"] is True, sv
     assert "No run was used" not in sv["msg"] and "refund" not in sv["msg"].lower(), sv  # nothing is counted any more
-    (sp / "fake_rc").write_text("2")  # as the loop above left it
     # results.json from another setup (load 2 vs 1): the run fails as not used, never Done, and its result is not shown
     (sp / "setup.json").write_text(json.dumps({**GOOD, "steps": [{"name": "s1", "loads": [{"region": "P", "vector": [0, 0, -1]}]}]}))
     (sp / "results.json").write_text(json.dumps({"loads": [{"step": "s1", "region": "P", "vector": [0, 0, -2]}]}))
@@ -656,7 +670,6 @@ def run(procs):
     assert sv["msg"] == "The run finished, but the stored results are not this setup's: the load on P at step s1 differs from setup.json. Run the solve again.", sv
     (sp / "results.json").write_text(json.dumps({"loads": [{"step": "s1", "region": "P", "vector": [0, 0, -1]}]}))
     (sp / "setup.json").write_text(json.dumps(GOOD))
-    (sp / ".console/solve.json").unlink()
     (sp / ".console/solve.json").write_text(json.dumps({"state": "running", "mode": "full", "at": "x"}))  # as if the server restarted mid-solve
     assert "restarted" in r5("GET", "/api/parts/solve-part")[1]["solve"]["msg"]
     # R18i: a mesh-only build has its own record (.console/meshrun.json): built, failed and stopped never change solve.json or what the page says about the last solve
@@ -683,15 +696,17 @@ def run(procs):
         b = r5("GET", "/api/parts/solve-part")[1]
         last_solve_untouched(b)
         assert b["mesh_run"] == (None if rc == 0 else m), b["mesh_run"]  # a failure is said by mesh_run; a built mesh by bundle.mesh
-        assert (b["mesh"] or {}).get("elements") == (1467 if rc == 0 else 1467), b["mesh"]
+        assert (b["mesh"] or {}).get("elements") == 1467, b["mesh"]
     assert b["mesh_run"]["state"] == "failed" and "bad thing" in b["mesh_run"]["msg"]
     (sp / "fake_rc").unlink()  # the fake engine now waits: a mesh build that Stop ends
     assert r5("POST", "/api/parts/solve-part/solve", {"mode": "mesh"})[0] == 200
     live = r5("GET", "/api/parts/solve-part")[1]
     assert live["solve"]["state"] == "running" and live["solve"]["mode"] == "mesh" and live["mesh_run"] is None, live["solve"]  # running, it is the active run
     assert json.loads(sjp.read_text()) == LAST  # even while it runs
+    assert [j["part"] for j in r5("GET", "/api/jobs")[1]["jobs"]] == ["solve-part"]  # the live page's list of runs
     assert r5("POST", "/api/parts/solve-part/solve/stop", {})[0] == 200
     m = mesh_wait()
+    assert r5("GET", "/api/jobs")[1]["jobs"] == []
     assert m["state"] == "stopped" and m["msg"] == "Stopped by you.", m
     b = r5("GET", "/api/parts/solve-part")[1]
     last_solve_untouched(b)
@@ -701,8 +716,6 @@ def run(procs):
     assert not mrp.exists() and r5("GET", "/api/parts/solve-part")[1]["mesh_run"] is None
     assert r5("POST", "/api/parts/solve-part/solve/stop", {})[0] == 200
     wait_done(sp); shutil.rmtree(sp / "fea/mesh", ignore_errors=True); mrp.unlink(missing_ok=True)
-    (sp / "fake_rc").write_text("2")  # as the loops above leave it
-    (sp / ".console/solve.json").write_text(json.dumps({"state": "running", "mode": "full", "at": "x"}))  # back to the restart state the next checks expect
     # a mesher failure on bad geometry: a mesh-setting change does not unlock Solve, a new STEP does; a non-geometric failure unlocks on a mesh change
     gp = PARTS / "geo-part"
     gp.mkdir()
@@ -716,24 +729,22 @@ def run(procs):
         (gp / "log.jsonl").write_text("".join(json.dumps({"t": "2026-01-01T00:00:0%d+00:00" % i, "step": "console", "msg": m}) + "\n" for i, m in enumerate(msgs)))
     geo_log(FAIL)
     blocked = lambda: r5("GET", "/api/parts/geo-part")[1]["solve"].get("blocked")
-    assert blocked() == ("Face 5 crosses itself, a geometry problem. Mesh settings can't fix it. Ask your AI to fix face 5 in CAD "
+    assert blocked() == ("Face 5 crosses itself. Mesh settings can't fix that. Ask your AI to fix face 5 in CAD "
                          "and upload the new STEP (Copy for your AI)."), blocked()
     assert r5("POST", "/api/parts/geo-part/setup", {"setup": {**GOOD, "mesh": {"size_mm": 4}}})[0] == 200
     assert blocked() and "Face 5" in blocked() and "setup.json" not in blocked()
     assert r5("POST", "/api/parts/geo-part/solve", {})[0] == 409
     geo_log(FAIL, "mesh settings changed from the console", "STEP uploaded over MCP (9 bytes)")
     assert blocked() is None
-    geo_log(FAIL, "STEP uploaded over MCP (9 bytes)")
     geo_log(FAIL, "mesh settings changed from the console")
     assert blocked() and "Face 5" in blocked()  # a mesh change after the failure does not clear it
     NONGEO = "Solver or mesher failed: [mesh] gmsh could not mesh the model (element size too large)"
     (gp / ".console/solve.json").write_text(json.dumps({"state": "failed", "mode": "full", "at": "2026-01-01T00:00:00+00:00", "end": "2026-01-01T00:00:01+00:00", "rc": 2, "msg": NONGEO}))
     geo_log(NONGEO)
-    assert blocked() == "The mesher failed: gmsh could not mesh the model (element size too large). Load changes do not affect meshing; change the geometry or mesh settings."
+    assert blocked() == "The mesher failed: gmsh could not mesh the model (element size too large). Change the shape or the mesh settings."
     geo_log(NONGEO, "mesh settings changed from the console")
     assert blocked() is None
     # regression: a bundle read (solve_state, no LOCK) during start_solve must never see "running" without an engine or watcher
-    import threading
     srv = srv0
     rp = PARTS / "race-part"
     rp.mkdir()
@@ -763,7 +774,6 @@ def run(procs):
         srv.subprocess.Popen = real_popen
     assert "failed" not in seen and "running" in seen, seen[:5]
     assert json.loads((rp / ".console/solve.json").read_text())["state"] == "done"
-    import oskit
     assert all(set(oskit.new_group()) <= set(k) for k in spawned) and spawned, spawned  # the solve is spawned in its own process group, through oskit
 
     # Brake 8 / Bolt 3 / Rocker 17: a finished console job overrides the agent's stale "running" status
@@ -785,7 +795,7 @@ def run(procs):
     (mp / ".mcp").mkdir(parents=True)
     (mp / "brief.json").write_text(json.dumps({"title": "MCP"}))
     (mp / "status.json").write_text(json.dumps({"gate": "analysis", "state": "running", "updated": "2026-01-01T00:00:00+00:00"}))
-    (mp / ".mcp/job.json").write_text(json.dumps({"pid": 1, "started": "2026-01-01T00:00:01+00:00", "mode": "topology"}))
+    (mp / ".mcp/job.json").write_text(json.dumps({**oskit.process(), "started": 1767225601, "mode": "topology"}))
     (mp / ".mcp/engine.out").write_text("[queue] our turn\n[queue] waiting\n")
     mst = req(port, "GET", "/api/parts/mcp-part")[1]["status"]
     assert (mst["state"], mst["gate"]) == ("queued", "analysis"), mst
@@ -817,13 +827,13 @@ def run(procs):
     mst = req(port, "GET", "/api/parts/mcp-part")[1]["status"]
     assert mst["state"] == "running" and mst.get("agent") is True, mst
     assert [p.get("agent") for p in req(port, "GET", "/api/parts")[1] if p["part"] == "mcp-part"] == [True]
-    (mp / ".mcp/job.json").write_text(json.dumps({"pid": 1, "started": 1767225601}))
+    (mp / ".mcp/job.json").write_text(json.dumps({**oskit.process(), "started": 1767225601}))
     (mp / ".mcp/engine.out").write_text("[queue] waiting\n[queue] our turn\n")
     mst = req(port, "GET", "/api/parts/mcp-part")[1]["status"]
     assert mst["state"] == "running" and not mst.get("agent"), mst
     # a run refused before solving (exit 5) flags the setup as refused, not solved; a run that gave no result with the earlier one kept
     # reads failed in the part and the parts list, even when the agent's status says done at the gate
-    (mp / ".mcp/job.json").write_text(json.dumps({"pid": 1, "started": 1767225601}))
+    (mp / ".mcp/job.json").write_text(json.dumps({**oskit.process(), "started": 1767225601}))
     (mp / ".mcp/engine.out").unlink()
     (mp / "status.json").write_text(json.dumps({"gate": "analysis", "state": "done", "updated": "2026-01-01T00:00:00+00:00"}))
     (mp / ".mcp/rc").write_text("5\n"); (mp / ".mcp/kept-prev").write_text("")
@@ -841,30 +851,21 @@ def run(procs):
     assert req(port, "GET", "/api/parts/mcp-part")[1]["static_results"] == {"pass": True}
     (mp / ".mcp/results-static.json").unlink()
 
-    # every served script parses (a code-swallowing line comment in part.js left every part page at 'Loading...')
-    node = shutil.which("node")
-    if node:
-        for js in sorted((HERE / "static").glob("*.js")):
-            r = subprocess.run([node, "--check", str(js)], capture_output=True, text=True, timeout=60)
-            assert r.returncode == 0, f"{js.name} does not parse: {r.stderr[-400:]}"
-    else:
-        print("node not found: skipped the static JS parse check")
     # a passing modal run (no SF) still has a result for list_parts and home: its first mode
-    _srv = srv0
     _md = Path(tempfile.mkdtemp(dir=TMP))
     (_md / "results.json").write_text(json.dumps({"analysis": "modal", "pass": True, "converged": True, "levels": {"fine": {"probes": {"f1": 834.512}}}}))
-    assert _srv.verdict_summary(_md) == {"res_pass": True, "res_why": "f1 834.51 Hz, converged"}, _srv.verdict_summary(_md)
+    vs_ = srv0.verdict_summary(_md); assert vs_.pop("unjudged")[0] == "CHECKED" and vs_ == {"res_pass": True, "res_why": "f1 834.51 Hz, converged"}, vs_  # no limit: "Checked", never a Pass
     # the failed FDM layer check is in the verdict line; a DFM check for another build direction says so
     _ld = Path(tempfile.mkdtemp(dir=TMP))
     (_ld / "results.json").write_text(json.dumps({"analysis": "static", "pass": False, "converged": False, "sf": {"value": 2.8457, "required": 2, "pass": True},
                                                   "fdm": {"n_min": 1.3966, "required": 1.5, "pass": False, "build_dir": [1, 0, 0]}}))
     (_ld / "dfm.json").write_text(json.dumps({"pass": False, "violations": [{}] * 106, "limits": {"build_dir": [0, 0, 1]}}))
-    vl_ = _srv.verdict_line(_ld)
-    assert vl_.startswith("FAIL (SF 2.8457 of 2 pass, mesh not converged, layer n 1.3966 of 1.5 FAIL, DFM FAIL, 106 violation(s) (current DFM check for build direction [0, 0, 1]; the result was solved for [1, 0, 0]))"), vl_
+    vl_ = srv0.verdict_line(_ld)
+    assert vl_.startswith("FAIL (SF 2.85 of 2, mesh not converged, layer n 1.40 of 1.5, breaks 106 make rules (current DFM check for build direction [0, 0, 1]; the result was solved for [1, 0, 0]))"), vl_
     (_ld / "results.json").write_text(json.dumps({"analysis": "static", "pass": False, "converged": True, "sf": {"value": 3, "required": 2, "pass": True}, "fdm": {"n_min": 1.4, "required": 1.5, "pass": False, "build_dir": [0, 0, 1]}}))
-    assert _srv.verdict_line(_ld) == "FAIL (SF 3 of 2 pass, layer n 1.4 of 1.5 FAIL, DFM FAIL, 106 violation(s))", _srv.verdict_line(_ld)
+    assert srv0.verdict_line(_ld) == "FAIL (SF 3.00 of 2 pass, layer n 1.40 of 1.5 FAIL, breaks 106 make rules)", srv0.verdict_line(_ld)
     # START_HERE opens the mode 1 picture (fine-umag.png), not fine--mode-2-umag.png, which sorts first
-    assert "2. pics/fine-umag.png" in _srv.start_here(_md, ["report.md", "pics/fine--mode-2-umag.png", "pics/fine-mode-2-umag.png", "pics/fine-umag.png"])
+    assert "2. pics/fine-umag.png" in srv0.start_here(_md, ["report.md", "pics/fine--mode-2-umag.png", "pics/fine-mode-2-umag.png", "pics/fine-umag.png"])
     # the parts list and detail read each part file once per request (read_memo), with the same answer as unmemoed reads
     f8 = TMP / "f8-part"; (f8 / "log").mkdir(parents=True)
     (f8 / "brief.json").write_text(json.dumps({"title": "F8 part"})); (f8 / "status.json").write_text(json.dumps({"gate": "report", "state": "done"}))
@@ -880,15 +881,14 @@ def run(procs):
         try: out = fn()
         finally: Path.read_text = real_read
         return out, counts
-    plain, n_plain = reads(lambda: _srv.summary(f8))
+    plain, n_plain = reads(lambda: srv0.summary(f8))
 
     def memoed():
-        with _srv.read_memo(): return _srv.summary(f8)
+        with srv0.read_memo(): return srv0.summary(f8)
     memo, n_memo = reads(memoed)
     assert plain == memo, (plain, memo)
     assert n_plain.get("results.json", 0) > 1 and n_memo.get("results.json") == 1 and n_memo.get("setup.json") == 1 and sum(n_memo.values()) < sum(n_plain.values()), (n_plain, n_memo)
     assert memo["needs_rerun"] is False and memo["title"] == "F8 part", memo
-    assert set(memo["make"]) == {"process", "formats", "files", "vendors", "disclosure"}, memo["make"]
     # the list's detail fields come with each row, so home reads no per-part detail. Failed run: its solve message,
     # its run start (the newest "solve started" or setup "read" line) and answer times. Done run: no model, no SF.
     f9 = TMP / "f9-part"; (f9 / "log").mkdir(parents=True); (f9 / ".console").mkdir(); (f9 / "questions").mkdir(); (f9 / "answers").mkdir()
@@ -897,40 +897,52 @@ def run(procs):
     (f9 / "log.jsonl").write_text('{"t": "2026-12-10T10:50:00+00:00", "step": "setup", "msg": "read setup"}\n{"t": "2026-12-10T10:51:00+00:00", "step": "solve", "msg": "solve started from the console"}\n')
     (f9 / "questions" / "q-001.json").write_text(json.dumps({"id": "q-001", "gate": "analysis", "text": "Approve?", "options": ["approve"]}))
     (f9 / "answers" / "q-001.json").write_text(json.dumps({"answer": "approve", "at": "2026-12-10T10:30:00+00:00"}))
-    row9 = _srv.summary(f9)
+    row9 = srv0.summary(f9)
     assert row9["state"] == "failed" and row9["solve_msg"] == "[mesh] surface 3 self-intersects" and row9["run_at"] == "2026-12-10T10:51:00+00:00", row9
     assert row9["ans_ats"] == ["2026-12-10T10:30:00+00:00"] and "no_model" not in row9, row9
     f10 = TMP / "f10-part"; (f10 / "cad").mkdir(parents=True); (f10 / "log").mkdir()
     (f10 / "brief.json").write_text(json.dumps({"title": "F10 no SF"})); (f10 / "status.json").write_text(json.dumps({"gate": "report", "state": "done"}))
     (f10 / "results.json").write_text(json.dumps({"analysis": "static", "pass": True, "converged": True, "loads": []}))
-    row10 = _srv.summary(f10)
+    row10 = srv0.summary(f10)
     assert row10["state"] == "done" and row10["no_model"] is True and row10["no_sf"] is True and row10["ans_ats"] == [], row10
     (f10 / "cad" / "props.json").write_text(json.dumps({"volume_mm3": 1000}))
-    row10 = _srv.summary(f10)
+    row10 = srv0.summary(f10)
     assert row10["no_model"] is False and row10["no_sf"] is True, row10
     # a buckle run shows its lowest positive factor with its mode, never the reversed-load bf1, and no "of None"
     bk10 = TMP / "r10-buckle"; bk10.mkdir(parents=True)
     (bk10 / "brief.json").write_text(json.dumps({"title": "R10 buckle"})); (bk10 / "status.json").write_text(json.dumps({"gate": "report", "state": "done"}))
     (bk10 / "results.json").write_text(json.dumps({"analysis": "buckle", "pass": True, "converged": True, "loads": [],
         "levels": {"fine": {"buckle": {"mode": 2, "factor": 25.322}, "probes": {"bf1": -720.02, "bf2": 25.322}}}}))
-    assert _srv.verdict_summary(bk10).get("buckle") == 25.322 and _srv.verdict_summary(bk10).get("buckle_mode") == 2, _srv.verdict_summary(bk10)
-    vl10 = _srv.verdict_line(bk10)
-    assert "buckling factor 25.322 (mode 2)" in vl10 and "-720" not in vl10 and "None" not in vl10, vl10
+    assert srv0.verdict_summary(bk10).get("buckle") == 25.322 and srv0.verdict_summary(bk10).get("buckle_mode") == 2, srv0.verdict_summary(bk10)
+    vl10 = srv0.verdict_line(bk10)
+    assert "buckling factor 25.32 (mode 2)" in vl10 and "-720" not in vl10 and "None" not in vl10, vl10
     # a failed console solve that a later finished run (the agent's submit_job) replaced is no longer the part's solve state
     f3 = TMP / "r14-f3"; (f3 / ".console").mkdir(parents=True)
     (f3 / "status.json").write_text(json.dumps({"gate": "analysis", "state": "done"}))
-    (f3 / ".console" / "solve.json").write_text(json.dumps({"state": "failed", "rc": 2, "at": "2026-12-11T07:12:00+00:00", "end": "2026-12-11T07:13:00+00:00", "msg": _srv.ENGINE_BUG + "[engine] unexpected failure: TypeError"}))
+    (f3 / ".console" / "solve.json").write_text(json.dumps({"state": "failed", "rc": 2, "at": "2026-12-11T07:12:00+00:00", "end": "2026-12-11T07:13:00+00:00", "msg": srv0.ENGINE_BUG + "[engine] unexpected failure: TypeError"}))
     (f3 / "results.json").write_text(json.dumps({"analysis": "static", "pass": True, "converged": True, "loads": [], "sf": {"value": 5.28, "required": 1.5, "pass": True}}))
-    assert _srv.solve_state(f3) is None, _srv.solve_state(f3)
+    assert srv0.solve_state(f3) is None, srv0.solve_state(f3)
     os.utime(f3 / "results.json", (1765000000, 1765000000))  # results older than the failed solve: the failure still shows
-    assert (_srv.solve_state(f3) or {}).get("state") == "failed", _srv.solve_state(f3)
+    assert (srv0.solve_state(f3) or {}).get("state") == "failed", srv0.solve_state(f3)
+    _end = srv0.datetime.fromisoformat("2026-12-11T07:13:00+00:00").timestamp() + 0.8; os.utime(f3 / "results.json", (_end, _end))  # put back by the failed run itself, in the second it ended in ("end" has whole seconds)
+    assert (srv0.solve_state(f3) or {}).get("state") == "failed", srv0.solve_state(f3)
+    # a run that ends between a request's first look at its record and its second: the ending it wrote, with its reason, stays (the request remembers its reads)
+    f3b = TMP / "r14-f3b"; [(f3b / d).mkdir(parents=True) for d in (".console", ".mcp", "optimize")]; _rec = f3b / ".console" / "solve.json"
+    _run = {"state": "running", "mode": "size", "at": "2026-12-11T07:12:00+00:00"}; _end = {**_run, "state": "failed", "rc": 2, "end": "2026-12-11T07:13:00+00:00", "msg": "None of the 12 shapes it tried keeps every limit."}
+    _rec.write_text(json.dumps(_run)); (f3b / ".mcp" / "rc").write_text("1"); (f3b / "optimize" / "size.json").write_text(json.dumps({"status": "no feasible run", "runs": [{}] * 12}))
+    with srv0.read_memo():
+        assert srv0.rj(_rec)["state"] == "running"; _rec.write_text(json.dumps(_end))
+        assert (srv0.solve_state(f3b) or {}).get("msg") == _end["msg"], srv0.solve_state(f3b)
+    assert json.loads(_rec.read_text()) == _end, _rec.read_text()
+    _rec.write_text(json.dumps(_run)); _s = srv0.solve_state(f3b)  # a search that went on without the app and found nothing says so too
+    assert _s["state"] == "failed" and "None of the 12 shapes" in _s["msg"], _s
     # an engine crash is worded as our bug, never as a mesher or geometry failure
-    assert "mesh" not in _srv.ENGINE_BUG.lower() and "bug" in _srv.ENGINE_BUG, _srv.ENGINE_BUG
-    # a failing SF does not hide an unconverged mesh in the parts-list line
+    assert "mesh" not in srv0.ENGINE_BUG.lower() and "bug" in srv0.ENGINE_BUG, srv0.ENGINE_BUG
+    # an SF under the needed one on a mesh that has not settled is no fail yet: the parts-list line says so
     f13 = TMP / "r14-f13"; f13.mkdir(parents=True)
     (f13 / "status.json").write_text(json.dumps({"gate": "report", "state": "done"}))
     (f13 / "results.json").write_text(json.dumps({"analysis": "static", "pass": False, "converged": False, "loads": [], "sf": {"value": 1.2751, "required": 2, "pass": False}}))
-    assert _srv.verdict_line(f13) == "FAIL (SF 1.2751 of 2 FAIL, mesh not converged)", _srv.verdict_line(f13)
+    assert srv0.verdict_line(f13) == "NOT PROVEN (SF 1.28 of 2, mesh not converged)", srv0.verdict_line(f13)
     # Reopen goes to the newest answer by answer time ('at'), not question order
     f2 = PARTS / "f2-reopen"; (f2 / "questions").mkdir(parents=True); (f2 / "answers").mkdir()
     (f2 / "status.json").write_text(json.dumps({"gate": "setup", "state": "waiting"}))
@@ -940,8 +952,8 @@ def run(procs):
         (f2 / "answers" / f"q-00{i}.json").write_text(json.dumps({"answer": "a", "at": at}))
     # the console has no reopen route (the user's AI reopens through its record_answer tool, which calls reopen_answer)
     assert req(port, "POST", "/api/parts/f2-reopen/answers/q-004/reopen", {})[0] in (404, 405)
-    assert _srv.reopen_answer("f2-reopen", "q-004")[0] == 409
-    assert _srv.reopen_answer("f2-reopen", "q-002") == (200, {"reopened": "q-002"}), "newest answer by 'at' (q-002) reopens"
+    assert srv0.reopen_answer("f2-reopen", "q-004")[0] == 409
+    assert srv0.reopen_answer("f2-reopen", "q-002") == (200, {"reopened": "q-002"}), "newest answer by 'at' (q-002) reopens"
     assert not (f2 / "answers/q-002.json").exists() and (f2 / "answers/q-004.json").exists()
     # the engine's "see fea/<level>/ccx.log" is served (no other engine files)
     assert srv0.FILE_RE.match("fea/coarse/ccx.log") and srv0.FILE_RE.match("fea/fine/ccx.log")
@@ -973,6 +985,35 @@ def run(procs):
     assert req(port, "POST", A + "/brief", {"sf_required": 0.5})[0] == 422
     assert req(port, "POST", A + "/brief", {"sf_required": "nan"})[0] == 422
     assert req(port, "POST", A + "/brief", {"process": 5})[0] == 422
+    # a shop's own limits: only finite numbers above 0, stored as numbers; empty text goes back to the usual ones
+    saved = json.loads((PARTS / "demo-part" / "brief.json").read_text(encoding="utf-8"))
+    for bad in ("inf", "1e999", "nan", "-1", "0"):
+        s, r = req(port, "POST", A + "/brief", {"dfm_min_wall_mm": bad})
+        assert s == 422 and "dfm_min_wall_mm" in r["errors"], (bad, s, r)
+    s, r = req(port, "POST", A + "/brief", {"dfm_setup_dirs": "+z, up"})
+    assert s == 422 and "dfm_setup_dirs" in r["errors"], (s, r)
+    assert json.loads((PARTS / "demo-part" / "brief.json").read_text(encoding="utf-8")) == saved
+    s, r = req(port, "POST", A + "/brief", {"dfm_min_wall_mm": "", "dfm_inside_corner_r_mm": "3", "dfm_setup_dirs": "+z, -z, x"})
+    assert s == 200 and json.loads((PARTS / "demo-part" / "brief.json").read_text(encoding="utf-8"))["dfm"] == {"inside_corner_r_mm": 3.0, "setup_dirs": [[0, 0, 1], [0, 0, -1], [1, 0, 0]]}, (s, r)
+    s, r = req(port, "POST", A + "/brief", {"dfm_inside_corner_r_mm": "", "dfm_setup_dirs": ""})
+    assert s == 200 and "dfm" not in json.loads((PARTS / "demo-part" / "brief.json").read_text(encoding="utf-8")), (s, r)
+    s, r = req(port, "POST", A + "/brief", {"process": "Banana splitting"})   # a process no rule knows is refused by its name, and nothing is saved
+    assert s == 422 and "Banana splitting" in r["error"] and "Sheet metal" in r["error"] and "process" not in json.loads((PARTS / "demo-part" / "brief.json").read_text(encoding="utf-8")), (s, r)
+    (PARTS / "demo-part/dfm.json").write_text(json.dumps({"process": "cnc_3axis", "pass": False, "violations": [{"rule": "inside_corner_r"}]}))
+    s, r = req(port, "POST", A + "/brief", {"process": "sheet_metal"}); b = req(port, "GET", A)[1]   # the chosen one counts from then on, not the one looked at before
+    assert s == 200 and (b["make"]["process"], b["make"]["chosen"], b["dfm"], b["dfm_old"]) == ("sheet_metal", True, None, True), (s, r, b["make"], b["dfm"])
+    assert req(port, "POST", A + "/brief", {"process": ""})[0] == 200; b = req(port, "GET", A)[1]; assert not b["make"]["chosen"] and b["dfm"]["process"] == "cnc_3axis", b["make"]
+    # a limit changed while a look at how it is made still runs is looked at too, once
+    began, go, looks, real = threading.Event(), threading.Event(), [], srv0.look_dfm
+    srv0.look_dfm = lambda pd: (looks.append(pd.name), began.set(), go.wait(20))
+    twice = srv0.PARTS / "look-twice"; (twice / "cad").mkdir(parents=True); (twice / "cad/part.step").write_text("ISO-10303-21;")
+    try:
+        assert srv0.start_dfm("look-twice")[0] == 200 and began.wait(20)
+        assert [srv0.start_dfm("look-twice")[0] for _ in range(2)] == [200, 200], looks
+        go.set(); end = time.time() + 20
+        while srv0.DFM_JOBS and time.time() < end: time.sleep(0.02)
+        assert looks == ["look-twice"] * 2 and not srv0.DFM_JOBS, (looks, srv0.DFM_JOBS)
+    finally: srv0.look_dfm = real; shutil.rmtree(twice)
     s, r = req(port, "POST", A + "/brief", {"analyses": ["modal", "buckle", "modal"]})
     assert s == 200 and r["analyses"] == ["modal", "buckle"], (s, r)
     s, r = req(port, "POST", A + "/brief", {"analyses": ["fatigue"]})

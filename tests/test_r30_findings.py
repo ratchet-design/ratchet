@@ -4,31 +4,36 @@ every failed check (mesh not converged, not a passing SF) and follows a later ag
 brief override; F7 Solution Information shows the agent's failed run."""
 import json, os, sys, tempfile, time
 from pathlib import Path
+from testkit import FAIL, ok as check
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "console"))
-fails = 0
-
-
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
-
 
 import server as S
 tmp = Path(tempfile.mkdtemp(prefix="r30-"))
 
-# no earlier result (launch set nothing aside): the stopped run's own results.json and pictures go, nothing is "kept"
-pd = tmp / "stop-a"; (pd / ".mcp").mkdir(parents=True); (pd / "pics").mkdir()
+# no earlier result (launch had nothing to set aside: only its marker): the stopped run's own results.json and pictures go, nothing is "kept"
+pd = tmp / "stop-a"; (pd / ".mcp" / "prev").mkdir(parents=True); (pd / ".mcp" / "prev" / "run.json").write_text("{}"); (pd / "pics").mkdir()
 (pd / "results.json").write_text(json.dumps({"pass": True, "sf": {"value": 1.72}})); (pd / "pics" / "fine-mises.png").write_bytes(b"x")
 kept = S.restore_prev(pd)
 check("F1 stop wins, no earlier result", not kept and not (pd / "results.json").exists() and not (pd / "pics").exists(), [kept, list(pd.rglob("*"))])
 # with an earlier result set aside, that one comes back (not the stopped run's)
-pd = tmp / "stop-b"; (pd / ".mcp" / "prev-pics").mkdir(parents=True); (pd / "pics").mkdir()
-(pd / "results.json").write_text(json.dumps({"sf": {"value": 9}})); (pd / ".mcp" / "prev-results.json").write_text(json.dumps({"sf": {"value": 2}}))
-(pd / ".mcp" / "prev-pics" / "old.png").write_bytes(b"o"); (pd / "pics" / "new.png").write_bytes(b"n")
+pd = tmp / "stop-b"; (pd / ".mcp" / "prev" / "pics").mkdir(parents=True); (pd / "pics").mkdir()
+(pd / "results.json").write_text(json.dumps({"sf": {"value": 9}})); (pd / ".mcp" / "prev" / "results.json").write_text(json.dumps({"sf": {"value": 2}})); (pd / ".mcp" / "prev" / "run.json").write_text("{}")
+(pd / ".mcp" / "prev" / "pics" / "old.png").write_bytes(b"o"); (pd / "pics" / "new.png").write_bytes(b"n")
 kept = S.restore_prev(pd)
 check("F1 stop wins, earlier result kept", kept and json.loads((pd / "results.json").read_text())["sf"]["value"] == 2 and (pd / "pics" / "old.png").exists() and not (pd / "pics" / "new.png").exists())
+
+# the AI's run is stopped: its own setup goes back to the one of the kept result, but one the user changed during the run stays
+import jobs
+for edited in (False, True):
+    pd = tmp / f"stop-edit-{edited}"; (pd / ".mcp" / "prev").mkdir(parents=True)
+    (pd / "setup.json").write_text(json.dumps({"loads": ["ai"]})); (pd / ".mcp" / "solved-setup.json").write_text(json.dumps({"loads": ["old"]}))
+    (pd / ".mcp" / "prev" / "results.json").write_text("{}"); (pd / ".mcp" / "prev" / "run.json").write_text("{}")
+    (pd / ".mcp" / "job.json").write_text(json.dumps({"started": 1, "setup": jobs.setup_mark(pd)}))
+    if edited: (pd / "setup.json").write_text(json.dumps({"loads": ["hand"]}))
+    S.restore_prev(pd); got = json.loads((pd / "setup.json").read_text())["loads"][0]
+    check(f"a stop {'keeps a hand edit' if edited else 'puts the old setup back'}", got == ("hand" if edited else "old"), got)
 
 # an SF above the required one that failed on convergence names the convergence, never "below the required"
 R = {"pass": False, "converged": False, "change_pct": {"verdict": 10.09, "vm_max": 3.0}, "sf": {"value": 18.7, "required": 1.5, "pass": True}}
@@ -74,4 +79,4 @@ check("F6 brief build_dir source", L.get("build_dir_source") == "the brief's dfm
 src = Path(HERE, "dfm.py").read_text(encoding="utf-8")
 check("F6 report line", "Set by check_dfm: " in src and "k not in by_chk" in src)
 
-print("ALL PASS" if not fails else f"{fails} FAILED"); sys.exit(1 if fails else 0)
+print("ALL PASS" if not FAIL else f"{len(FAIL)} FAILED"); sys.exit(1 if FAIL else 0)

@@ -2,25 +2,13 @@
 F1 the deliverable's report.md gives the DFM verdict too; F5 a zip taken during a rerun keeps the shown result and pictures;
 F2 the mode_local advice refines from a mesh.local already there and says the mode stayed; F3 the node-limit refusal never calls its
 margin size "the smallest"; F10 a plane support on no CAD face is refused; F11 an agent job with no gate reads Analysis."""
-import ast, importlib.util, io, json, math, os, re, sys, tempfile, zipfile
+import importlib.util, io, json, math, os, re, sys, tempfile, zipfile
 from pathlib import Path
+from testkit import FAIL, seg, ok as check
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
 src = (HERE / "engine.py").read_text(encoding="utf-8")
-fails = 0
-
-
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
-
-
-def seg(text, name):
-    for n in ast.parse(text).body:
-        if isinstance(n, ast.FunctionDef) and n.name == name: return ast.get_source_segment(text, n)
-    raise KeyError(name)
-
 
 tmp = Path(tempfile.mkdtemp(prefix="r40-"))
 os.environ["PARTS_DIR"] = str(tmp / "parts")
@@ -37,13 +25,13 @@ R = {"analysis": "static", "pass": True, "sf": {"value": 4.9, "required": 2, "pa
 (pd / "pics" / "fine-sf.png").write_bytes(b"png")
 z = zipfile.ZipFile(io.BytesIO(srv.deliverable(pd)))
 rep = z.read("dfm-part/report.md").decode()
-check("F1: zip report.md carries the DFM FAIL", "Overall: **FAIL** (DFM: 30 Hard Rule violations for am_fdm; the FEA itself passed)" in rep and "**PASS**" not in rep, rep)
+check("F1: zip report.md carries the DFM FAIL", "Overall: **FAIL** (breaks 30 make rules for 3D print (FDM); the FEA itself passed)" in rep and "**PASS**" not in rep, rep)
 check("F1: report_md leaves a passing DFM alone", "Overall: **PASS**" in srv.report_md(pd, {**R, "pass": True}) if (pd / "dfm.json").write_text(json.dumps({"pass": True})) else False)
 
 # a rerun is running: results.json and pics/ were set aside; the zip still holds them under their own names
 (pd / "dfm.json").unlink()
-(pd / ".mcp").mkdir(exist_ok=True)
-os.replace(pd / "results.json", pd / ".mcp" / "prev-results.json"); os.replace(pd / "pics", pd / ".mcp" / "prev-pics")
+import jobs
+jobs.set_aside(pd)
 srv.mcp_job = lambda p: ("running", "")
 names = zipfile.ZipFile(io.BytesIO(srv.deliverable(pd))).namelist()
 check("F5: zip during a rerun holds the shown results.json", "dfm-part/results.json" in names, names)
@@ -75,7 +63,7 @@ check("F2: a mesh.local elsewhere changes nothing", ns["mode_where"](blk, X, use
 check("F2: a faces mesh.local on the mode's face counts", "already there" in ns["mode_where"](blk, X, used, fn, 2.5, [{"faces": [83], "size_mm": 1.0}]))
 
 # the node-limit refusal: 1.5 mm gave 873886 fine nodes; 2.0 mm (453665) fits, so the message never calls its margin size the smallest
-ns = {"os": os, "math": math, "json": json, "re": re, "np": np, "path": lambda *a: os.path.join(str(tmp), "__none__", *a)}
+ns = {"os": os, "solvers": __import__("solvers"), "math": math, "json": json, "re": re, "np": np, "path": lambda *a: os.path.join(str(tmp), "__none__", *a)}
 exec(src[src.index("def fit_size("):src.index("def cap_check(")], ns)
 ns.update(mem_total=lambda: 64e9, NODES={"coarse": 873886 / 1.5 ** 1.9, "fine": 873886}, prev_fine=lambda: None)
 os.environ["MAX_NODES"] = "500000"
@@ -101,4 +89,4 @@ else:
     check("F10: a plane support at y=60 (on no face) is refused", "lies on no CAD face" in r60.stdout + r60.stderr, r60.stdout[-600:] + r60.stderr[-300:])
     r5 = run(5)
     check("F10: a plane support on face 1 (y=5) is accepted", "lies on no CAD face" not in r5.stdout + r5.stderr, r5.stdout[-600:])
-print("FAILS:", fails); sys.exit(1 if fails else 0)
+print("FAILS:", len(FAIL)); sys.exit(1 if FAIL else 0)

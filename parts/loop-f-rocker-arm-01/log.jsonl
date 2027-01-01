@@ -69,3 +69,22 @@
 {"t": "2026-11-28T01:37:45+00:00", "step": "check", "msg": "coarse->fine vm_max +0.58% Converged"}
 {"t": "2026-11-28T01:37:45+00:00", "step": "check", "msg": "fatigue n_min 1.787 at node 7568 (required 1.2) PASS"}
 {"t": "2026-11-28T01:37:45+00:00", "step": "check", "msg": "SF 1.71 (required 1.5, vm_max 268.6) PASS"}
+{"t": "2026-12-22T16:22:43+00:00", "step": "setup", "msg": "read loop-f-rocker-arm-01"}
+{"t": "2026-12-22T16:22:46+00:00", "step": "cad", "msg": "cad/part.step written; meshing starts while its volume is measured"}
+{"t": "2026-12-22T16:22:46+00:00", "step": "mesh", "msg": "pass 1 of 3 starts at element size 1.88 mm", "ev": "pass-start", "n": 1, "of": 3, "mesh_mm": 1.875, "at": 1797956566.9987845}
+{"t": "2026-12-22T16:22:47+00:00", "step": "cad", "msg": "cad/part.step measured: 1 solid(s), volume 28584.8 mm3, mass 0.2244 kg"}
+{"t": "2026-12-22T16:22:47+00:00", "step": "mesh", "msg": "[coarse] connections: pivot (support), damper (support); 957 model lines"}
+{"t": "2026-12-22T16:22:47+00:00", "step": "mesh", "msg": "[coarse] 15512 nodes, 8627 C3D10 elements, 3940 boundary triangles, PUSH=388 PIVOT=270 DAMP=392 SUP_pivot=194 SUP_damper=286"}
+{"t": "2026-12-22T16:22:47+00:00", "step": "fea", "msg": "[coarse] ccx started (15512 nodes)"}
+{"t": "2026-12-22T16:22:49+00:00", "step": "mesh", "msg": "[fine] connections: pivot (support), damper (support); 2236 model lines"}
+{"t": "2026-12-22T16:22:49+00:00", "step": "mesh", "msg": "[fine] 51276 nodes, 31274 C3D10 elements, 9702 boundary triangles, PUSH=900 PIVOT=630 DAMP=904 SUP_pivot=459 SUP_damper=665"}
+{"t": "2026-12-22T16:22:58+00:00", "step": "fea", "msg": "[coarse] ccx done"}
+{"t": "2026-12-22T16:22:58+00:00", "step": "fea", "msg": "[fine] ccx started (51276 nodes)"}
+{"t": "2026-12-22T16:22:58+00:00", "step": "results", "msg": "[coarse] vm_max=265.77@push push_root_vm=142.59@push damp_root_vm=115.87@push"}
+{"t": "2026-12-22T16:23:58+00:00", "step": "fea", "msg": "[fine] ccx solving, 1 min so far: step 1, increment 1, 100% of the step"}
+{"t": "2026-12-22T16:24:11+00:00", "step": "fea", "msg": "[fine] ccx done"}
+{"t": "2026-12-22T16:24:11+00:00", "step": "results", "msg": "[fine] vm_max=267.82@push push_root_vm=143.43@push damp_root_vm=115.99@push"}
+{"t": "2026-12-22T16:24:11+00:00", "step": "mesh", "msg": "pass 1 of 3 done: 15,512 and 51,276 mesh points", "ev": "pass-done", "n": 1, "of": 3, "mesh_mm": 1.875, "nodes": 51276, "at": 1797956651.4893076}
+{"t": "2026-12-22T16:24:16+00:00", "step": "check", "msg": "coarse->fine vm_max +0.77% Converged"}
+{"t": "2026-12-22T16:24:16+00:00", "step": "check", "msg": "fatigue n_min 1.789 at node 12338 (required 1.2) PASS"}
+{"t": "2026-12-22T16:24:16+00:00", "step": "check", "msg": "SF 1.62 (required 1.5, criteria stress vm_max 267.8 MPa @ step push) PASS"}

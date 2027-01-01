@@ -60,3 +60,16 @@ def test_queued_console_solve_on_a_fresh_part_is_at_analysis_not_requirements():
     # a part with no run and no gate stays at the Brief
     pd3 = TMP / "parts" / "idle"; pd3.mkdir(); (pd3 / "brief.json").write_text("{}", encoding="utf-8")
     assert server.summary(pd3)["gate"] == "brief"
+
+
+def test_a_heated_part_is_judged_by_its_hot_strength():  # 7b, task 4: every heat stress check of a steel with a strength by temperature ended in "the stored results are not this setup's"
+    make("hot"); pd = TMP / "parts" / "hot"
+    m = {"name": "s", "yield_MPa": 435, "by_temperature": [{"T_C": 20, "yield_MPa": 435}, {"T_C": 200, "yield_MPa": 400}]}
+    def said(analysis, y, mat=m):
+        (pd / "setup.json").write_text(json.dumps({"analysis": analysis, "material": mat}), encoding="utf-8")
+        (pd / "results.json").write_text(json.dumps({"sf": {"yield_MPa": y}}), encoding="utf-8"); return server.material_mismatch(pd)
+    assert said("thermal_stress", 411.075) is None and said("thermal_stress", 435) is None and said("thermal_stress", 400) is None
+    assert "stored results use 250 MPa" in said("thermal_stress", 250) and "stored results use 411.075 MPa" in said("static", 411.075)
+    assert "stored results use 411.075 MPa" in said("thermal_stress", 411.075, {"name": "s", "yield_MPa": 435})
+    listed = {"name": "4130", "yield_MPa": 435}  # round 8, task 2: picked from the list, the setup holds no rows, the engine still takes the list's
+    assert said("thermal_stress", 411.075, listed) is None and "stored results use 90 MPa" in said("thermal_stress", 90, listed) and "stored results use 411.075 MPa" in said("static", 411.075, listed)

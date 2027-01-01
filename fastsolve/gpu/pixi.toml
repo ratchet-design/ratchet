@@ -1,0 +1,13 @@
+[workspace]
+name = "fastsolve-gpu"
+channels = ["conda-forge"]
+platforms = ["win-64", "linux-64"]
+
+[dependencies]
+python = "3.12.*"
+numpy = ">=2.0"
+scipy = ">=1.13"
+pyopencl = ">=2025.1"
+pyamg = ">=5.0"
+# OpenBLAS (BSD-3-Clause) as the BLAS: no Intel MKL, whose licence does not fit the GPL
+libblas = { version = "*", build = "*openblas" }

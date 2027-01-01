@@ -10,7 +10,7 @@ assert.equal(M.judgedChecks({ checks: [stale] }).length, 0);
 assert.equal(M.judgedChecks({ checks: [failed] }).length, 1);
 const v = M.verdictOf({ ...base, checks: [stale] });
 assert.ok(!/analytical check failed/.test(JSON.stringify(v)), 'a stale target is no failed check');
-assert.equal(M.failReasons({ ...base, checks: [stale] }).length ?? 0, M.failReasons(base).length ?? 0);
+assert.equal(M.failReasons({ ...base, checks: [stale] }).length, M.failReasons(base).length);
 assert.ok(M.failReasons({ ...base, pass: false, checks: [failed] }).join(' ').includes('analytical check failed'), 'a real miss still reads as a miss');
 // a run judged only by a not-comparable check has nothing behind its Pass
 assert.equal(M.sfMissing({ analysis: 'static', pass: true, checks: [stale] }), true);

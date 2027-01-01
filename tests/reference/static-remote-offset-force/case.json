@@ -1,0 +1,68 @@
+{
+ "name": "static-remote-offset-force",
+ "type": "static",
+ "title": "Shaft loaded by a force on an offset arm (bending and torsion)",
+ "tests": "remote load with an offset: force plus the moment it makes",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "round bar d=20, L=150 mm, x=0 clamped",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "500 N in -z applied at (150, 100, 0) through a remote load on the end face",
+ "expected": [
+  {
+   "name": "uz_axis",
+   "value": -0.36160003070478625,
+   "unit": "mm",
+   "tol_pct": 2,
+   "tol_reason": "beam theory against 3D",
+   "at": {
+    "probe": "uz_axis"
+   },
+   "where": "uz at the node (150,0,0)"
+  },
+  {
+   "name": "uy_twist",
+   "value": 0.062070427805839185,
+   "unit": "mm",
+   "tol_pct": 2,
+   "tol_reason": "twist angle times radius",
+   "at": {
+    "probe": "uy_twist"
+   },
+   "where": "uy at the node (150,0,10)"
+  },
+  {
+   "name": "sxx_top",
+   "value": 47.7464829275686,
+   "unit": "MPa",
+   "tol_pct": 4,
+   "tol_reason": "nearest node to the point; mesh",
+   "at": {
+    "probe": "sxx_top"
+   },
+   "where": "sxx at the node (75,0,10)"
+  },
+  {
+   "name": "sxy_top",
+   "value": 31.830988618379067,
+   "unit": "MPa",
+   "tol_pct": 4,
+   "tol_reason": "nearest node; mesh",
+   "at": {
+    "probe": "sxy_top"
+   },
+   "where": "sxy at the node (75,0,10)"
+  }
+ ],
+ "source": {
+  "ref": "Bending PL^3/3EI + shear (kappa=6(1+nu)/(7+6nu)); torsion tau = T r/J"
+ },
+ "independent": "Timoshenko beam FE plus a torsion bar",
+ "limits": "Circular section: no warping. A node is snapped to the measuring point; split planes put nodes near it."
+}

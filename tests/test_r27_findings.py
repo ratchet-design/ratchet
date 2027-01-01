@@ -5,16 +5,10 @@ inspect_part face ids (pieces map back, the split plane inside the part is not a
 solve reports its own duration."""
 import json, os, shutil, sys, tempfile, time
 from pathlib import Path
+from testkit import FAIL, ok as check
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "console"))
-fails = 0
-
-
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
-
 
 import server as S
 
@@ -97,8 +91,16 @@ else:
         n = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
         side = [k for k, (tp, c) in ref.items() if tp == "Plane" and abs(c[0] - 18) < 1e-6][0]
         check("F11: the flat x=18 side keeps one outward normal after a split (not read as curved)", np.all(n[F == side][:, 0] > 0), n[F == side][:3])
+        # two plates on top of each other with one hole through both: the edge of the hole belongs to four faces
+        gmsh.initialize(); gmsh.option.setNumber("General.Terminal", 0); o = gmsh.model.occ
+        for x, z in ((0, 0), (40, 8)): o.cut([(3, o.addBox(x, 0, z, 100, 40, 8))], [(3, o.addCylinder(70, 20, z, 0, 0, 8, 5))])
+        o.synchronize(); stp = os.path.join(d, "plates.step"); gmsh.write(stp); gmsh.finalize()
+        g = viz.load_step(stp); own = {v: ([int(f) for f in g.model.getAdjacencies(3, v)[1]], g.model.occ.getMass(3, v)) for _, v in g.model.getEntities(3)}; g.finalize()
+        V, T, F = viz.tessellate_step(stp); n = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); vol = np.einsum("ij,ij->i", V[T[:, 0]], n) / 6
+        got = {v: (float(vol[np.isin(F, f)].sum()), m) for v, (f, m) in own.items()}
+        check("two touching plates: every face of both is turned outward", len(got) == 2 and all(abs(a / m - 1) < 0.01 for a, m in got.values()), got)
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
-print("test_r27_findings:", "all passed" if not fails else f"{fails} FAILED")
-sys.exit(1 if fails else 0)
+print("test_r27_findings:", "all passed" if not FAIL else f"{len(FAIL)} FAILED")
+sys.exit(1 if FAIL else 0)

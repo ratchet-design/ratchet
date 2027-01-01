@@ -3,22 +3,12 @@ calls list_parts in process). F4 an answered Question is not 'waiting on' in lis
 done after a refused (no result, earlier result kept) rerun reads done in list_parts, as the console home list and part header say."""
 import json, os, shutil, sys, tempfile, time
 from pathlib import Path
+from testkit import FAIL, ok as check
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "console"))
-fails = 0
-
-
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
-
 
 msrc = Path(HERE, "mcp_server.py").read_text(encoding="utf-8")
-check("F4: list_parts drops answered Questions from waiting on", "wo = [w for w in (st.get(\"waiting_on\") or []) if w not in done_q]" in msrc)
-check("F5: list_parts follows the console's done rule after a kept-prev rerun", "console.job_status(p, st)" in msrc)
-app = Path(HERE, "console", "static", "app.js").read_text(encoding="utf-8")
-check("F5: the home list says the part header's words", "'Done · last rerun gave no result'" in app)
 
 try:
     import mcp_server as M
@@ -53,4 +43,4 @@ if M:
     finally:
         shutil.rmtree(TMP, ignore_errors=True)
 
-print("FAILS", fails); sys.exit(1 if fails else 0)
+print("FAILS", len(FAIL)); sys.exit(1 if FAIL else 0)

@@ -1,0 +1,192 @@
+{
+ "analysis": "transient",
+ "material": {
+  "name": "soft spring",
+  "E_MPa": 1000,
+  "nu": 0.0,
+  "yield_MPa": 100,
+  "density_t_mm3": 1e-12
+ },
+ "mesh": {
+  "size_mm": 5,
+  "curvature_pts": 0,
+  "split_planes": [
+   {
+    "axis": "x",
+    "at": 50
+   }
+  ]
+ },
+ "mating_parts": [
+  {
+   "name": "MASS",
+   "step": "inputs/mass.step",
+   "material": {
+    "name": "heavy block",
+    "E_MPa": 200000,
+    "nu": 0.0,
+    "density_t_mm3": 1e-05
+   }
+  }
+ ],
+ "regions": {
+  "BASE": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "MID": {
+   "plane": {
+    "axis": "x",
+    "at": 50
+   }
+  },
+  "A": {
+   "plane": {
+    "axis": "x",
+    "at": 100
+   },
+   "body": "PART"
+  },
+  "B": {
+   "plane": {
+    "axis": "x",
+    "at": 100
+   },
+   "body": "MASS"
+  },
+  "TIP": {
+   "plane": {
+    "axis": "x",
+    "at": 110
+   },
+   "body": "MASS"
+  },
+  "SIDE": {
+   "or": [
+    {
+     "plane": {
+      "axis": "y",
+      "at": -5
+     }
+    },
+    {
+     "plane": {
+      "axis": "y",
+      "at": 5
+     }
+    },
+    {
+     "plane": {
+      "axis": "z",
+      "at": -5
+     }
+    },
+    {
+     "plane": {
+      "axis": "z",
+      "at": 5
+     }
+    }
+   ]
+  },
+  "SIDEM": {
+   "or": [
+    {
+     "plane": {
+      "axis": "y",
+      "at": -5
+     }
+    },
+    {
+     "plane": {
+      "axis": "y",
+      "at": 5
+     }
+    },
+    {
+     "plane": {
+      "axis": "z",
+      "at": -5
+     }
+    },
+    {
+     "plane": {
+      "axis": "z",
+      "at": 5
+     }
+    }
+   ],
+   "body": "MASS"
+  }
+ },
+ "connections": [
+  {
+   "name": "glue",
+   "type": "bonded",
+   "a": "A",
+   "b": "B"
+  }
+ ],
+ "bcs": [
+  {
+   "region": "BASE",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "region": "SIDE",
+   "dofs": [
+    2,
+    3
+   ]
+  },
+  {
+   "region": "SIDEM",
+   "dofs": [
+    2,
+    3
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "force",
+   "region": "TIP",
+   "vector": [
+    100,
+    0,
+    0
+   ]
+  }
+ ],
+ "probes": {
+  "u_quarter": {
+   "region": "TIP",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "mean",
+   "time": 0.004967
+  },
+  "u_half": {
+   "region": "TIP",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "mean",
+   "time": 0.009935
+  }
+ },
+ "time": {
+  "end_s": 0.02,
+  "dt_s": 0.0001,
+  "outputs": [
+   0.004967,
+   0.009935,
+   0.02
+  ]
+ }
+}

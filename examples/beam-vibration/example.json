@@ -1,0 +1,39 @@
+{
+ "name": "beam-vibration",
+ "order": 10,
+ "title": "Natural frequencies of a beam",
+ "text": [
+  "A flat steel bar, 200 x 10 x 5 mm, held at one end. No load.",
+  "Every part rings at its own frequencies. Keep motors and other shaking away from them."
+ ],
+ "analysis": "modal",
+ "material": "Structural steel A36 (E 200 GPa, yield 250 MPa; Poisson's ratio 0.3 as in the textbook)",
+ "reference": "modal-cantilever-beam",
+ "answers": [
+  {
+   "what": "1st frequency",
+   "value": 101.923,
+   "kind": "freq",
+   "at": {
+    "probe": "f1"
+   }
+  },
+  {
+   "what": "2nd frequency",
+   "value": 203.845,
+   "kind": "freq",
+   "at": {
+    "probe": "f2"
+   }
+  },
+  {
+   "what": "3rd frequency",
+   "value": 638.738,
+   "kind": "freq",
+   "at": {
+    "probe": "f3"
+   }
+  }
+ ],
+ "source": "Blevins, Formulas for Natural Frequency and Mode Shape, table 8-1"
+}

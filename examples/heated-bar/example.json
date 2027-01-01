@@ -1,0 +1,31 @@
+{
+ "name": "heated-bar",
+ "order": 22,
+ "title": "Bar heated between two walls",
+ "text": [
+  "A steel bar warmed by 100 °C between two walls that do not move.",
+  "It wants to grow and cannot. That alone gives stress, with no force on the part at all."
+ ],
+ "analysis": "thermal_stress",
+ "material": "Structural steel A36 (E 200 GPa, yield 250 MPa; Poisson's ratio 0.3 as in the textbook)",
+ "reference": "thermal-stress-constrained-bar",
+ "answers": [
+  {
+   "what": "Stress along the bar",
+   "value": -240.0,
+   "kind": "stress",
+   "at": {
+    "probe": "sxx"
+   }
+  },
+  {
+   "what": "Bar gets wider",
+   "value": 0.0156,
+   "kind": "len",
+   "at": {
+    "probe": "uy_width"
+   }
+  }
+ ],
+ "source": "sigma = -E alpha dT"
+}

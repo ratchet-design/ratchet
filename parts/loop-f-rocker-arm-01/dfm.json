@@ -2,7 +2,7 @@
  "process": "cnc_3axis",
  "limits": {
   "process": "cnc_3axis",
-  "material": "steel aisi 4130 normalized, e 205 gpa, nu 0.29, yield 460 mpa, sut 670 mpa, density 7.85 g/cc",
+  "material": "steel aisi 4130 normalized, e 205 gpa, nu 0.29, yield 435 mpa, sut 670 mpa, density 7.85 g/cc",
   "thickness_mm": null,
   "min_web_mm": 0.8,
   "min_wall_mm": 0.8,

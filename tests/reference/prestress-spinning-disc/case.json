@@ -1,0 +1,37 @@
+{
+ "name": "prestress-spinning-disc",
+ "type": "preloaded-modal",
+ "title": "Spinning thin disc, two-nodal-diameter mode",
+ "tests": "centrifugal prestress on a plate mode",
+ "analysis": "modal",
+ "needs": [
+  "preloaded modal"
+ ],
+ "geometry": "quarter disc b=150 mm, t=1.5 mm, symmetry on x=0 and y=0, uz=0 at the centre point",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "spin 400 rad/s about z, then modal",
+ "expected": [
+  {
+   "name": "f2",
+   "value": 130.63549302275467,
+   "unit": "Hz",
+   "tol_pct": 3,
+   "tol_reason": "Lamb-Southwell approximation and mesh",
+   "at": {
+    "probe": "f2"
+   },
+   "where": "natural frequency of mode 2 (engine probe f2)"
+  }
+ ],
+ "source": {
+  "ref": "Lamb and Southwell (1921): w^2 = w0^2 + (3+nu - ...)W^2, coefficient 2.35 for two nodal diameters at nu=0.3; w0 from the free-plate Bessel equation"
+ },
+ "independent": "Rayleigh-Ritz of the Kirchhoff disc with the spin membrane stresses",
+ "limits": "Lamb-Southwell is a lower bound (about 1 %). The centre is held because w=0 there for this mode. Solid tets on 1.5 mm: 5 mm size. Without spin the mode is 86.8 Hz. It is the second mode: the first is the umbrella (no diameters) mode with the centre held, 60.8 Hz without spin."
+}

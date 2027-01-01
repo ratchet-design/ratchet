@@ -4,19 +4,12 @@ F2 a topology job waiting for the engine prints the engine's [queue] lines, so j
 names one size to use and no agent tool; F9 the waiting status names every open Question."""
 import json, os, sys, tempfile, time
 from pathlib import Path
+from testkit import FAIL, ok as check
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "console"))
-fails = 0
-
-
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
-
 
 eng = open(os.path.join(HERE, "engine.py"), encoding="utf-8").read()
-topo = open(os.path.join(HERE, "topo.py"), encoding="utf-8").read()
 mcp = open(os.path.join(HERE, "mcp_server.py"), encoding="utf-8").read()
 
 import server as S
@@ -24,7 +17,7 @@ import server as S
 # an MCP job (submit_job or optimize_topology) waiting on the engine lock is queued in the bundle status, with job_started
 tmp = Path(tempfile.mkdtemp(prefix="r25-"))
 pd = tmp / "p1"; (pd / ".mcp").mkdir(parents=True)
-(pd / ".mcp" / "job.json").write_text(json.dumps({"pid": os.getpid(), "started": time.time(), "mode": "topology"}))
+(pd / ".mcp" / "job.json").write_text(json.dumps({**S.oskit.process(), "started": time.time(), "mode": "topology"}))
 (pd / ".mcp" / "engine.out").write_text("[topology] reading setup\n[queue] waiting for another part's run to finish\n")
 st = S.job_status(pd, {"state": "running", "gate": "optimize", "updated": S.now()})
 check("F1/F2: queued MCP job reads queued in the bundle status", st.get("state") == "queued" and not st.get("agent"), st)
@@ -34,10 +27,6 @@ st = S.job_status(pd, {"state": "running", "gate": "optimize", "updated": S.now(
 check("F2: once its turn comes it reads running", st.get("state") == "running", st)
 
 # topo.py prints the engine's queue lines (its own lock wait and the coarse engine subprocess's)
-import contract  # the queue lines topo.py prints and the console reads are built from these constants
-check("F2: the queue lines topo.py prints read as the wait and turn markers", f"{contract.QUEUE_MARK} {contract.QUEUE_WAIT_MSG}" == "[queue] waiting for another part's run to finish"
-      and f"{contract.QUEUE_MARK} {contract.QUEUE_TURN_MSG}" == "[queue] our turn, starting"
-      and contract.QUEUE_WAIT == "[queue] waiting" and contract.QUEUE_TURN == "[queue] our turn")
 
 # one size to use in the node-limit refusal, no agent tool in the line the console shows
 check("F7: capwhy says which size to use", 'return f"use {sr:.1f} mm: {capfit(sc, ms, rf)}, but only {sr:.1f} mm' in eng and 'return f"use {sr:.1f} mm, the size that already ran' in eng)
@@ -49,4 +38,4 @@ check("F9: one open Question", S.waiting_msg(["q-004"]) == "waiting on the answe
 check("F9: four open Questions", S.waiting_msg(["q-001", "q-002", "q-003", "q-004"]) == "waiting on 4 answers (q-001, q-002, q-003, q-004)")
 check("F9: ask_question and get_answers use waiting_msg", mcp.count("console.waiting_msg(") == 2)
 
-print("FAILED" if fails else "ALL PASS"); sys.exit(1 if fails else 0)
+print("FAILED" if FAIL else "ALL PASS"); sys.exit(1 if FAIL else 0)

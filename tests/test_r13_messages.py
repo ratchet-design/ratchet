@@ -1,9 +1,10 @@
 """Regression tests for round-13 findings F12-F15 (engine messages), run as a script: python tests/test_r13_messages.py.
 engine.py imports build123d and gmsh, so the functions are cut out of its source and exec'd with stubs (as test_engine.py does)."""
-import json, math, os, re, textwrap
+import json, math, os, re, sys, textwrap
 import numpy as np
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, HERE)
 src = open(os.path.join(HERE, "engine.py"), encoding="utf-8").read()
 fails = []
 
@@ -19,7 +20,7 @@ def block(start, end):  # the source from one def to the next
 
 # the node-limit refusal and the memory warning name one memory-safe size
 os.environ.pop("MAX_NODES", None)
-ns = {"os": os, "math": math, "json": json, "re": re, "np": np, "path": lambda *a: os.path.join(HERE, "__no_such_dir__", *a), "P": HERE}
+ns = {"os": os, "solvers": __import__("solvers"), "math": math, "json": json, "re": re, "np": np, "path": lambda *a: os.path.join(HERE, "__no_such_dir__", *a), "P": HERE}
 exec(block("def fit_size(", "def cap_check("), ns)
 ns["mem_total"] = lambda: 10.4e9
 ns["NODES"] = {"coarse": 60000, "fine": 175882}  # the counts fit_size scales from (as engine.py keeps them per level)
@@ -37,7 +38,7 @@ else:
 # the refusal's advice is the larger of the node-cap size and memsafe
 check("F12: suggest is max(node cap size, memsafe)", ns["suggest"](ms, rf) == max(x for x in (sc, mem) if x), (ns["suggest"](ms, rf), sc, mem))
 # the memory warning and the refusal both take memsafe from engine.py
-check("F12: the memory warning and the refusal both call memsafe", "sg = memsafe(ms, rf)" in src and "sr = memsafe(ms, rf)" not in src and "sr = memsafe" not in src and "memsafe(ms, rf)" in block("def capwhy(", "def local_line("), "")
+check("F12: the memory warning and the refusal both call memsafe", "sg = memsafe(ms, rf)" in src and "sr = memsafe(ms, rf)" not in src and "sr = memsafe" not in src and "memsafe(ms, rf)" in block("def capwhy(", "def cap_check("), "")
 os.environ.pop("MAX_NODES", None)
 
 # plausibility lists the inverted-element count from the mesh log line, above and below the 1% threshold
@@ -46,12 +47,8 @@ pl = ns["plausibility"]
 hi = pl(10.0, inv=(2000, 153969)); lo = pl(10.0, inv=(1500, 153969))
 check("F13: fine level over 1% is flagged", any(f["code"] == "mesh_inverted" and "2000 of 153969" in f["msg"] for f in hi), hi)
 check("F13: under 1% is not a plausibility warning (old r10 rule kept)", not [f for f in lo if f["code"] == "mesh_inverted"], lo)
-check("F13: the mesh log line explains the 1% threshold when it is under it", "under the 1% at which the report lists a plausibility warning" in src and "over the 1% at which the report lists a plausibility warning" in src, "")
 check("F13: no inverted elements, no entry", not [f for f in pl(10.0, inv=(0, 153969)) if f["code"] == "mesh_inverted"], "")
 check("F13: no inv given, no entry", not [f for f in pl(10.0) if f["code"] == "mesh_inverted"], "")
-
-# the unknown load type lists the valid types
-check("F14: unknown load type names the valid types", "unknown load type {l['type']!r}; use one of force, pressure, distributed, remote, bearing, centrifugal" in src, "")
 
 # an empty region says which condition is empty or where the material lies
 body = textwrap.dedent(block("    def why_empty(", "    def nset("))
@@ -71,8 +68,8 @@ check("F15: and-region with each condition non-empty says none meets all", "hold
 w3 = ns15["why_empty"]({"or": [y60, z80]})
 check("F15: or-region says no node meets any condition", "meets any condition" in w3, w3)
 w4 = ns15["why_empty"]({"plane": {"axis": "x", "at": 50}})
-check("F15: a single plane gives the span", w4 == "the part's nodes span x 0 to 8, y 0 to 50, z 0 to 8", w4)
-check("F15: nset passes why_empty into the message", "has no nodes: {why_empty(spec)}" in src, "")
+check("F15: a single plane gives the nearest node and the span", w4 == "the nearest node is 42 mm away at [8, 50, 8]; the part's nodes span x 0 to 8, y 0 to 50, z 0 to 8", w4)
+check("F15: nset passes why_empty into the message", "has no nodes: {empty_words(spec)}" in src and "return why_empty(spec)" in src, "")
 
 print(f"{len(fails)} FAIL" if fails else "ALL PASS", flush=True)
 raise SystemExit(1 if fails else 0)

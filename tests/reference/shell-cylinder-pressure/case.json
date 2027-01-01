@@ -1,0 +1,46 @@
+{
+ "name": "shell-cylinder-pressure",
+ "type": "shell",
+ "title": "Thin cylinder under internal pressure, shell elements, quarter model",
+ "tests": "shell mesh on a curved face, pressure, rotations held on symmetry planes",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "quarter tube R_i=100, t=1, length 100 mm (solid STEP; inner skin picked)",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "p=1 MPa inside",
+ "expected": [
+  {
+   "name": "hoop",
+   "value": 100.0,
+   "unit": "MPa",
+   "tol_pct": 2,
+   "tol_reason": "thin-shell theory against 3D (0.5 %) and mesh",
+   "at": {
+    "probe": "hoop"
+   },
+   "where": "mean syy on the edge in the y=0 plane (hoop direction there)"
+  },
+  {
+   "name": "u_radial",
+   "value": 0.05025,
+   "unit": "mm",
+   "tol_pct": 2,
+   "tol_reason": "thin-shell theory against 3D and mesh",
+   "at": {
+    "probe": "u_radial"
+   },
+   "where": "mean ux on the edge in the y=0 plane (mid-surface)"
+  }
+ ],
+ "source": {
+  "ref": "Thin-shell membrane theory (hoop stress p R/t, radial growth p R_i R_mid/(E t)); Timoshenko & Woinowsky-Krieger, Theory of Plates and Shells, ch. 15"
+ },
+ "independent": "exact 3D thick-cylinder (Lame) solution, plane stress, at R/t=100 (numerics.radial)",
+ "limits": "R/t=100: membrane theory and 3D elasticity differ by 0.5 %. The load sits on the picked skin, so the hoop force uses R_i."
+}

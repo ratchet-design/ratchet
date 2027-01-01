@@ -1,0 +1,37 @@
+{
+ "name": "large-deflection-clamped-beam",
+ "type": "large-deflection",
+ "title": "Clamped beam that stiffens in tension",
+ "tests": "membrane stiffening under a transverse load",
+ "analysis": "static",
+ "needs": [
+  "large deflection"
+ ],
+ "geometry": "strip 100 x 4 x 2 mm, both ends clamped, nu=0",
+ "material": {
+  "name": "elastic strip",
+  "E_MPa": 200000,
+  "nu": 0.0,
+  "yield_MPa": 1000000,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "4.096 MPa on the top face (linear deflection would be 8 mm, four thicknesses)",
+ "expected": [
+  {
+   "name": "uz_mid",
+   "value": -3.0178415404299788,
+   "unit": "mm",
+   "tol_pct": 2.5,
+   "tol_reason": "von Karman theory, follower pressure, mesh",
+   "at": {
+    "probe": "uz_mid"
+   },
+   "where": "mean uz of the mid section"
+  }
+ ],
+ "source": {
+  "ref": "von Karman beam: E I w'''' - T w'' = q with T = E A / (2 L) times the integral of w'^2 (Timoshenko, Theory of Plates and Shells, sec. 2)"
+ },
+ "independent": "Rayleigh-Ritz minimum of the energy with cosine shapes",
+ "limits": "Von Karman kinematics, good to about 1 % at this slope. The pressure follows the surface in some solvers (under 0.5 % here)."
+}

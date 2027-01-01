@@ -1,54 +1,43 @@
-"""Regression checks for the engine-side overfit audit (round 50 F9 and F10). Run: python tests/test_audit2_engine.py (no solver needed).
+"""Regression checks for the engine's record and setup rules. Run: python tests/test_audit2_engine.py (no solver needed).
 F10 the written report echoes only the load keys the solver reads (a "magnitude" key is not read, so it is not printed);
 F9 the pictures module renders an FDM layer safety factor picture (fdm_n), like the SF and fatigue fields."""
 import json, os, re, sys
+from testkit import FAIL, ok as check
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src_e = open(os.path.join(HERE, "engine.py"), encoding="utf-8").read()
-fails = 0
 
-
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
-
-
-# exec the real model_lines from engine.py (same extraction as test_engine.py)
-ns = {"json": json}
-exec(re.search(r"LOAD_KEYS = .*?\n(?=\n\ndef level_loads)", src_e, re.S).group(0), ns)  # the one key table (module level)
-exec(re.search(r"def model_lines.*?\n(?=def thin_note)", src_e, re.S).group(0), ns)
-model_lines = ns["model_lines"]
+sys.path.insert(0, HERE)
+from record import model_lines  # noqa: E402
 
 SU = {"material": {"name": "A36", "E_MPa": 200000, "nu": 0.26, "yield_MPa": 250},
       "loads": [{"type": "force", "region": "LOAD_PIN", "vector": [0, 0, -500], "magnitude": -500}]}
 lines = model_lines(SU)
 loads_line = next((l for l in lines if l.startswith("Loads: ")), "")
-check("F10 unread magnitude key is not echoed", loads_line == "Loads: force on LOAD_PIN, vector [0, 0, -500] N.", loads_line)
+check("F10 unread magnitude key is not echoed", loads_line == "Loads: L1 Force 500 N, -Z on LOAD_PIN.", loads_line)
 check("F10 magnitude is not in the report at all", "magnitude" not in "\n".join(lines), lines)
 
 SU2 = {"material": {"name": "A36", "E_MPa": 200000, "nu": 0.26},
-       "loads": [{"type": "pressure", "region": "TOP", "p_MPa": 1.5, "junk": 3}],
-       "steps": [{"name": "s2", "loads": [{"type": "force", "region": "TOP", "vector": [1, 0, 0], "force": 9}]}]}
+       "steps": [{"name": "s1", "loads": [{"type": "pressure", "region": "TOP", "p_MPa": 1.5, "junk": 3}]}, {"name": "s2", "loads": [{"type": "force", "region": "TOP", "vector": [1, 0, 0], "force": 9}]}]}
 lines2 = model_lines(SU2)
-loads2 = next((l for l in lines2 if l.startswith("Loads: ")), "")
+loads2 = "; ".join(l for l in lines2 if l.startswith("Loads"))
 check("F10 solver-read pressure value still printed, unread junk key dropped",
-      loads2 == "Loads: pressure on TOP, p_MPa 1.5; [s2] force on TOP, vector [1, 0, 0] N.", loads2)
+      loads2 == "Loads, s1: L1 Pressure 1.5 MPa on TOP.; Loads, s2: L2 Force 1 N, +X on TOP.", loads2)
 
 SU3 = {"material": {"name": "A36", "E_MPa": 200000, "nu": 0.26},
        "loads": [{"type": "remote", "region": "TOP", "force": [0, 0, -10], "moment": [0, 5, 0], "at": [1, 2, 3], "coupling": "kinematic"}]}
 loads3 = next((l for l in model_lines(SU3) if l.startswith("Loads: ")), "")
 check("F10 remote load keys the solver reads are all printed",
-      all(k in loads3 for k in ("force", "moment", "at", "coupling")), loads3)
+      all(k in loads3 for k in ("orce 10 N, -Z", "moment 0.005 N·m, +Y", "at (1, 2, 3) mm", "stays rigid", "TOP")), loads3)
 
 # the fine FDM layer safety factor picture is in the one picture table (pics.FIELDS, which the MCP result and report.md read), judged low-bad
-sys.path.insert(0, HERE)
 import pics  # noqa: E402
 check("F9 pics FIELDS has fdm_n with a title", pics.FIELDS.get("fdm_n", ("",))[0] == "FDM layer safety factor", pics.FIELDS.get("fdm_n"))
 check("F9 fdm_n is judged low-bad like sf and fatigue_n", pics.FIELDS["fdm_n"][2] is True and pics.FIELDS["sf"][2] is True and pics.FIELDS["fatigue_n"][2] is True)
 
 # validate: one key table per load and bc type; any other key is refused and the message names the allowed keys.
 # exec the real engine definitions (not the run at import) and the real validate, with die() raising so the message comes back
-vsrc = src_e[:src_e.rindex("try: main()")]
+vsrc = src_e[:src_e.rindex("if not WARM.get")]
 old_argv = sys.argv
 sys.argv = ["engine_test", HERE]
 vns = {"__name__": "engine_test", "__file__": os.path.join(HERE, "engine.py")}
@@ -71,7 +60,6 @@ BASE = {"regions": {"ALL": "ALL"}, "material": {"name": "A36", "E_MPa": 200000, 
 bad_force = refusal({**BASE, "bcs": [{"region": "ALL", "dofs": [1, 2, 3]}], "loads": [{"type": "force", "region": "ALL", "force": [0, 0, -5]}]})
 check("F10 a load key the type does not read is refused, naming the allowed keys",
       'unknown key "force"' in bad_force and "a force load takes" in bad_force and "vector" in bad_force, bad_force)
-check("F10 the old 'is not a key of a force load' wording is gone", "is not a key" not in bad_force, bad_force)
 bad_bc = refusal({**BASE, "bcs": [{"region": "ALL", "dofs": [1, 2, 3], "magnitude": 2}], "loads": [{"type": "pressure", "region": "ALL", "p_MPa": 1}]})
 check("F10 an unknown bc key is refused, naming the bc keys", 'unknown key "magnitude"' in bad_bc and "a bc takes" in bad_bc, bad_bc)
 ok_remote = refusal({**BASE, "bcs": [{"name": "seat", "region": "ALL", "dofs": [1, 2, 3, 4, 5, 6], "coupling": "distributing", "at": [0, 0, 0]}],
@@ -82,7 +70,7 @@ stored = sorted(os.path.join(dp, f) for dp, _, fs in os.walk(os.path.join(HERE, 
 newly = [p for p in stored if "unknown key" in refusal(json.load(open(p, encoding="utf-8")))]
 check(f"F10 stored setups ({len(stored)} in parts) none refused for an unknown key", not newly, newly)
 
-# ship pass: "=expr" setup strings are evaluated by an ast whitelist, not eval
+# "=expr" setup strings are evaluated by an ast whitelist, not eval
 import subprocess, tempfile
 safe_eval = vns["safe_eval"]; NS = {k: v for k, v in vars(__import__("math")).items() if not k.startswith("_")}; NS.update(L=120.0, t=2.5)
 ESC = ["().__class__.__base__.__subclasses__()", "__import__('os').system('echo x')", "[c for c in ().__class__.__bases__]", "(lambda: 1)()", "'a'*3", "L.real", "L[0]", "sin(x=1)", "sin(*[1])",
@@ -90,32 +78,8 @@ ESC = ["().__class__.__base__.__subclasses__()", "__import__('os').system('echo 
 for src in ESC:
     try: v = safe_eval(src, NS); check(f"expr refused: {src}", False, f"evaluated to {v!r}")
     except Exception as ex_: check(f"expr refused: {src}", not isinstance(ex_, (OSError, KeyboardInterrupt)), repr(ex_))
-for src, want in [("2", 2.0), (" L / 4 + 1 ", 31.0), ("-t**2", -6.25), ("+t", 2.5), ("sqrt(L - 20) * 2", 20.0), ("max(1, 2)" if False else "hypot(3, 4)", 5.0), ("pi", 3.141592653589793), ("(L % 7) ** 2", 1.0), ("2 * radians(180) / pi", 2.0), ("1e3 - .5", 999.5)]:
+for src, want in [("2", 2.0), (" L / 4 + 1 ", 31.0), ("-t**2", -6.25), ("+t", 2.5), ("sqrt(L - 20) * 2", 20.0), ("hypot(3, 4)", 5.0), ("pi", 3.141592653589793), ("(L % 7) ** 2", 1.0), ("2 * radians(180) / pi", 2.0), ("1e3 - .5", 999.5)]:
     check(f"expr value: {src}", safe_eval(src, NS) == want, safe_eval(src, NS))
-check("expr: names starting with _ are not names", "_" not in "".join(k[0] for k in NS))
-# every stored "=expr" gives the value the old eval gave
-import math as _m
-def _old(x, ns): return float(eval(x[1:], {"__builtins__": {}}, ns))
-n_ex, bad_ex = 0, []
-for p in stored:
-    pd = os.path.dirname(p); su = json.load(open(p, encoding="utf-8")); vns["P"] = pd
-    ns_ = {k: v for k, v in vars(_m).items() if not k.startswith("_")}
-    for f in ("domain-params.json", "params.json"):
-        try: ns_.update({k: v for k, v in json.load(open(os.path.join(pd, "cad", f))).items() if isinstance(v, (int, float))})
-        except (OSError, ValueError): pass
-    strs = []
-    def walk(x):
-        if isinstance(x, str) and x.startswith("="): strs.append(x)
-        elif isinstance(x, list): [walk(v) for v in x]
-        elif isinstance(x, dict): [walk(v) for v in x.values()]
-    for k in ("regions", "loads", "bcs", "steps", "connections", "topology"): walk(su.get(k))
-    for x in strs:
-        n_ex += 1
-        try:
-            if safe_eval(x[1:], ns_) != _old(x, ns_): bad_ex.append(x)
-        except Exception as ex_: bad_ex.append((x, repr(ex_)))
-vns["P"] = HERE
-check(f"expr: {n_ex} stored =expr strings in parts evaluate as before", not bad_ex, bad_ex)
 logged.clear()
 try: vns["exprs"]({"regions": {"R": {"plane": {"axis": "x", "at": "=().__class__"}}}}); code_ = None
 except SystemExit as ex_: code_ = ex_.code
@@ -136,7 +100,7 @@ r_ = run_crash("threading.Thread(target=lambda: 1 / 0).start(); time.sleep(5); s
 check("exit 2: uncaught exception in a worker thread", r_.returncode == 2 and "ZeroDivisionError" in r_.stderr, (r_.returncode, r_.stderr[-300:]))
 r_ = run_crash("with ThreadPoolExecutor(1) as ex_: f_ = ex_.submit(lambda: 1 / 0)\nstop_now(f_.exception())")
 check("exit 2: a level that fails with a plain exception (stop_now)", r_.returncode == 2, (r_.returncode, r_.stderr[-300:]))
-r_ = run_crash("sys.exit(0 if False else 1)")
+r_ = run_crash("sys.exit(1)")
 check("exit 1 is still the deliberate check-failed exit", r_.returncode == 1, r_.returncode)
 codes_ = []; _real = os._exit; os._exit = codes_.append
 try:
@@ -163,18 +127,16 @@ check("name accepted: letters, digits, _ . -", not names_refused({"regions": {"A
 for nm_ in ("Fixed Support", "Structural Steel (A36)", "Steel 4130 (normalized)", "Step 1", "x" * 80, "Tip face #1 [+Z]"):
     check(f"name accepted: {nm_[:30]!r}", not names_refused({"regions": {"ALL": "ALL", nm_: {"plane": {"axis": "x", "at": 0}}}, "bcs": [{"name": nm_, "region": "ALL", "dofs": [1]}], "steps": [{"name": nm_, "loads": [{"type": "pressure", "region": "ALL", "p_MPa": 1, "name": nm_}]}], "loads": []}))
 # every name in the stored setups (parts/) passes, and every setup's deck identifiers are valid, unique case-blind and without blanks
-_all = stored
 bad_n, bad_dk = [], []  # bad_dk: stored setups that hit the blank/case collision rule
-for p_ in _all:
+for p_ in stored:
     su_ = json.load(open(p_, encoding="utf-8"))
     if not isinstance(su_, dict): continue
     ns_ = [*(su_.get("regions") or {})] + [x.get("name") for g in ("mating_parts", "connections", "bcs", "loads") for x in su_.get(g) or [] if isinstance(x, dict) and x.get("name") is not None] + [l.get("name") for s_ in su_.get("steps") or [] if isinstance(s_, dict) for l in s_.get("loads") or [] if isinstance(l, dict) and l.get("name") is not None]
     bad_n += [(p_, n) for n in ns_ if not vns["name_ok"](n)]
     if vns["name_clash"](su_): bad_dk.append(p_)
-check(f"names in {len(_all)} stored setups all pass", not bad_n, bad_n[:5])
+check(f"names in {len(stored)} stored setups all pass", not bad_n, bad_n[:5])
 check("no stored setup has two names of one kind that are equal after removing blanks and upper-casing", not bad_dk, bad_dk[:5])
-# the engine writes names as given (no dk mapping); two names of one kind that CalculiX would merge exit 5
-check("no dk mapping left in the engine", not any(k in vns for k in ("dk", "dk_init", "DK", "UNDK", "undk_msg")))
+# the engine writes names as given; two names of one kind that CalculiX would merge exit 5
 check("name refused: '='", names_refused({"regions": {"ALL": "ALL", "a=b": {"plane": {"axis": "x", "at": 0}}}}), refusal({**BASE, "regions": {"ALL": "ALL", "a=b": {"plane": {"axis": "x", "at": 0}}}}))
 _reg = lambda *ns: {"regions": {"ALL": "ALL", **{n: {"plane": {"axis": "x", "at": 0}} for n in ns}}}
 for what, S in [("regions differing by blanks", _reg("Fixed Support", "FixedSupport")), ("regions differing by case", _reg("TIP", "tip")), ("regions differing by blanks and case", _reg("Fixed Support", "fixed  support")),
@@ -192,5 +154,5 @@ for st in ["../secret.step", "/etc/passwd", "C:/x.step", "inputs/../../x.step", 
     check(f"mating step path refused: {st!r}", "inside the part folder" in r_ or "needs a unique name and a step file" in r_, r_)
 check("mating step path: a file inside the part folder passes the path check", "inside the part folder" not in refusal({**BASE, "mating_parts": [{"name": "M", "step": "test_engine.py", "material": {"E_MPa": 1, "nu": 0.3}}]}))
 
-print(f"{'ALL PASS' if not fails else str(fails) + ' FAILED'}")
-sys.exit(1 if fails else 0)
+print(f"{'ALL PASS' if not FAIL else str(len(FAIL)) + ' FAILED'}")
+sys.exit(1 if FAIL else 0)

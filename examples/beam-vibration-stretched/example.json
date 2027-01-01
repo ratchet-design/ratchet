@@ -1,0 +1,31 @@
+{
+ "name": "beam-vibration-stretched",
+ "order": 11,
+ "title": "Beam under tension, frequencies",
+ "text": [
+  "A thin steel strip, 200 x 10 x 2 mm, held at both ends and stretched with 1,000 N.",
+  "A load changes the frequencies, like tightening a guitar string: here the first one doubles."
+ ],
+ "analysis": "modal",
+ "material": "Structural steel A36 (E 200 GPa, yield 250 MPa; Poisson's ratio 0.3 as in the textbook)",
+ "reference": "prestress-tension-beam",
+ "answers": [
+  {
+   "what": "1st frequency, stretched",
+   "value": 230.012,
+   "kind": "freq",
+   "at": {
+    "probe": "f1"
+   }
+  },
+  {
+   "what": "2nd frequency, stretched",
+   "value": 607.274,
+   "kind": "freq",
+   "at": {
+    "probe": "f2"
+   }
+  }
+ ],
+ "source": "Blevins table 8-8: f = f0 sqrt(1 + P/(n^2 Pcr)), pinned beam under axial force"
+}

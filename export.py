@@ -1,7 +1,8 @@
 """Export: cad/part.step (+ optional cad/features.json) -> export/ (neutral CAD files, the IR reference rebuild check, native CAD rebuilds).
 Usage: python export.py <part_dir> [targets...]   targets: neutral fusion onshape solidworks freecad (default neutral)
-The native targets (fusion onshape solidworks freecad) are experimental: their rebuild scripts are generated and checked here, but have never been run in those CAD programs.
-Exit: 0 ok, 1 the IR rebuilt in build123d does not match cad/part.step (no native rebuild written), 2 tool failure, 5 invalid input.
+The native targets (fusion onshape solidworks freecad) are off by default. The FreeCAD script is run in FreeCAD by tests/test_freecad.py and the SOLIDWORKS
+graph in SOLIDWORKS by tests/test_solidworks.py; the Fusion and Onshape ones are experimental: generated and checked here, but never run in those CAD programs.
+Exit: 0 ok, 1 the IR rebuilt in build123d does not match cad/part.step (no native rebuild written), or a re-imported neutral file does not match (files written), 2 tool failure, 5 invalid input.
 Without cad/features.json, neutral files are written from cad/part.step and the IR check and native rebuilds are skipped (native-only targets exit 5).
 
 IR conventions (CONTRACT "Feature IR"): mm; an extrude goes along +plane.normal, "both" makes it symmetric and a blind "depth" is
@@ -10,9 +11,9 @@ then the total; loops in one sketch are even-odd (a loop inside another is a hol
 (seed included) over 360 deg; a pattern or mirror of a pattern copies all its instances; a revolve is always a full 360 deg about
 an axis lying in its sketch plane; fillet {r} / chamfer {d} (equal distance) take "edges": points [x, y, z] (mm), each on exactly one
 edge of the body as built so far (the edge within 1e-3 mm of it); the body is everything built before the node."""
-import datetime, hashlib, json, math, os, re, shutil, sys, traceback
+import hashlib, json, math, os, re, shutil, sys, traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from contract import splice_report
+from contract import log_line, splice_report
 
 P = sys.argv[1].rstrip("/\\") if len(sys.argv) > 1 else ""
 TARGETS = ("neutral", "fusion", "onshape", "solidworks", "freecad")
@@ -25,8 +26,7 @@ EPS = 1e-6
 def path(*a): return os.path.join(P, *a)
 def inside(rel): return os.path.realpath(path(rel)).startswith(os.path.realpath(P) + os.sep)  # a file the IR names must stay in the part folder
 def log(msg):
-    with open(path("log.jsonl"), "a", encoding="utf-8") as f:
-        f.write(json.dumps({"t": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "step": "export", "msg": msg}) + "\n")
+    log_line(path("log.jsonl"), "export", msg)
     print(f"[export] {msg}", flush=True)
 def die(code, msg): log(msg); sys.exit(code)
 class Bad(Exception): pass          # invalid input -> exit 5
@@ -172,24 +172,44 @@ def tris_of(shape):
     """The shape's faces triangulated at MESH_TOL, outward-oriented, as an (n, 3, 3) array. Volumes and areas come from this,
     not from OCC's B-rep integrals (GProp): on recon's periodic-spline cutouts GProp is off by several % and changes with its eps."""
     import numpy as np
+    from OCP.Bnd import Bnd_Box
     from OCP.BRep import BRep_Tool
+    from OCP.BRepBndLib import BRepBndLib
     from OCP.BRepMesh import BRepMesh_IncrementalMesh
     from OCP.BRepTools import BRepTools
+    from OCP.IMeshTools import IMeshTools_MeshAlgoType, IMeshTools_Parameters
+    from OCP.Message import Message_ProgressRange
     from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED
     from OCP.TopExp import TopExp_Explorer
     from OCP.TopLoc import TopLoc_Location
     from OCP.TopoDS import TopoDS
-    BRepMesh_IncrementalMesh(shape, MESH_TOL, False, 0.1, True)
-    out, ex = [], TopExp_Explorer(shape, TopAbs_FACE)
-    while ex.More():
-        f = TopoDS.Face(ex.Current()); loc = TopLoc_Location(); tri = BRep_Tool.Triangulation_s(f, loc)
-        if tri is not None and tri.NbTriangles():
-            tr = loc.Transformation()
+    # Delabella first: OCC's usual way (Watson) keeps the circle around every triangle in a grid, and for a flat face with 720 holes that took over 4.5 GB. It leaves out some faces
+    # with a spline edge: Watson then does those alone, along the same edge points. Still a face without triangles, or triangles that do not close: once more from nothing with Watson on one thread, then stop
+    D, W = IMeshTools_MeshAlgoType.IMeshTools_MeshAlgoType_Delabella, IMeshTools_MeshAlgoType.IMeshTools_MeshAlgoType_Watson
+    for way, parallel in ((D, True), (W, True), (W, False)):
+        if not parallel: BRepTools.Clean_s(shape)
+        how = IMeshTools_Parameters(); how.Deflection, how.Angle, how.InParallel, how.MeshAlgo = MESH_TOL, 0.1, parallel, way
+        BRepMesh_IncrementalMesh(shape, how, Message_ProgressRange())
+        got, miss, out, ex = [], [], [], TopExp_Explorer(shape, TopAbs_FACE)
+        while ex.More():
+            f = TopoDS.Face(ex.Current()); loc = TopLoc_Location(); tri = BRep_Tool.Triangulation_s(f, loc); got.append((f, loc.Transformation(), tri))
+            if tri is None or not tri.NbTriangles(): miss.append((len(got), f))
+            ex.Next()
+        if miss: continue
+        for f, tr, tri in got:
             V = np.array([[p.X(), p.Y(), p.Z()] for p in (tri.Node(k).Transformed(tr) for k in range(1, tri.NbNodes() + 1))])
             T = np.array([tri.Triangle(k).Get() for k in range(1, tri.NbTriangles() + 1)]) - 1
             out.append(V[T[:, ::-1] if f.Orientation() == TopAbs_REVERSED else T])
-        ex.Next()
+        if not out: break
+        N = np.concatenate([np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) for t in out])
+        if np.abs(N.sum(0)).max() <= 1e-6 * np.linalg.norm(N, axis=1).sum(): break  # the area vectors of a closed surface add up to nothing. An open one gets the usual way
     BRepTools.Clean_s(shape)  # drop the triangulation again, so it does not end up in part.brep or set the STL mesh
+    if miss:
+        def at(f):
+            bx = Bnd_Box(); BRepBndLib.Add_s(f, bx)
+            if bx.IsVoid() or bx.IsOpen(): return ""
+            a, b = bx.CornerMin(), bx.CornerMax(); return " near (" + ", ".join(f"{round((p + q) / 2, 3) + 0:.4g}" for p, q in ((a.X(), b.X()), (a.Y(), b.Y()), (a.Z(), b.Z()))) + ") mm"
+        raise Bad(f"{len(miss)} of the part's {len(got)} faces cannot be triangulated, so its volume and mass would be wrong: " + ", ".join(f"face {k}{at(f)}" for k, f in miss[:5]) + (" ..." if len(miss) > 5 else "") + ". Rebuild or simplify the shape there in CAD, then save the STEP file again")
     return np.concatenate(out) if out else np.zeros((0, 3, 3))
 
 
@@ -234,7 +254,7 @@ def compare(got, ref, vol_tol=VOL_TOL):
 
 
 def sketch_faces(s, shift=0.0):
-    """(faces, pl): the faces of an IR sketch's loops (one per loop, even-odd depth separately), the plane they sit on."""
+    """The faces of an IR sketch's loops (one per loop, even-odd depth separately)."""
     from build123d import Edge, Face, Plane, Wire
     o, x, _, n = frame(s["plane"])
     pl = Plane(origin=o, x_dir=x, z_dir=n)
@@ -246,7 +266,7 @@ def sketch_faces(s, shift=0.0):
         if k == "arc": return Edge.make_three_point_arc(P3(g["p0"]), P3(arc_geo(g)[3]), P3(g["p1"]))
         if k == "circle": return Edge.make_circle(g["r"], Plane(origin=P3(g["center"]), x_dir=x, z_dir=n))
         return Edge.make_spline([P3(p) for p in (roll(g["points"]) if g.get("closed") else g["points"])], periodic=bool(g.get("closed")))
-    return [Face(Wire([edge(g) for g in loop])) for loop in s["loops"]], pl
+    return [Face(Wire([edge(g) for g in loop])) for loop in s["loops"]]
 
 
 def pick_edges(body, pts, where):
@@ -261,8 +281,8 @@ def pick_edges(body, pts, where):
     return sol, out
 
 
-def rebuild(ir, base_dir=None, cut_retry=None):
-    """The IR built with build123d, the same way every native emitter reads it."""
+def rebuild(ir, base_dir, cut_retry=None, picked=None):
+    """The IR built with build123d, the same way every native emitter reads it. picked (a dict) takes the edges of each fillet and chamfer, by node id."""
     from build123d import Axis, Plane, Vector, extrude, import_step, revolve
     body, rec, sk = None, {}, {}
     def apply(op, tools):
@@ -270,13 +290,13 @@ def rebuild(ir, base_dir=None, cut_retry=None):
     for nd in ir["nodes"]:
         t = nd["type"]
         if t == "import":
-            body = import_step(os.path.join(base_dir, nd["step"]) if base_dir is not None else path(nd["step"]))
+            body = import_step(os.path.join(base_dir, nd["step"]))
         elif t == "sketch":
             sk[nd["id"]] = nd
         elif t in ("extrude", "revolve"):
             s = sk[nd["sketch"]]; o, _, _, n = frame(s["plane"])
             if t == "revolve":
-                faces, _ = sketch_faces(s); ax = nd["axis"]; tool = None
+                faces = sketch_faces(s); ax = nd["axis"]; tool = None
                 for f in faces:
                     r = revolve(f, Axis(ax["origin"], ax["dir"]), 360)
                     tool = r if tool is None else tool.fuse(r)
@@ -285,7 +305,7 @@ def rebuild(ir, base_dir=None, cut_retry=None):
             depth, _ = nesting(s["loops"])
             shifts = (0.0, 0.25, 0.5, 0.75) if (cut_retry and nd["op"] == "cut") else (0.0,)
             for shift in shifts:
-                faces, _ = sketch_faces(s, shift)
+                faces = sketch_faces(s, shift)
                 if nd.get("end", "blind") == "through_all":
                     bb = body.bounding_box()
                     amount = bb.diagonal + (Vector(o) - bb.center()).length + 1
@@ -305,6 +325,7 @@ def rebuild(ir, base_dir=None, cut_retry=None):
             body = new; rec[nd["id"]] = (nd["op"], [tool])
         elif t in ("fillet", "chamfer"):
             sol, edges = pick_edges(body, nd["edges"], f"node {nd['id']}")
+            if picked is not None: picked[nd["id"]] = edges
             body = sol.fillet(nd["r"], edges) if t == "fillet" else sol.chamfer(nd["d"], None, edges)
         elif t in ("circular_pattern", "mirror"):
             op, tools = rec[nd["seed"]]
@@ -352,7 +373,7 @@ def write_neutral(ref, out, ref_props):
         V = np.array([v.Coordinates[0:3] for v in o.GetVertices()], float) * scale
         parts.append(V[np.array([t.Indices[0:3] for t in o.GetTriangleIndices()])])
     chk["3mf"] = compare(mesh_props(np.concatenate(parts)), ref_props, MESH_VOL_TOL)
-    for k, f in (("step", "part.step"), ("iges", "part.iges"), ("brep", "part.brep"), ("stl", "part.stl"), ("3mf", "part.3mf")): chk[k] = {"file": f, **chk[k]}
+    for k in ("step", "iges", "brep", "stl", "3mf"): chk[k] = {"file": f"part.{k}", **chk[k]}
     return chk
 
 
@@ -431,6 +452,20 @@ def same_file(a, b):
     return os.path.abspath(a) == os.path.abspath(b) or hashlib.sha256(open(a, "rb").read()).digest() == hashlib.sha256(open(b, "rb").read()).digest()
 
 
+def is_assembly(step):  # a solid stored with a position: SOLIDWORKS opens such a file as an assembly, where no feature can follow
+    return b"NEXT_ASSEMBLY_USAGE_OCCURRENCE" in open(step, "rb").read()
+
+
+def write_base(src, dst):
+    """The base STEP for the native rebuilds: the file itself, or its solid alone when the file is an assembly."""
+    if not is_assembly(src): shutil.copy(src, dst); return
+    from build123d import import_step
+    from OCP.STEPControl import STEPControl_StepModelType, STEPControl_Writer
+    w = STEPControl_Writer()
+    for sol in import_step(src).solids(): w.Transfer(sol.wrapped, STEPControl_StepModelType.STEPControl_AsIs)
+    w.Write(dst)
+
+
 def native_data(ir, ref_props, title):
     """The IR as the native scripts read it: arcs get their mid point, sketches their even-odd groups, the base STEP is copied."""
     nodes = json.loads(json.dumps(ir["nodes"]))
@@ -448,7 +483,7 @@ def native_data(ir, ref_props, title):
             p0 = [dot(r, x), dot(r, y)]; L = 2 * max(1.0, max(abs(c) for lp in sks[nd["sketch"]]["loops"] for g in lp for c in (g.get("p0") or g.get("center") or g["points"][0])))
             nd["axis2d"] = sks[nd["sketch"]]["axis2d"] = {"p0": p0, "p1": [p0[0] + L * dot(d, x), p0[1] + L * dot(d, y)]}  # on the sketch too: FreeCAD sketches it as a construction line
     base = nodes[0]["step"] if nodes[0]["type"] == "import" else None
-    return {"title": title, "units": "mm", "base_step": ("../part.step" if same_file(path(base), path("cad", "part.step")) else "../base.step") if base else None, "base_src": base,
+    return {"title": title, "units": "mm", "base_step": ("../part.step" if same_file(path(base), path("cad", "part.step")) and not is_assembly(path(base)) else "../base.step") if base else None, "base_src": base,
             "nodes": [nd for nd in nodes if nd["type"] != "import"],
             "expect": {"volume_mm3": round(ref_props[0], 4), "bbox": ref_props[1]}}
 
@@ -642,116 +677,288 @@ def run(context):
 '''
 
 FREECAD_PY = r'''"""FreeCAD rebuild of __TITLE__ (generated by export.py from cad/features.json): a PartDesign Body with the sketches,
-pads/pockets, revolutions/grooves, fillets, chamfers, polar patterns and mirrors. Run: Macro > Macros... > this folder > build_part.py > Execute, or headless:
-FreeCADCmd build_part.py. Writes rebuilt.step next to this file and prints the volume against the analysed one.
-Not run live yet (no FreeCAD on the build machine): see the volume line it prints."""
-import json, os
+pads/pockets, revolutions/grooves, fillets, chamfers, polar patterns and mirrors. Sketches carry named dimensions.
+Run headless with `FreeCADCmd build_part.py`, or in FreeCAD: Macro > Macros... > this folder > build_part.py > Execute.
+Writes rebuilt.FCStd (the part with its feature tree) and rebuilt.step next to this file.
+Exit when headless: 0 the volume matches the analysed part within 0.1 %, 1 it does not, 2 a feature could not be built."""
+import json, math, os, sys, traceback
 import FreeCAD as App
 import Part
+import Sketcher
 
 DATA = json.loads(__DATA__)
 HERE = os.path.dirname(os.path.abspath(__file__))
 V = lambda p: App.Vector(*(list(p) + [0.0] * (3 - len(p))))
-doc = App.newDocument("rebuild")
-body = doc.addObject("PartDesign::Body", "Body")
-if DATA["base_step"]:
-    base = doc.addObject("Part::Feature", "Base")
-    shape = Part.read(os.path.join(HERE, DATA["base_step"]))
-    base.Shape = shape.Solids[0] if len(shape.Solids) == 1 else shape
-    body.BaseFeature = base
-sketches, feats, transforms = {}, {}, set()
-for nd in DATA["nodes"]:
-    t = nd["type"]
-    if t == "sketch":
-        pl = nd["plane"]
-        x, n = V(pl["x_dir"]), V(pl["normal"])
+Z = App.Vector(0, 0, 1)
+
+
+def draw(sk, nd):
+    """Adds the sketch's loops. Returns per loop a list of (segment, geometry number, point number at its p0, at its p1)."""
+    loops = []
+    for loop in nd["loops"]:
+        segs = []
+        for g in loop:
+            k, p0, p1 = g["kind"], 1, 2
+            if k == "line":
+                geo = Part.LineSegment(V(g["p0"]), V(g["p1"]))
+            elif k == "arc":  # FreeCAD arcs run counter-clockwise: a clockwise one starts at p1
+                c, ccw = g["center"], g.get("ccw", True)
+                a, b = (g["p0"], g["p1"]) if ccw else (g["p1"], g["p0"])
+                t0, t1 = math.atan2(a[1] - c[1], a[0] - c[0]), math.atan2(b[1] - c[1], b[0] - c[0])
+                while t1 <= t0:
+                    t1 += 2 * math.pi
+                geo = Part.ArcOfCircle(Part.Circle(V(c), Z, math.hypot(a[0] - c[0], a[1] - c[1])), t0, t1)
+                p0, p1 = (1, 2) if ccw else (2, 1)
+            elif k == "circle":
+                geo = Part.Circle(V(g["center"]), Z, g["r"])
+            else:
+                geo = Part.BSplineCurve()
+                geo.interpolate(Points=[V(p) for p in g["points"]], PeriodicFlag=bool(g.get("closed")))
+            segs.append((g, sk.addGeometry(geo, False), p0, p1))
+        loops.append(segs)
+    return loops
+
+
+def heading(g, at_end):  # unit direction of travel at an end of a line or arc
+    if g["kind"] == "line":
+        d = (g["p1"][0] - g["p0"][0], g["p1"][1] - g["p0"][1])
+    else:
+        p, c, s = g["p1" if at_end else "p0"], g["center"], 1 if g.get("ccw", True) else -1
+        d = (-s * (p[1] - c[1]), s * (p[0] - c[0]))
+    n = math.hypot(*d)
+    return d[0] / n, d[1] / n
+
+
+def keep(sk, con, name=None):
+    """Adds a constraint only if it says something new: a redundant or conflicting one is taken out again."""
+    n = sk.ConstraintCount
+    try:
+        sk.addConstraint(con)
+    except Exception:
+        return False
+    if sk.solve() or sk.RedundantConstraints or sk.ConflictingConstraints or sk.MalformedConstraints or sk.PartiallyRedundantConstraints:
+        sk.delConstraint(n)
+        sk.solve()
+        return False
+    if name:
+        sk.renameConstraint(n, name)
+    return True
+
+
+def dimension(sk, loops):
+    """Joins the segments and names the dimensions: d1.. circle diameters with centres c1_x, c1_y; r1.. arc radii;
+    x1.., y1.. point positions from the sketch origin. Splines are locked: their points have no dimensions."""
+    C = Sketcher.Constraint
+    lines, arcs, circles, splines = [], [], [], []
+    for segs in loops:
+        for seg in segs:
+            {"line": lines, "arc": arcs, "circle": circles, "spline": splines}[seg[0]["kind"]].append(seg)
+    for seg in splines:
+        keep(sk, C("Block", seg[1]))
+    for segs in loops:
+        if segs[0][0]["kind"] == "circle" or (segs[0][0]["kind"] == "spline" and segs[0][0].get("closed")):
+            continue
+        for (a, i, _, iend), (b, j, jstart, _) in zip(segs, segs[1:] + segs[:1]):
+            smooth = False
+            if "arc" in (a["kind"], b["kind"]) and "spline" not in (a["kind"], b["kind"]):
+                u, w = heading(a, True), heading(b, False)
+                smooth = abs(u[0] * w[1] - u[1] * w[0]) < 1e-7 and u[0] * w[0] + u[1] * w[1] > 0
+            if not (smooth and keep(sk, C("Tangent", i, iend, j, jstart))):
+                keep(sk, C("Coincident", i, iend, j, jstart))
+    for g, i, _, _ in lines:
+        if abs(g["p0"][1] - g["p1"][1]) < 1e-9:
+            keep(sk, C("Horizontal", i))
+        elif abs(g["p0"][0] - g["p1"][0]) < 1e-9:
+            keep(sk, C("Vertical", i))
+    for k, (g, i, _, _) in enumerate(circles, 1):
+        keep(sk, C("Diameter", i, 2.0 * g["r"]), "d%d" % k)
+    for k, (g, i, _, _) in enumerate(arcs, 1):
+        keep(sk, C("Radius", i, math.hypot(g["p0"][0] - g["center"][0], g["p0"][1] - g["center"][1])), "r%d" % k)
+    count = {"x": 0, "y": 0}
+
+    def place(geo, point, uv, names=None):  # position of a point from the sketch origin
+        for axis, kind, value in (("x", "DistanceX", uv[0]), ("y", "DistanceY", uv[1])):
+            name = "%s_%s" % (names, axis) if names else "%s%d" % (axis, count[axis] + 1)
+            if keep(sk, C(kind, -1, 1, geo, point, float(value)), name) and not names:
+                count[axis] += 1
+
+    for g, i, p0, p1 in lines:
+        place(i, p0, g["p0"])
+        place(i, p1, g["p1"])
+    for k, (g, i, _, _) in enumerate(circles, 1):
+        place(i, 3, g["center"], "c%d" % k)
+    for g, i, p0, p1 in arcs:
+        place(i, 3, g["center"])
+        place(i, p0, g["p0"])
+        place(i, p1, g["p1"])
+
+
+def make_sketch(body, nd):
+    pl = nd["plane"]
+    x, n = V(pl["x_dir"]), V(pl["normal"])
+    for attempt in (True, False):
         sk = body.newObject("Sketcher::SketchObject", nd["id"])
+        sk.Label = nd["id"]
         sk.MapMode = "Deactivated"
         sk.Placement = App.Placement(V(pl["origin"]), App.Rotation(x, n.cross(x), n, "ZXY"))  # sketch x, y = the IR's u, v
-        for loop in nd["loops"]:
-            for g in loop:
-                k = g["kind"]
-                if k == "line":
-                    geo = Part.LineSegment(V(g["p0"]), V(g["p1"]))
-                elif k == "arc":
-                    geo = Part.ArcOfCircle(V(g["p0"]), V(g["mid"]), V(g["p1"]))
-                elif k == "circle":
-                    geo = Part.Circle(V(g["center"]), App.Vector(0, 0, 1), g["r"])
-                else:
-                    geo = Part.BSplineCurve()
-                    geo.interpolate(Points=[V(p) for p in g["points"]], PeriodicFlag=bool(g.get("closed")))
-                sk.addGeometry(geo, False)
+        loops = draw(sk, nd)
         if nd.get("axis2d"):  # construction line the revolve turns about: the sketch's first construction geometry = Axis0
-            sk.addGeometry(Part.LineSegment(V(nd["axis2d"]["p0"]), V(nd["axis2d"]["p1"])), True)
-        sketches[nd["id"]] = sk
-    elif t == "extrude":
-        f = body.newObject("PartDesign::Pocket" if nd["op"] == "cut" else "PartDesign::Pad", nd["id"])
-        f.Profile = sketches[nd["sketch"]]
-        if nd["end"] == "through_all":
-            f.Type = "ThroughAll"
-        else:
-            f.Length = nd["depth"]
-        f.Midplane = bool(nd.get("both"))
-        f.Reversed = nd["op"] == "cut" and not nd.get("both")  # a Pocket cuts against the sketch normal unless reversed; the IR cuts along it
-        feats[nd["id"]] = [f]
-    elif t == "revolve":
-        f = body.newObject("PartDesign::Groove" if nd["op"] == "cut" else "PartDesign::Revolution", nd["id"])
-        f.Profile = sketches[nd["sketch"]]
-        f.ReferenceAxis = (sketches[nd["sketch"]], ["Axis0"])
-        f.Angle = 360
-        feats[nd["id"]] = [f]
-    elif t in ("fillet", "chamfer"):
-        doc.recompute()
-        prev = body.Tip
-        names = []
-        for p in nd["edges"]:  # the edge of the body so far each point lies on (within 1e-3 mm)
-            hit = [i for i, e in enumerate(prev.Shape.Edges, 1) if e.distToShape(Part.Vertex(V(p)))[0] < 1e-3]
-            if len(hit) != 1:
-                raise RuntimeError("%s: point %s is on %d edges" % (nd["id"], p, len(hit)))
-            names.append("Edge%d" % hit[0])
-        f = body.newObject("PartDesign::Fillet" if t == "fillet" else "PartDesign::Chamfer", nd["id"])
-        f.Base = (prev, names)
-        if t == "fillet":
-            f.Radius = nd["r"]
-        else:
-            f.Size = nd["d"]
-        feats[nd["id"]] = [f]
+            axis = sk.addGeometry(Part.LineSegment(V(nd["axis2d"]["p0"]), V(nd["axis2d"]["p1"])), True)
+            keep(sk, Sketcher.Constraint("Block", axis))
+        if not attempt:
+            break
+        sk.recompute()
+        drawn = [v.Point for v in sk.Shape.Vertexes]
+        dimension(sk, loops)
+        sk.recompute()
+        now = [v.Point for v in sk.Shape.Vertexes]
+        if len(now) == len(drawn) and all((a - b).Length < 1e-6 for a, b in zip(drawn, now)):
+            break
+        print("sketch %s: left without dimensions, the sketch solver moved its points" % nd["id"])
+        body.Document.removeObject(sk.Name)
+    return sk
+
+
+def two_sided(f, on):  # FreeCAD 1.1 and later: SideType; before: Midplane
+    if "SideType" in f.PropertiesList:
+        f.SideType = "Symmetric" if on else "One side"
     else:
-        if nd["seed"] in transforms:
-            raise NotImplementedError(nd["id"] + ": PartDesign cannot pattern a pattern; add it by hand with a MultiTransform")
-        if t == "circular_pattern":
-            ref = body.newObject("PartDesign::Line", nd["id"] + "_axis")
-            ref.MapMode = "Deactivated"
-            ref.Placement = App.Placement(V(nd["axis"]["origin"]), App.Rotation(App.Vector(0, 0, 1), V(nd["axis"]["dir"])))
-            f = body.newObject("PartDesign::PolarPattern", nd["id"])
-            f.Originals = feats[nd["seed"]]
+        f.Midplane = on
+
+
+def check(doc, f, nd):
+    doc.recompute()
+    if "Invalid" in f.State or "Error" in f.State:
+        raise RuntimeError("%s (%s) could not be built: %s" % (nd["id"], nd["type"], f.getStatusString()))
+
+
+def build(doc):
+    body = doc.addObject("PartDesign::Body", "Body")
+    if "AllowCompound" in body.PropertiesList:
+        body.AllowCompound = True  # a part may be more than one solid
+    base = None
+    if DATA["base_step"]:
+        base = doc.addObject("Part::Feature", "Base")
+        shape = Part.read(os.path.join(HERE, DATA["base_step"]))
+        base.Shape = shape.Solids[0] if len(shape.Solids) == 1 else shape
+        body.BaseFeature = base
+        print("base: imported solid from %s (no features of its own to edit)" % DATA["base_step"])
+    sketches, made = {}, {}  # made: node id -> (features whose material is copied, pattern / mirror steps applied to them)
+
+    def datum(kind, name, origin, direction):
+        ref = body.newObject(kind, name)
+        ref.MapMode = "Deactivated"
+        ref.Placement = App.Placement(V(origin), App.Rotation(Z, V(direction)))
+        ref.Visibility = False
+        return ref
+
+    def transform(step, name, inside):
+        if step["type"] == "circular_pattern":
+            ref = datum("PartDesign::Line", name + "_axis", step["axis"]["origin"], step["axis"]["dir"])
+            f = inside("PartDesign::PolarPattern", name)
             f.Axis = (ref, [""])
             f.Angle = 360
-            f.Occurrences = nd["n"]
+            f.Occurrences = step["n"]
         else:
-            ref = body.newObject("PartDesign::Plane", nd["id"] + "_plane")
-            ref.MapMode = "Deactivated"
-            ref.Placement = App.Placement(V(nd["plane"]["origin"]), App.Rotation(App.Vector(0, 0, 1), V(nd["plane"]["normal"])))
-            f = body.newObject("PartDesign::Mirrored", nd["id"])
-            f.Originals = feats[nd["seed"]]
+            ref = datum("PartDesign::Plane", name + "_plane", step["plane"]["origin"], step["plane"]["normal"])
+            f = inside("PartDesign::Mirrored", name)
             f.MirrorPlane = (ref, [""])
-        feats[nd["id"]] = [f]
-        transforms.add(nd["id"])
-doc.recompute()
-pts, tris = body.Shape.tessellate(0.01)
-vol = abs(sum(pts[a].dot(pts[b].cross(pts[c])) for a, b, c in tris)) / 6.0 if tris else body.Shape.Volume
-exp = DATA["expect"]["volume_mm3"]
-body.Shape.exportStep(os.path.join(HERE, "rebuilt.step"))
-print("%s: rebuilt volume %.1f mm3, analysed %.1f mm3 (%+.3f %%): %s; rebuilt.step written"
-      % (DATA["title"], vol, exp, (vol / exp - 1) * 100, "MATCH" if abs(vol / exp - 1) <= 1e-3 else "MISMATCH"))
-if App.GuiUp:
-    import FreeCADGui
-    FreeCADGui.SendMsgToActiveView("ViewFit")
+        return f
+
+    for nd in DATA["nodes"]:
+        t = nd["type"]
+        if t == "sketch":
+            sketches[nd["id"]] = make_sketch(body, nd)
+            continue
+        if t == "extrude":
+            f = body.newObject("PartDesign::Pocket" if nd["op"] == "cut" else "PartDesign::Pad", nd["id"])
+            f.Profile = sketches[nd["sketch"]]
+            if nd["end"] == "through_all":
+                f.Type = "ThroughAll"
+            else:
+                f.Length = nd["depth"]
+            two_sided(f, bool(nd.get("both")))
+            f.Reversed = nd["op"] == "cut" and not nd.get("both")  # a Pocket cuts against the sketch normal unless reversed; the IR cuts along it
+            made[nd["id"]] = ([f], [])
+        elif t == "revolve":
+            f = body.newObject("PartDesign::Groove" if nd["op"] == "cut" else "PartDesign::Revolution", nd["id"])
+            f.Profile = sketches[nd["sketch"]]
+            f.ReferenceAxis = (sketches[nd["sketch"]], ["Axis0"])
+            f.Angle = 360
+        elif t in ("fillet", "chamfer"):
+            doc.recompute()
+            prev = body.Tip or base
+            names = []
+            for p in nd["edges"]:  # the edge of the body so far each point lies on (within 1e-3 mm)
+                hit = [i for i, e in enumerate(prev.Shape.Edges, 1) if e.distToShape(Part.Vertex(V(p)))[0] < 1e-3]
+                if len(hit) != 1:
+                    raise RuntimeError("%s (%s): point %s is on %d edges" % (nd["id"], t, p, len(hit)))
+                names.append("Edge%d" % hit[0])
+            f = body.newObject("PartDesign::Fillet" if t == "fillet" else "PartDesign::Chamfer", nd["id"])
+            f.Base = (prev, names)
+            if t == "fillet":
+                f.Radius = nd["r"]
+            else:
+                f.Size = nd["d"]
+        else:
+            originals, steps = made[nd["seed"]]
+            steps = steps + [nd]
+            if len(steps) == 1:
+                f = transform(nd, nd["id"], body.newObject)
+                f.Originals = originals
+            else:  # a pattern or mirror of a pattern: one MultiTransform repeating every step
+                subs = [transform(step, "%s_step%d" % (nd["id"], k), doc.addObject) for k, step in enumerate(steps, 1)]
+                f = body.newObject("PartDesign::MultiTransform", nd["id"])
+                f.Originals = originals
+                f.Transformations = subs
+                for sub in subs:
+                    body.addObject(sub)
+            made[nd["id"]] = (originals, steps)
+        f.Label = nd["id"]
+        body.Tip = f  # FreeCAD does not move the tip to a pattern or mirror by itself; the next feature would go in before it
+        check(doc, f, nd)
+    return body
+
+
+def main():
+    doc = App.newDocument("rebuild")
+    body = build(doc)
+    doc.recompute()
+    for o in doc.Objects:
+        if o.TypeId == "Sketcher::SketchObject" or o is not body and o.TypeId.startswith("Part::"):
+            o.Visibility = False
+    if body.Tip:
+        body.Tip.Visibility = True
+    shape = body.Shape
+    pts, tris = shape.tessellate(0.01)
+    vol = abs(sum(pts[a].dot(pts[b].cross(pts[c])) for a, b, c in tris)) / 6.0 if tris else shape.Volume
+    exp = DATA["expect"]["volume_mm3"]
+    doc.saveAs(os.path.join(HERE, "rebuilt.FCStd"))
+    shape.exportStep(os.path.join(HERE, "rebuilt.step"))
+    ok = abs(vol / exp - 1) <= 1e-3
+    print("%s: rebuilt volume %.1f mm3, analysed %.1f mm3 (%+.3f %%): %s; rebuilt.FCStd and rebuilt.step written"
+          % (DATA["title"], vol, exp, (vol / exp - 1) * 100, "MATCH" if ok else "MISMATCH"))
+    if App.GuiUp:
+        import FreeCADGui
+        FreeCADGui.SendMsgToActiveView("ViewFit")
+    return 0 if ok else 1
+
+
+try:
+    code = main()
+except Exception as e:
+    traceback.print_exc()
+    print("FreeCAD rebuild failed: %s" % e)
+    code = 2
+if not App.GuiUp:  # in the FreeCAD window a macro that exits would close the program
+    sys.stdout.flush()
+    sys.exit(code)
 '''
 
 
 PUSH_PY = r'''"""Push features.json into a new Onshape document, export it back as STEP and check its volume.
-Usage: ONSHAPE_ACCESS_KEY=... ONSHAPE_SECRET_KEY=... python push.py   (ONSHAPE_URL defaults to https://cad.onshape.com)
+Usage: ONSHAPE_ACCESS_KEY=... ONSHAPE_SECRET_KEY=... python push.py
+(ONSHAPE_BASE_URL defaults to https://cad.onshape.com. ONSHAPE_PUBLIC=1 makes the new document public: a free account may have no private ones.)
 Exit: 0 volume matches the analysed part within 0.1 %, 1 mismatch, 2 API error. Stdlib only.
 Generated by export.py; not run live yet. Endpoints are from onshape-public.github.io (Features, Import & Export, API Keys);
 lines marked "unverified" are the guesses a first live run should confirm."""
@@ -760,12 +967,28 @@ from email.utils import formatdate
 from urllib.parse import urlsplit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BASE = os.environ.get("ONSHAPE_URL", "https://cad.onshape.com").rstrip("/")
+BASE = os.environ.get("ONSHAPE_BASE_URL", "https://cad.onshape.com").rstrip("/")
 AK, SK = os.environ.get("ONSHAPE_ACCESS_KEY", ""), os.environ.get("ONSHAPE_SECRET_KEY", "")
+
+
+def base_bad():
+    """Why BASE is refused, or None. The signed requests go there: never over plain http to another machine."""
+    try:
+        u = urlsplit(BASE)
+        host = u.hostname
+    except ValueError:
+        host = None
+    if not host:
+        return "ONSHAPE_BASE_URL is not a valid URL."
+    if u.scheme == "https" or u.scheme == "http" and host in ("127.0.0.1", "localhost", "::1"):
+        return None
+    return f"ONSHAPE_BASE_URL must be https (http only on this PC), not {u.scheme}://{host}."
 
 
 def call(method, path, body=None, ctype="application/json", raw=False):
     """One signed request: Authorization 'On <access>:HmacSHA256:<sig>' over method, nonce, date, content type, path, query (lowercased)."""
+    if bad := base_bad():  # here too: a script that imports this file does not go through main()
+        fail(bad)
     url = BASE + path
     data = body if isinstance(body, bytes) or body is None else json.dumps(body).encode()
     nonce, date = secrets.token_hex(13)[:25], formatdate(usegmt=True)
@@ -803,10 +1026,12 @@ def studios(did, wid):
 
 
 def main():
+    if bad := base_bad():
+        fail(bad)
     if not (AK and SK):
         fail("set ONSHAPE_ACCESS_KEY and ONSHAPE_SECRET_KEY (Onshape Developer Portal > API keys)")
     spec = json.load(open(os.path.join(HERE, "features.json")))
-    doc = call("POST", "/api/v6/documents", {"name": spec["title"], "isPublic": False})
+    doc = call("POST", "/api/v6/documents", {"name": spec["title"], "isPublic": os.environ.get("ONSHAPE_PUBLIC") == "1"})
     did, wid = doc["id"], doc["defaultWorkspace"]["id"]
     print(f"document {BASE}/documents/{did}")
     eid = studios(did, wid)[0]
@@ -883,11 +1108,16 @@ def emit_fusion(data, out):
 
 def emit_freecad(data, out):
     emit_script(FREECAD_PY, data, out)
-    readme(out, "FreeCAD", [
-        "Run `build_part.py` from FreeCAD (Macro > Macros... > Execute) or headless with `FreeCADCmd build_part.py`; "
-        "it builds a PartDesign Body, prints the volume against the analysed part and writes `rebuilt.step`.",
-        "Not run live yet (no FreeCAD here). Unverified: Revolution/Groove axis as the sketch's Axis0 construction line, Fillet/Chamfer edge names found by point at run time, Pocket direction (Reversed=True cuts along the sketch normal), and "
-        "datum-line/plane placement as pattern axis and mirror plane. A pattern of a pattern raises: PartDesign needs a MultiTransform."], data)
+    lines = ["Run `build_part.py` from FreeCAD (Macro > Macros... > Execute) or headless with `FreeCADCmd build_part.py`. It builds a PartDesign Body, "
+             "prints the volume against the analysed part and writes `rebuilt.FCStd` (the feature tree) and `rebuilt.step`. "
+             "Headless exit: 0 match, 1 volume mismatch, 2 a feature could not be built (the output names it).",
+             "Dimensions to change: in a sketch, d1.. are circle diameters (centres c1_x, c1_y), r1.. arc radii, x1.. and y1.. point positions from the sketch origin; "
+             "on a feature, Pad/Pocket Length, Fillet Radius, Chamfer Size and pattern Occurrences. A dimension does not move with another one: change each that depends on it."]
+    if any(g["kind"] == "spline" for nd in data["nodes"] if nd["type"] == "sketch" for loop in nd["loops"] for g in loop):
+        lines.append("Spline curves are locked in their sketch: their points have no dimensions.")
+    if not data["nodes"]:
+        lines.append("cad/features.json holds only an imported solid: there are no features or dimensions to edit.")
+    readme(out, "FreeCAD", lines, data)
 
 
 def readme(out, cad, lines, data):
@@ -895,19 +1125,55 @@ def readme(out, cad, lines, data):
     base = f"\n- The base body is `{data['base_step']}` (a STEP import; export/ holds the one copy, it is not duplicated per tool), so the rebuild starts from it." if data["base_step"] else ""
     open(os.path.join(out, "README.md"), "w", encoding="utf-8", newline="\n").write(
         f"# {cad} rebuild: {data['title']}\n\n"
-        + ("" if lines[0].startswith("No native rebuild") else f"- Experimental: export.py generates this rebuild, but it has never been run in {cad}. Check the rebuilt volume before you use it.\n")
+        + ("" if lines[0].startswith("No native rebuild") else "- export.py's FreeCAD script is checked in FreeCAD 26.3 against the analysed body. It prints the same volume check for this part.\n" if cad == "FreeCAD"
+           else "- export.py's feature graph is checked in SOLIDWORKS 2026 against the analysed body, on Ratchet's test parts. Check the rebuilt volume of this part too.\n" if cad.startswith("SOLIDWORKS")
+           else f"- Experimental: export.py generates this rebuild, but it has never been run in {cad}. Check the rebuilt volume before you use it.\n")
         + "\n".join(f"- {l}" for l in lines) + base +
         f"\n- Analysed volume {data['expect']['volume_mm3']:.1f} mm3: a correct rebuild matches it within 0.1 %.\n")
 
 
-def emit_solidworks(data, out, diag):
+def solidpilot_near(e, nodes):
+    """The point SolidPilot knows edge e by: the middle of its chord, or for a full circle the point opposite its start. SOLIDWORKS starts a circle where the
+    direction of its axis says (measured in SOLIDWORKS 2026 for extrudes and revolves along +-X, +-Y and +-Z)."""
+    if not e.is_closed: return [(a + b) / 2 for a, b in zip(tuple(e.position_at(0)), tuple(e.position_at(1)))]
+    if e.geom_type.name != "CIRCLE" or (i := axis_of(tuple(e.normal()))) is None: return list(tuple(e.position_at(0.5)))
+    c, r, sks = list(tuple(e.arc_center)), e.radius, {nd["id"]: nd for nd in nodes if nd["type"] == "sketch"}
+    on_axis = lambda o: math.dist([v for k, v in enumerate(o) if k != i], [v for k, v in enumerate(c) if k != i]) < 1e-3
+    drawn = any(nd["type"] == "extrude" and axis_of(sks[nd["sketch"]]["plane"]["normal"]) == i and any(g["kind"] == "circle" and abs(g["r"] - r) < 1e-3 and on_axis(at(frame(sks[nd["sketch"]]["plane"]), g["center"]))
+                for lp in sks[nd["sketch"]]["loops"] for g in lp) for nd in nodes)
+    turned = any(nd["type"] == "revolve" and axis_of(nd["axis"]["dir"]) == i and nd["axis"]["dir"][i] > 0 and on_axis(nd["axis"]["origin"]) for nd in nodes)
+    k, s = ((2, 1), (2, -1), (0, -1))[i]
+    c[k] += r * (-s if turned and not drawn else s)
+    return c
+
+
+def dense(points, least=64):
+    """More points on the closed spline through these points: SolidPilot's splines are open, so with few points the ends would bend it off its shape."""
+    from build123d import Edge
+    if len(points) >= least: return points
+    e = Edge.make_spline([(p[0], p[1], 0) for p in points], periodic=True)
+    return [[v.X, v.Y] for v in (e.position_at(i / least) for i in range(least))]
+
+
+def emit_solidworks(data, out, diag, ir):
     """SolidPilot Feature Graph IR (meters). Sketches sit on the origin plane with the same normal (plus offset) and carry the
     IR's frame, so SolidPilot maps (u, v) into whatever frame SOLIDWORKS measures."""
     check_aligned(data, True)
     DATUM = {0: "right", 1: "top", 2: "front"}            # SOLIDWORKS origin planes by normal axis (+X, +Y, +Z)
     AXIS = {0: ["top", "front"], 1: ["front", "right"], 2: ["top", "right"]}  # two origin planes that meet on that axis
     m = lambda v: round(v / 1000, 9)
-    nodes, sks, members, notes = [], {}, {}, []
+    nodes, sks, members, notes, picked = [], {}, {}, [], {}
+    if any(nd["type"] in ("fillet", "chamfer") for nd in data["nodes"]):
+        import recon
+        recon.solid(ir, cad=path("cad"), picked=picked)
+    def near(nd):
+        before = data["nodes"][:next(i for i, x in enumerate(data["nodes"]) if x["id"] == nd["id"])]
+        return [{"near": [m(c) for c in solidpilot_near(e, before)]} for e in picked[nd["id"]]]
+    def levels(nd):
+        """The sketch as sketches SOLIDWORKS can use in one feature each: it takes an outline with holes, but not an island inside a hole."""
+        out = {}
+        for g in nd["groups"]: out.setdefault(nd["depths"][g[0]], []).extend(nd["loops"][i] for i in g)
+        return [{**nd, "id": nd["id"] + (f"_level{k}" if k else ""), "loops": out[d]} for k, d in enumerate(sorted(out))]
     def emit_sketch(nd, axis=None):
         o, x, y, n = frame(nd["plane"]); i = axis_of(n)
         prof = []
@@ -920,8 +1186,8 @@ def emit_solidworks(data, out, diag):
                                               "x2": m(g["p1"][0]), "y2": m(g["p1"][1]), "dir": 1 if g.get("ccw", True) else -1})
                 elif k == "circle": prof.append({"kind": "circle", "cx": m(g["center"][0]), "cy": m(g["center"][1]), "diameter": m(2 * g["r"])})
                 else:
-                    pts = g["points"] + (g["points"][:1] if g.get("closed") else [])
-                    if g.get("closed"): notes.append(f"sketch {nd['id']}: a closed spline is written open with its first point repeated (SolidPilot splines have no periodic flag), so it has a corner at that point")
+                    pts = dense(g["points"]) if g.get("closed") else g["points"]
+                    if g.get("closed"): pts = pts + pts[:1]; notes.append(f"sketch {nd['id']}: a closed spline is written open with its first point repeated (SolidPilot splines have no periodic flag), through at least 64 points of the curve")
                     prof.append({"kind": "spline", "points": [m(c) for p in pts for c in p]})
         nodes.append({"id": nd["id"], "type": "sketch", "ref": {"datum": DATUM[i], "offset": m(o[i])},  # origin planes face +X/+Y/+Z
                       "frame": {"origin": [m(c) for c in o], "xdir": x, "ydir": y}, "profile": prof})
@@ -930,25 +1196,30 @@ def emit_solidworks(data, out, diag):
         if t == "sketch":
             sks[nd["id"]] = nd
         elif t == "extrude":
-            emit_sketch(sks[nd["sketch"]])  # SolidPilot extrude consumes the immediately preceding sketch
             n = frame(sks[nd["sketch"]]["plane"])[3]
-            e = {"id": nd["id"], "type": "extrude", "sketch": nd["sketch"], "operation": "cut" if nd["op"] == "cut" else "boss"}
+            e = {"type": "extrude", "operation": "cut" if nd["op"] == "cut" else "boss"}
             if nd["end"] == "through_all" and nd.get("both"): e.update(end="mid_plane", depth=m(2 * diag))  # through all, both sides
             elif nd["end"] == "through_all": e.update(end="through_all")
             elif nd.get("both"): e.update(end="mid_plane", depth=m(nd["depth"]))
             else: e.update(end="blind", depth=m(nd["depth"]))
             if not nd.get("both") and n[axis_of(n)] < 0: e["reversed"] = True  # the IR normal points against the origin plane's normal
-            nodes.append(e); members[nd["id"]] = [nd["id"]]
+            members[nd["id"]] = []
+            for k, sk in enumerate(levels(sks[nd["sketch"]])):
+                emit_sketch(sk); i = nd["id"] + (f"_level{k}" if k else "")  # SolidPilot extrude consumes the immediately preceding sketch
+                nodes.append({"id": i, "sketch": sk["id"], **e}); members[nd["id"]].append(i)
         elif t == "revolve":
             if nd["op"] == "cut": raise Unsupported(f"revolve {nd['id']}: SolidPilot revolve is boss-only (no revolved cut)")
-            a = nd["axis2d"]; emit_sketch(sks[nd["sketch"]], a)
-            nodes.append({"id": nd["id"], "type": "revolve", "sketch": nd["sketch"], "axis": {"x1": m(a["p0"][0]), "y1": m(a["p0"][1]), "x2": m(a["p1"][0]), "y2": m(a["p1"][1])}})
-            members[nd["id"]] = [nd["id"]]
+            a = nd["axis2d"]; members[nd["id"]] = []
+            for k, sk in enumerate(levels(sks[nd["sketch"]])):
+                emit_sketch(sk, a); i = nd["id"] + (f"_level{k}" if k else "")
+                nodes.append({"id": i, "type": "revolve", "sketch": sk["id"], "axis": {"x1": m(a["p0"][0]), "y1": m(a["p0"][1]), "x2": m(a["p1"][0]), "y2": m(a["p1"][1])}})
+                members[nd["id"]].append(i)
         elif t == "fillet":
-            nodes.append({"id": nd["id"], "type": "fillet", "radius": m(nd["r"]), "edges": [{"near": [m(c) for c in p]} for p in nd["edges"]]})
+            nodes.append({"id": nd["id"], "type": "fillet", "radius": m(nd["r"]), "edges": near(nd)})
         elif t == "chamfer":
-            nodes.append({"id": nd["id"], "type": "chamfer", "chamfer_type": "distance_angle", "distance": m(nd["d"]), "edges": [{"near": [m(c) for c in p]} for p in nd["edges"]]})
+            nodes.append({"id": nd["id"], "type": "chamfer", "chamfer_type": "distance_angle", "distance": m(nd["d"]), "edges": near(nd)})
         elif t == "circular_pattern":
+            if any("_level" in i for i in members[nd["seed"]]): raise Unsupported(f"pattern {nd['id']}: its sketch has an island inside a hole, which SOLIDWORKS builds as two features, and SolidPilot patterns one")
             nodes.append({"id": nd["id"], "type": "circular_pattern", "feature": nd["seed"], "axis": {"datums": AXIS[axis_of(nd["axis"]["dir"])]},
                           "count": nd["n"], "angle_deg": 360, "equal_spacing": True})
             members[nd["id"]] = members[nd["seed"]] + [nd["id"]]
@@ -963,11 +1234,13 @@ def emit_solidworks(data, out, diag):
              "Sketches use the origin plane with the same normal (`ref.datum` + `offset`) and carry the IR's `frame`, so SolidPilot "
              "maps the sketch coordinates itself; an IR normal opposite the origin plane's normal sets `reversed` on one-sided extrudes.",
              "A revolve sketch carries its axis as a construction line and the revolve node names the same segment (SolidPilot revolve is boss-only and full-turn here). "
-             "Fillet and chamfer edges are `near` points in meters in the IR's model frame (chamfer = equal distance, 45 deg); if SOLIDWORKS measures another frame, shift them. Unverified live.",
+             "Fillet and chamfer edges are `near` points in meters in the IR's model frame (chamfer = equal distance, 45 deg): the middle of the edge's chord, or for a full circle the point opposite its start.",
              "A through-all cut to both sides is written as `mid_plane` with a depth of twice the part diagonal (SolidPilot has no through-all-both)."]
     if data["base_step"]:
         lines.append(f"SolidPilot's IR has no STEP-import node. Workaround: open `{data['base_step']}` in SOLIDWORKS (File > Open, as a part), "
                      "save it, then run the graph on that open part: it holds only the features after the base.")
+    if any("_level" in i for ids in members.values() for i in ids):
+        lines.append("Clear the selection before you export STEP: SOLIDWORKS writes only the selected body, and the last feature is still selected.")
     readme(out, "SOLIDWORKS (SolidPilot)", lines + sorted(set(notes)), data)
 
 
@@ -1039,31 +1312,22 @@ def emit_onshape(data, out):
     for nd in data["nodes"]:
         t, k = nd["type"], key(nd["id"])
         if t == "sketch": sks[nd["id"]] = nd
-        elif t == "extrude":
+        elif t in ("extrude", "revolve"):
             s = sks[nd["sketch"]]; fr = frame(s["plane"])
             q, axes = plane(s["plane"]["origin"], s["plane"]["normal"], key(s["id"]) + "_plane")
             made[nd["id"]] = []
-            for gi, grp in enumerate(s["groups"]):  # one sketch + extrude per even-odd group, so qSketchRegion(.., true) is the region with its holes
+            for gi, grp in enumerate(s["groups"]):  # one sketch + feature per even-odd group, so qSketchRegion(.., true) is the region with its holes
                 sk, ek = f"{key(s['id'])}_{gi}", f"{k}_{gi}" if len(s["groups"]) > 1 else k
-                sketch(sk, q, axes, [s["loops"][i] for i in grp], fr)
+                sketch(sk, q, axes, [s["loops"][i] for i in grp], fr, nd["axis2d"] if t == "revolve" else None)
                 op = "ADD" if nd["op"] == "new" and gi else {"new": "NEW", "cut": "REMOVE", "add": "ADD"}[nd["op"]]
                 prm = [enum("bodyType", "ExtendedToolBodyType", "SOLID"), enum("operationType", "NewBodyOperationType", op),
-                       qlist("entities", f'query=qSketchRegion(makeId("@{sk}"), true);'),
-                       enum("endBound", "BoundingType", "THROUGH_ALL" if nd["end"] == "through_all" else "BLIND"),
-                       boo("symmetric", bool(nd.get("both"))), boo("oppositeDirection", not nd.get("both") and dot(axes[0], fr[3]) < 0)]
-                if nd["end"] == "blind": prm.append(qty("depth", f"{nd['depth']:.6g} mm"))
-                add(ek, {"featureType": "extrude", "parameters": prm}); made[nd["id"]].append(ek)
-        elif t == "revolve":
-            s = sks[nd["sketch"]]; fr = frame(s["plane"])
-            q, axes = plane(s["plane"]["origin"], s["plane"]["normal"], key(s["id"]) + "_plane")
-            made[nd["id"]] = []
-            for gi, grp in enumerate(s["groups"]):
-                sk, ek = f"{key(s['id'])}_{gi}", f"{k}_{gi}" if len(s["groups"]) > 1 else k
-                sketch(sk, q, axes, [s["loops"][i] for i in grp], fr, nd["axis2d"])
-                op = "ADD" if nd["op"] == "new" and gi else {"new": "NEW", "cut": "REMOVE", "add": "ADD"}[nd["op"]]
-                add(ek, {"featureType": "revolve", "parameters": [enum("bodyType", "ExtendedToolBodyType", "SOLID"), enum("operationType", "NewBodyOperationType", op),
-                         qlist("entities", f'query=qSketchRegion(makeId("@{sk}"), true);'), qlist("axis", f'query=sketchEntityQuery(makeId("@{sk}"), EntityType.EDGE, "axis");'),
-                         enum("revolveType", "RevolveType", "FULL")]}); made[nd["id"]].append(ek)
+                       qlist("entities", f'query=qSketchRegion(makeId("@{sk}"), true);')]
+                if t == "revolve": prm += [qlist("axis", f'query=sketchEntityQuery(makeId("@{sk}"), EntityType.EDGE, "axis");'), enum("revolveType", "RevolveType", "FULL")]
+                else:
+                    prm += [enum("endBound", "BoundingType", "THROUGH_ALL" if nd["end"] == "through_all" else "BLIND"),
+                            boo("symmetric", bool(nd.get("both"))), boo("oppositeDirection", not nd.get("both") and dot(axes[0], fr[3]) < 0)]
+                    if nd["end"] == "blind": prm.append(qty("depth", f"{nd['depth']:.6g} mm"))
+                add(ek, {"featureType": t, "parameters": prm}); made[nd["id"]].append(ek)
         elif t in ("fillet", "chamfer"):  # unverified: qClosestTo on the solid's edges, one query per point
             ents = {"btType": "BTMParameterQueryList-148", "parameterId": "entities", "queries": [
                 {"btType": "BTMIndividualQuery-138", "queryString": "query=qClosestTo(qOwnedByBody(qBodyType(qEverything(EntityType.BODY), BodyType.SOLID), EntityType.EDGE), "
@@ -1089,7 +1353,6 @@ def emit_onshape(data, out):
     os.makedirs(out, exist_ok=True)
     json.dump({"title": data["title"], "base_step": data["base_step"], "expect": data["expect"], "features": feats},
               open(os.path.join(out, "features.json"), "w", encoding="utf-8"), indent=1)
-    compile(PUSH_PY, "push.py", "exec")
     open(os.path.join(out, "push.py"), "w", newline="\n", encoding="utf-8").write(PUSH_PY)
     readme(out, "Onshape", [
         "`features.json` holds the Part Studio features in order as addPartStudioFeature bodies (BTMSketch-151 sketches, BTMFeature-134 "
@@ -1145,7 +1408,7 @@ def report(chk, files):
 
 def main():
     if not P or not os.path.isdir(P): sys.exit("usage: python export.py <part_dir> [neutral fusion onshape solidworks freecad]")
-    targets = sys.argv[2:] or ["neutral"]  # the native rebuilds are experimental (never run in their CAD programs): only when asked for
+    targets = sys.argv[2:] or ["neutral"]  # native rebuilds only when asked for
     if set(targets) - set(TARGETS): die(5, f"unknown target(s) {sorted(set(targets) - set(TARGETS))}: use {', '.join(TARGETS)}")
     if not os.path.isfile(path("cad", "part.step")): die(5, "cad/part.step missing: run the engine first")
     ir, feat_path = None, path("cad", "features.json")
@@ -1164,6 +1427,7 @@ def main():
     title = brief.get("title") if isinstance(brief.get("title"), str) and brief["title"] else os.path.basename(os.path.abspath(P))
     out = path("export")
     try:
+        import cadload; cadload.kernel()
         from build123d import import_step
         ref = import_step(path("cad", "part.step"))
         ref_props = props(ref.wrapped)
@@ -1191,6 +1455,8 @@ def main():
             log(f"note: volume is the triangulated one ({ref_props[0]:.6g} mm3); OCC's B-rep integral ({vb:.6g} mm3, {100 * (vb / ref_props[0] - 1):+.1f} %) drifts on spline faces and is not used")  # one volume shown; say why
         os.makedirs(out, exist_ok=True)
         if set(targets) == set(TARGETS): shutil.rmtree(out); os.makedirs(out)
+        for f in list(os.scandir(out)):  # files of an earlier geometry go, also those this run does not write again
+            if f.stat().st_mtime < os.path.getmtime(path("cad", "part.step")): (shutil.rmtree if f.is_dir() else os.remove)(f.path)
         chk = {}
         if os.path.isfile(os.path.join(out, "check.json")):
             try: chk = json.load(open(os.path.join(out, "check.json"), encoding="utf-8"))
@@ -1227,19 +1493,19 @@ def main():
             if os.path.isdir(os.path.join(out, t)): shutil.rmtree(os.path.join(out, t))
         if ir is None:
             for t in NATIVE:
-                if t in targets or t in native: native[t] = "skipped: cad/features.json missing"
+                if t in targets or t in native: native[t] = "skipped: cad/features.json missing (no feature history to rebuild; open part.step, one imported solid)"
             if any(t in targets for t in NATIVE):
                 log("native rebuilds: " + "; ".join(f"{k} {v}" for k, v in native.items()))
         elif chk["ir_rebuild"]["match"]:
             data = native_data(ir, ref_props, title)
             if not os.path.isfile(os.path.join(out, "part.step")): shutil.copy(path("cad", "part.step"), os.path.join(out, "part.step"))  # the one STEP the tool folders point at
-            if data["base_step"] == "../base.step": shutil.copy(path(data["base_src"]), os.path.join(out, "base.step"))  # a base other than the analysed body
+            if data["base_step"] == "../base.step": write_base(path(data["base_src"]), os.path.join(out, "base.step"))  # a base other than the analysed body
             bb = ref_props[1]; diag = math.dist(bb[0], bb[1]) + max(math.hypot(*c) for c in bb)
             emit = {"fusion": lambda: emit_fusion(data, os.path.join(out, "fusion")), "freecad": lambda: emit_freecad(data, os.path.join(out, "freecad")),
-                    "solidworks": lambda: emit_solidworks(data, os.path.join(out, "solidworks"), diag), "onshape": lambda: emit_onshape(data, os.path.join(out, "onshape"))}
+                    "solidworks": lambda: emit_solidworks(data, os.path.join(out, "solidworks"), diag, ir), "onshape": lambda: emit_onshape(data, os.path.join(out, "onshape"))}
             for t in (t for t in NATIVE if t in targets):
                 try:
-                    emit[t](); native[t] = "written (experimental: never run in the CAD program)"
+                    emit[t](); native[t] = "written (the script prints its own volume check)" if t == "freecad" else "written (compare the rebuilt volume)" if t == "solidworks" else "written (experimental: never run in the CAD program)"
                 except Unsupported as e:
                     native[t] = f"skipped: {e}"
                     readme(os.path.join(out, t), t, [f"No native rebuild: {e}. Open `../part.step` instead (a dumb solid)."], data)

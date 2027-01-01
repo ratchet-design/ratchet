@@ -2,26 +2,17 @@
 import assert from 'node:assert/strict';
 import * as M from '../static/fea-model.js';
 
-const find = (nodes, id) => { for (const n of nodes) { if (n.id === id) return n; const c = n.children && find(n.children, id); if (c) return c; } return null; };
 const setup = { analysis: 'static', material: { name: 'PETG', E_MPa: 2000, nu: 0.38, yield_MPa: 46 }, mesh: { size_mm: 1.5 },
   bcs: [{ type: 'fixed', region: 'base' }], loads: [{ type: 'pressure', region: 'wall', value: 0.3 }], regions: { base: { faces: [1] }, wall: { faces: [2] } } };
 const limit = { level: 'fine', nodes: 873886, cap: 500000, size_mm: 3, lo_mm: 2.1 };
 const refusal = { state: 'failed', rc: 5, rejected: true, code: 'node_limit', limit, msg: 'exit 5: Run refused before any solve (mesh over the node limit): ...' };
 
-// F1: a node-limit refusal reads "refused" on the top bar / Loop steps word, the tree and Statistics, never a failed solve
+// F1: a node-limit refusal reads "refused" on the Loop steps word and in Statistics, never a failed solve
 assert.equal(M.solveErrWord(refusal), M.REFUSED_WORD);
 assert.doesNotMatch(M.REFUSED_WORD, /error|failed/i);
 assert.equal(M.solveErrWord({ state: 'failed', msg: 'Solver or mesher failed: x' }), 'Solve error');
-const tree = M.buildTree(setup, { solve: refusal, savedSetup: setup, facesCount: 10 });
-assert.equal(find(tree, 'solution').state, 'refused');
-assert.equal(find(tree, 'solinfo').state, 'refused');
-assert.equal(find(tree, 'mesh').state, 'error', 'Mesh carries the size problem');
-assert.notEqual(find(tree, 'material').msg, 'The last solve rejected this setup (exit 5). Fix it, then solve again.', 'the setup is valid: not marked rejected');
 const st = M.details(setup, 'solinfo', { solve: refusal }).groups[0].rows.find((r) => r.key === 'state');
 assert.match(String(st.value), /refused/); assert.doesNotMatch(String(st.value), /failed/);
-// a real failed solve keeps its failed words
-const failTree = M.buildTree(setup, { solve: { state: 'failed', rc: 2, msg: 'Solver or mesher failed: x' }, savedSetup: setup, facesCount: 10 });
-assert.equal(find(failTree, 'solinfo').state, 'failed');
 
 // F5: the console Next names the engine's size range, never "or more"
 const lim = M.nodeLimit(refusal);

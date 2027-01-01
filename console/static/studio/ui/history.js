@@ -1,0 +1,28 @@
+// Every change is one step. Click a step to go back to it; later steps stay.
+import { S, nextStep, kept, required } from '../store.js';
+import { sentence, stepWords, diff } from '../words.js';
+import { low } from './topbar.js';
+import { $, put, icon, ib, num, factor, esc, ai } from './dom.js';
+import { mass as grams, unit } from '../units.js';
+let marks = {}; const checkedAt = (id) => marks[id];   // the checked numbers of the steps, read once for the whole list
+const noNumbers = (e) => (checkedAt(e.id)?.state ?? (e.result?.void && 'void')) === 'void';   // its numbers mean nothing (flags.py)
+const word = (e) => { const c = checkedAt(e.id), sf = e.result?.sf, own = S.b?.setup?.mating_parts?.find((m) => m.name === e.result?.of)?.criteria?.sf_required ?? required(); return noNumbers(e) ? '<span class="no">no valid result</span>' : c?.state ? `<span class="${{ pass: 'ok', fail: 'no' }[c.state] || 'warn'}">${{ pass: icon('check'), fail: icon('close') }[c.state] || ''}${c.head ? `${esc(c.head)} ` : c.state === 'fail' && !low(c.sf, own) ? '' : `<i class="mono">${factor(c.sf, own)}</i> `}${esc(c.word)}</span>` : sf != null ? `<span class="${low(sf, own) ? 'no' : ''}"><i class="mono">~${factor(sf, own)}</i>${low(sf, own) ? ` below ${own}` : ''}</span>` : e.id === S.at && S.checking ? '<span>checking</span>' : e.result?.ok === false ? `<span class="no">${Object.keys(e.after?.params || {}).length ? 'did not work' : 'could not be solved'}</span>` : e.id === S.at && S.waiting ? '<span>solving</span>' : ''; };
+// What went comes first: the line of a step is cut at its end. A load goes by the name of its row
+const short = (e) => stepWords(e).replace(/^([^,]+) removed$/, (t, n) => { const gone = /^Load case/.test(n) ? [] : diff(e).filter((r) => r[2] === 'removed' && r[3] === 'loads'); return `Removed: ${gone.length === 1 ? gone[0][0] : n}`; });
+export const stepName = (e) => (e ? short(e) : 'Start');
+export const steps = () => [{ id: 0, start: true }, ...S.hist];
+export function history() {
+  marks = kept(`checked:${S.pid}`, {});
+  const C = S.compare, el = $('#hist'), next = nextStep(), all = steps(), at = all.findIndex((e) => e.id === S.at), none = all.length < 2 && !S.undo && !C;
+  el.hidden = none; document.body.classList.toggle('nohist', none);   // before the first change there is nothing to go back to: the part has the room
+  const did = put(el, `<div class="hb">${ib('undo', S.undo ? `Take back: ${sentence(S.undo.what || 'the last step')} (Ctrl+Z)` : 'Nothing to take back', 'undo').replace('>', S.undo || S.drag ? '>' : ' disabled>')}${ib('redo', next ? `Forward again: ${stepName(next)} (Ctrl+Y)` : 'Nothing to redo', 'redo').replace('>', next ? '>' : ' disabled>')}</div><ol id="steps">${all.map((e, i) => {
+    const m = e.result?.mass_kg != null && !noNumbers(e) ? grams(e.result.mass_kg) : null, t = e.start ? 'Start' : short(e), out = !e.start && i <= at && !S.inEffect.includes(e.id);
+    return `<li class="${i === at && !C ? 'on' : ''} ${i > at && !C ? 'after' : ''} ${out ? 'after' : ''} ${C && (C.a === e.id || C.b === e.id) ? 'on' : ''}"><button type="button" data-do="goTo:${e.id}" ${i === at ? 'aria-current="step"' : ''} title="${esc(t)}${e.reason ? `. ${esc(e.reason)}` : ''}"><b><i class="n mono">${i}</i>${e.who === 'ai' ? ai : ''}<span>${esc(e.who === 'outside' ? 'Changed outside Ratchet' : t)}</span></b><span>${e.start ? 'As it was opened' : word(e)}${m ? `<span class="mono">${num(m[0], m[2])} ${m[1]}</span>` : ''}</span></button>${i !== at && S.b?.setup ? ib('compare', `Compare step ${i} with the one on screen`, `compareWith:${e.id}`, undefined, 'sm cp') : ''}</li>`; }).join('')}</ol>`);
+  if (did) [...el.querySelectorAll('#steps li.on')].at(-1)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+export function compareBar() {
+  const el = $('#cmp'), C = S.compare; el.hidden = !C; document.body.classList.toggle('comparing', !!C); if (!C) return;
+  const all = steps(), nr = (id) => all.findIndex((e) => e.id === id), pick = (side) => `<select aria-label="Step on the ${side === 'a' ? 'left' : 'right'}" data-change="compareSet:${side}">${all.map((e, k) => `<option value="${e.id}" ${e.id === C[side] ? 'selected' : ''}>${k}: ${esc(stepName(e.start ? null : e))}</option>`).join('')}</select>`;
+  const of = (n, k, f, dp) => (n[k] == null ? (n.level === 'void' ? 'not valid' : '–') : `~${num(n[k] * f, dp)}`), N = (x) => x?.n || {}, a = N(C.A), b = N(C.B), rows = [['Safety factor', 'sf', 2, ''], ['Peak stress', 'max', unit('stress')[2], unit('stress')[0], unit('stress')[1]], ['Mass', 'mass', ...(([v, u, d]) => [d, u, v / (b.mass || a.mass || 1)])(grams(b.mass || a.mass || 1))]].filter(([, k]) => a[k] != null || b[k] != null);
+  put(el, `<div class="cl">${pick('a')}</div><div class="cr">${pick('b')}</div><i class="mid"></i><div class="float ctab">${C.why ? `<p>${esc(C.why)}</p>` : !C.A || !C.B ? '<p>Solving the older shape.</p>' : `<table class="mono"><tr><td></td><th>Step ${nr(C.a)}</th><th>Step ${nr(C.b)}</th><th>Change</th></tr>${rows.map(([l, k, dp, u, f = 1]) => { const d = (b[k] - a[k]) * f, z = !Number.isFinite(d) || Math.abs(d) < 0.5 * 10 ** -dp; return `<tr><td>${l}</td><td>${of(a, k, f, dp)}</td><td>${of(b, k, f, dp)}</td><td>${a[k] == null || b[k] == null ? '' : z ? 'same' : `${d > 0 ? '+' : '−'}${num(Math.abs(d), dp)}`} ${z ? '' : u}</td></tr>`; }).join('')}</table>`}<div class="bt"><button type="button" class="btn" data-do="useStep:${C.a}">Use step ${nr(C.a)}</button><button type="button" class="btn" data-do="useStep:${C.b}">Use step ${nr(C.b)}</button><button type="button" class="btn" data-do="compareOff">Close</button></div></div>`);
+}

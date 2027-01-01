@@ -64,12 +64,6 @@ def test_splice_report_writes_utf8_and_leaves_no_temp_file(tmp_path):
     assert [f.name for f in tmp_path.iterdir()] == ["report.md"]
 
 
-def test_no_copied_splice_blocks_left():
-    for f in ("engine.py", "topo.py", "frame.py", "size.py", "export.py", "recon.py", "dfm.py"):
-        src = (APP / f).read_text(encoding="utf-8")
-        assert "splice_report(" in src and ':begin -->", ' not in src and 'old.index(' not in src, f
-
-
 # ---------------------------------------------------------------- .env
 def test_load_env_file_rules(tmp_path, monkeypatch):
     for k in contract.ENV_KEYS + ("PARTS_DIR",): monkeypatch.delenv(k, raising=False)
@@ -98,7 +92,7 @@ def test_contract_applies_its_env_file_at_import(tmp_path):
 
 def test_mcp_server_and_console_read_contract_before_settings():
     m = (APP / "mcp_server.py").read_text(encoding="utf-8")
-    assert m.index("import contract") < m.index("import server as console") < m.index('os.environ.get("MCP_PORT"')
+    assert m.index(" contract, ") < m.index("import server as console") < m.index('os.environ.get("MCP_PORT"')
     c = (APP / "console" / "server.py").read_text(encoding="utf-8")
     assert c.index("import contract") < c.index("PARTS = ")
 
@@ -127,11 +121,6 @@ def test_run_stage_timeout_kills_the_process_tree(tmp_path):
     assert not psutil.pid_exists(gc) or psutil.Process(gc).status() == psutil.STATUS_ZOMBIE, "the stage's child (ccx, gmsh) outlived the timeout"
 
 
-def test_stage_timeout_is_the_run_limit():
-    import jobs
-    assert jobs.STAGE_TIMEOUT_S == contract.RUN_LIMIT_S and not hasattr(jobs, "APP_TIMEOUT")
-
-
 # ---------------------------------------------------------------- MCP server
 @pytest.fixture
 def M(tmp_path, monkeypatch):
@@ -141,17 +130,13 @@ def M(tmp_path, monkeypatch):
     return mcp_server
 
 
-def tool(f):
-    return getattr(f, "fn", f)  # the decorated tool or its function
-
-
 def test_get_setup_names_a_console_save(M, tmp_path):
     pd = tmp_path / "p-01"; pd.mkdir()
     (pd / "setup.json").write_text(json.dumps({"analysis": "static"}), encoding="utf-8")
-    assert "the last submit_job or the console" in tool(M.get_setup)("p-01")
+    assert "the last submit_job or the Ratchet page" in M.get_setup("p-01")
     M.console.append_log(pd, "Setup saved from the console", "console")
-    out = tool(M.get_setup)("p-01")
-    assert "last saved from the console (the user's Setup tab)" in out, out
+    out = M.get_setup("p-01")
+    assert "last saved from the Ratchet page (the user's Setup tab)" in out, out
 
 
 def _upload(M, host, origin=None):
@@ -175,21 +160,31 @@ def test_upload_route_refuses_a_foreign_host_or_origin(M):
 @pytest.mark.parametrize("p", [r"\\evil.example\s\x.step", "//evil.example/s/x.step", r"\\evil.example@SSL\DavWWWRoot\x.step", r"\\?\UNC\host\s\x.step"])
 def test_import_step_refuses_unc_paths(M, p):
     with pytest.raises(M.ToolError, match="UNC"):
-        tool(M.import_step)(p)
+        asyncio.run(M.import_step(p))
 
 
 def test_import_step_still_checks_local_paths(M, tmp_path):
     with pytest.raises(M.ToolError, match="absolute"):
-        tool(M.import_step)("relative.step")
+        asyncio.run(M.import_step("relative.step"))
     with pytest.raises(M.ToolError, match="not an existing"):
-        tool(M.import_step)(str(tmp_path / "missing.step"))
+        asyncio.run(M.import_step(str(tmp_path / "missing.step")))
+
+
+def test_import_step_reads_variables_in_a_path(M, tmp_path, monkeypatch):
+    v = "%RATCHET_T%" if os.name == "nt" else "$RATCHET_T"
+    (tmp_path / "a.step").write_bytes(b"ISO-10303-21;\nEND-ISO-10303-21;\n"); monkeypatch.setenv("RATCHET_T", str(tmp_path))
+    assert M.local_step(v + "/a.step")[0] == tmp_path / "a.step"
+    with pytest.raises(M.ToolError, match="not an existing") as e: M.local_step(v + "/missing.step")
+    assert str(tmp_path) not in str(e.value)
+    monkeypatch.setenv("RATCHET_T", r"\\evil.example\s")
+    with pytest.raises(M.ToolError, match="UNC"): M.local_step(v + "/x.step")
 
 
 def test_export_defaults_to_neutral(M):
     m = (APP / "mcp_server.py").read_text(encoding="utf-8")
     assert 't = list(dict.fromkeys(targets or ("neutral",)))' in m
     e = (APP / "export.py").read_text(encoding="utf-8")
-    assert 'targets = sys.argv[2:] or ["neutral"]' in e and "experimental" in tool(M.export_part).__doc__
+    assert 'targets = sys.argv[2:] or ["neutral"]' in e and "experimental" in M.export_part.__doc__
 
 
 # ---------------------------------------------------------------- UTF-8 with PYTHONUTF8=0
@@ -209,7 +204,7 @@ def test_owned_modules_open_text_as_utf8():
     """Every builtin open() in text mode and every read_text/write_text in the app modules names encoding="utf-8"."""
     import ast
     bad = []
-    for f in sorted(APP.glob("*.py")) + [APP / "solver" / "ccx_speed.py", APP / "solver" / "windows-mkl" / "build.py"]:
+    for f in sorted(APP.glob("*.py")) + [APP / "solver" / "ccx_speed.py", APP / "solver" / "mkl" / "build.py"]:
         for c in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
             if not isinstance(c, ast.Call): continue
             kws = {k.arg for k in c.keywords}

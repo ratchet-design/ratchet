@@ -1,0 +1,123 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "carbon epoxy ply",
+  "density_t_mm3": 1.6e-09,
+  "orthotropic": {
+   "E_MPa": [
+    135000,
+    10000,
+    10000
+   ],
+   "nu": [
+    0.3,
+    0.3,
+    0.45
+   ],
+   "G_MPa": [
+    5000,
+    5000,
+    3500
+   ]
+  },
+  "direction": {
+   "x": [
+    0.866025404,
+    0.5,
+    0
+   ],
+   "y": [
+    -0.5,
+    0.866025404,
+    0
+   ]
+  }
+ },
+ "mesh": {
+  "size_mm": 5
+ },
+ "regions": {
+  "X0": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "XE": {
+   "plane": {
+    "axis": "x",
+    "at": 10
+   }
+  },
+  "O": {
+   "point": [
+    0,
+    0,
+    0
+   ]
+  },
+  "PX": {
+   "point": [
+    10,
+    0,
+    0
+   ]
+  },
+  "PY": {
+   "point": [
+    0,
+    10,
+    0
+   ]
+  }
+ },
+ "bcs": [
+  {
+   "region": "O",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "region": "PX",
+   "dofs": [
+    2,
+    3
+   ]
+  },
+  {
+   "region": "PY",
+   "dofs": [
+    3
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "pressure",
+   "region": "X0",
+   "p_MPa": -100
+  },
+  {
+   "type": "pressure",
+   "region": "XE",
+   "p_MPa": -100
+  }
+ ],
+ "probes": {
+  "ux_axial": {
+   "region": "PX",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "value"
+  },
+  "ux_shear": {
+   "region": "PY",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "value"
+  }
+ }
+}

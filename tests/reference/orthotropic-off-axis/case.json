@@ -1,0 +1,74 @@
+{
+ "name": "orthotropic-off-axis",
+ "type": "orthotropic",
+ "title": "Ply pulled at 30 degrees to its fibres",
+ "tests": "rotation of the material axes and tension-shear coupling",
+ "analysis": "static",
+ "needs": [
+  "orthotropic material"
+ ],
+ "geometry": "10 mm cube, homogeneous uniaxial stress",
+ "material": {
+  "name": "carbon epoxy ply",
+  "density_t_mm3": 1.6e-09,
+  "orthotropic": {
+   "E_MPa": [
+    135000,
+    10000,
+    10000
+   ],
+   "nu": [
+    0.3,
+    0.3,
+    0.45
+   ],
+   "G_MPa": [
+    5000,
+    5000,
+    3500
+   ]
+  },
+  "direction": {
+   "x": [
+    0.866025404,
+    0.5,
+    0
+   ],
+   "y": [
+    -0.5,
+    0.866025404,
+    0
+   ]
+  }
+ },
+ "loads": "100 MPa tension on both x faces",
+ "expected": [
+  {
+   "name": "ux_axial",
+   "value": 0.04708333333333334,
+   "unit": "mm",
+   "tol_pct": 1.0,
+   "tol_reason": "exact",
+   "at": {
+    "probe": "ux_axial"
+   },
+   "where": "ux of the corner (10, 0, 0): the axial strain times 10"
+  },
+  {
+   "name": "ux_shear",
+   "value": -0.059178402591936644,
+   "unit": "mm",
+   "tol_pct": 1.0,
+   "tol_reason": "exact",
+   "at": {
+    "probe": "ux_shear"
+   },
+   "where": "ux of the corner (0, 10, 0): the coupled shear times 10"
+  }
+ ],
+ "source": {
+  "ref": "Lekhnitskii, Theory of Elasticity of an Anisotropic Body; Jones, Mechanics of Composite Materials, ch. 2"
+ },
+ "independent": "compliance matrix rotated as a 6 x 6 tensor",
+ "limits": "Homogeneous: exact on any mesh. Only rigid body points are held, so the coupled shear is free."
+}

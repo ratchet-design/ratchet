@@ -1,0 +1,23 @@
+/* Terminal pane (terminal.js). Colours come from studio/tokens.css; the screen itself stays dark in both themes. */
+.term { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--surf); color: var(--fg); font-size: var(--fs); }
+.term [hidden] { display: none; }
+.term-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.term-choice { display: flex; flex-wrap: wrap; gap: 4px; }
+.term-choice label, .term-tools { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.term-choice label { position: relative; min-height: var(--h); padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r); color: var(--mut); }
+.term-choice label:has(:checked) { border-color: var(--field); background: var(--surf-2); color: var(--fg); }
+.term-choice label:has(:disabled), .term-tools:has(:disabled) { cursor: default; }
+.term-choice label:has(:disabled):not(:has(:checked)), .term-tools:has(:disabled) { opacity: 0.55; }
+.term-choice input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; pointer-events: none; }
+.term-choice label:has(:focus-visible), .term button:focus-visible, .term-tools input:focus-visible { outline: 2px solid var(--acc-text); outline-offset: 1px; }
+.term-tools { color: var(--mut); }
+.term-tools input { accent-color: var(--acc-text); margin: 0; }
+.term button.term-go, .term button.term-again { min-height: var(--h); margin-left: auto; padding: 0 12px; border: 1px solid transparent; border-radius: var(--r);
+  background: var(--acc); color: var(--on-acc); font: inherit; font-weight: 600; cursor: pointer; }
+.term button.term-go:hover, .term button.term-again:hover { background: color-mix(in srgb, var(--acc) 88%, white); }
+.term[data-state="running"] button.term-go, .term[data-state="starting"] button.term-go { border-color: var(--field); background: transparent; color: var(--fg); }
+.term[data-state="running"] button.term-go:hover { background: var(--hover); }
+.term-note { margin: 0; padding: 8px 12px; color: var(--mut); line-height: 1.5; }
+.term-note code { font-family: var(--font-mono); white-space: nowrap; }
+.term-screen { flex: 1; min-height: 0; padding: 8px 4px 8px 12px; background: #0E1013; overflow: hidden; }
+.term-screen .xterm { height: 100%; }

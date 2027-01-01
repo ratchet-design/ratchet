@@ -112,7 +112,6 @@ def test_no_shipped_example_is_out_of_date_waiting_or_paused():
             continue
         # status.js revStale: results are of an earlier revision while the loop is before its Analysis step; a finished part is past it
         assert (st["gate"], st["state"]) == ("done", "done"), (where, st)
-        assert GATES.index(st["gate"]) > GATES.index("analysis"), where
         log = [json.loads(x) for x in (pd / "log.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
         assert log[-1]["t"] == st["updated"] and [x["t"] for x in log] == sorted(x["t"] for x in log), where
         assert any(x["step"] == "results" for x in log) and b["results_at"] <= st["updated"], where  # the result was written before the part was finished

@@ -1,0 +1,113 @@
+{
+ "analysis": "buckle",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 4,
+  "curvature_pts": 0
+ },
+ "regions": {
+  "X0": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "X1": {
+   "plane": {
+    "axis": "x",
+    "at": 100
+   }
+  },
+  "SIDES": {
+   "or": [
+    {
+     "plane": {
+      "axis": "x",
+      "at": 0
+     }
+    },
+    {
+     "plane": {
+      "axis": "x",
+      "at": 100
+     }
+    },
+    {
+     "plane": {
+      "axis": "y",
+      "at": 0
+     }
+    },
+    {
+     "plane": {
+      "axis": "y",
+      "at": 100
+     }
+    }
+   ]
+  },
+  "A": {
+   "point": [
+    0,
+    50,
+    0
+   ]
+  },
+  "B": {
+   "point": [
+    100,
+    50,
+    0
+   ]
+  }
+ },
+ "bcs": [
+  {
+   "region": "SIDES",
+   "dofs": [
+    3
+   ]
+  },
+  {
+   "region": "A",
+   "dofs": [
+    1,
+    2
+   ]
+  },
+  {
+   "region": "B",
+   "dofs": [
+    2
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "distributed",
+   "region": "X0",
+   "vector": [
+    1000,
+    0,
+    0
+   ]
+  },
+  {
+   "type": "distributed",
+   "region": "X1",
+   "vector": [
+    -1000,
+    0,
+    0
+   ]
+  }
+ ],
+ "buckle": 3,
+ "probes": {}
+}

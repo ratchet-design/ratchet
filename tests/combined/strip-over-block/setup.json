@@ -1,0 +1,143 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 250,
+  "density_t_mm3": 7.85e-09,
+  "plastic_curve": [
+   [
+    250,
+    0
+   ],
+   [
+    300,
+    0.02
+   ],
+   [
+    400,
+    0.15
+   ]
+  ]
+ },
+ "mesh": {
+  "size_mm": 1.0
+ },
+ "mating_parts": [
+  {
+   "name": "BLOCK",
+   "step": "inputs/block.step",
+   "material": {
+    "name": "steel",
+    "E_MPa": 200000,
+    "nu": 0.3,
+    "yield_MPa": 250,
+    "density_t_mm3": 7.85e-09,
+    "plastic_curve": [
+     [
+      250,
+      0
+     ],
+     [
+      300,
+      0.02
+     ],
+     [
+      400,
+      0.15
+     ]
+    ]
+   }
+  }
+ ],
+ "nonlinear": {
+  "large_deflection": true,
+  "plasticity": true
+ },
+ "regions": {
+  "ROOT": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "SOLE": {
+   "and": [
+    {
+     "plane": {
+      "axis": "z",
+      "at": 0
+     }
+    },
+    {
+     "box": {
+      "x": [
+       45,
+       75
+      ]
+     }
+    }
+   ]
+  },
+  "ROUND": {
+   "cylinder": {
+    "center": [
+     60,
+     0,
+     -10
+    ],
+    "axis": "y",
+    "radius": 10
+   },
+   "body": "BLOCK"
+  },
+  "BASE": {
+   "plane": {
+    "axis": "z",
+    "at": -10
+   },
+   "body": "BLOCK"
+  }
+ },
+ "connections": [
+  {
+   "name": "C1",
+   "type": "contact",
+   "a": "SOLE",
+   "b": "ROUND",
+   "friction": 0.0
+  }
+ ],
+ "bcs": [
+  {
+   "region": "ROOT",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "name": "base",
+   "region": "BASE",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "move",
+   "support": "base",
+   "vector": [
+    0,
+    0,
+    6
+   ]
+  }
+ ],
+ "probes": {}
+}

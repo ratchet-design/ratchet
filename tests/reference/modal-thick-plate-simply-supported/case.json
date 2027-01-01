@@ -1,0 +1,68 @@
+{
+ "name": "modal-thick-plate-simply-supported",
+ "type": "modal",
+ "title": "Thick square plate on simple supports (the NAFEMS FV52 plate)",
+ "tests": "3D solid modes with shear and rotary inertia, repeated modes and an in-plane shear mode",
+ "analysis": "modal",
+ "needs": [],
+ "geometry": "10 x 10 x 1 m solid plate; side faces: uz=0 and no motion along the edge",
+ "material": {
+  "name": "steel (NAFEMS)",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 8e-09
+ },
+ "loads": "none",
+ "expected": [
+  {
+   "name": "f1",
+   "value": 45.97124810486747,
+   "unit": "Hz",
+   "tol_pct": 1.0,
+   "tol_reason": "exact 3D solution; mesh",
+   "at": {
+    "probe": "f1"
+   },
+   "where": "natural frequency of mode 1 (engine probe f1)"
+  },
+  {
+   "name": "f2",
+   "value": 109.85706901647374,
+   "unit": "Hz",
+   "tol_pct": 1.0,
+   "tol_reason": "as f1",
+   "at": {
+    "probe": "f2"
+   },
+   "where": "natural frequency of mode 2 (engine probe f2)"
+  },
+  {
+   "name": "f4",
+   "value": 155.04341823651058,
+   "unit": "Hz",
+   "tol_pct": 1.0,
+   "tol_reason": "in-plane shear mode, exact",
+   "at": {
+    "probe": "f4"
+   },
+   "where": "natural frequency of mode 4 (engine probe f4)"
+  },
+  {
+   "name": "f6",
+   "value": 168.81978391100827,
+   "unit": "Hz",
+   "tol_pct": 1.5,
+   "tol_reason": "higher mode; mesh",
+   "at": {
+    "probe": "f6"
+   },
+   "where": "natural frequency of mode 6 (engine probe f6)"
+  }
+ ],
+ "source": {
+  "ref": "Exact 3D elasticity by separation of variables (as Srinivas, Rao and Rao, J. Sound Vib. 12 (1970) 187; paper not opened). The in-plane mode is sqrt(G/rho)/(2a)"
+ },
+ "independent": "Mindlin plate theory (flexural modes) and the shear wave formula",
+ "limits": "NAFEMS FV52 itself holds only the lower edge lines, a singular support in 3D: CalculiX gives mode 1 as 43.44 Hz on 5.7k nodes and 43.13 Hz on 14k, still falling, against the printed 45.897 Hz. Here the side faces are held, which is exact."
+}

@@ -1,0 +1,55 @@
+{
+ "name": "rubber-ogden-uniaxial",
+ "type": "rubber",
+ "title": "ogden rubber, uniaxial stretch to about 2",
+ "tests": "the ogden strain energy in uniaxial stretch",
+ "analysis": "static",
+ "needs": [
+  "hyperelastic material"
+ ],
+ "geometry": "10 mm cube, one eighth of a block with symmetry on three faces; pulled in x, both other faces free",
+ "material": {
+  "name": "rubber ogden",
+  "density_t_mm3": 1.1e-09,
+  "hyperelastic": {
+   "model": "ogden",
+   "constants": {
+    "mu_MPa": [
+     0.63,
+     0.0012,
+     -0.01
+    ],
+    "alpha": [
+     1.3,
+     5.0,
+     -2.0
+    ],
+    "D_per_MPa": [
+     0.00321958,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "loads": "dead load 88.3315 N on each loaded 100 mm2 face (nominal stress 0.883315 MPa)",
+ "expected": [
+  {
+   "name": "ux",
+   "value": 10.012559936252305,
+   "unit": "mm",
+   "tol_pct": 1.0,
+   "tol_reason": "bulk compliance and solver increments",
+   "at": {
+    "probe": "ux"
+   },
+   "where": "mean ux of the stretched face; stretch = 1 + ux / 10"
+  }
+ ],
+ "source": {
+  "ref": "Ogden, Proc. R. Soc. A 326 (1972), fit to Treloar's data"
+ },
+ "independent": "incompressible closed form of the same energy at the same nominal stress",
+ "limits": "Homogeneous state: any mesh gives it exactly. Nearly incompressible with K = 1000 mu, which moves the stretch by under 0.3 %.",
+ "independent_tol_pct": 1.0
+}

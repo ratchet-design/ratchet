@@ -1,0 +1,149 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 4,
+  "curvature_pts": 0
+ },
+ "regions": {
+  "A": {
+   "and": [
+    {
+     "plane": {
+      "axis": "x",
+      "at": 0
+     }
+    },
+    {
+     "plane": {
+      "axis": "z",
+      "at": -5
+     }
+    }
+   ]
+  },
+  "B": {
+   "and": [
+    {
+     "plane": {
+      "axis": "x",
+      "at": 200
+     }
+    },
+    {
+     "plane": {
+      "axis": "z",
+      "at": -5
+     }
+    }
+   ]
+  },
+  "PAD": {
+   "plane": {
+    "axis": "z",
+    "at": 8
+   }
+  },
+  "END": {
+   "plane": {
+    "axis": "x",
+    "at": 200
+   }
+  },
+  "MID": {
+   "and": [
+    {
+     "plane": {
+      "axis": "z",
+      "at": -5
+     }
+    },
+    {
+     "box": {
+      "x": [
+       95,
+       105
+      ]
+     }
+    }
+   ]
+  }
+ },
+ "bcs": [
+  {
+   "name": "left",
+   "region": "A",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "name": "right",
+   "region": "B",
+   "dofs": [
+    2,
+    3
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "name": "down",
+   "loads": [
+    {
+     "type": "distributed",
+     "region": "PAD",
+     "vector": [
+      0,
+      0,
+      -1000
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pull",
+   "loads": [
+    {
+     "type": "distributed",
+     "region": "END",
+     "vector": [
+      600,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "weight",
+   "loads": [
+    {
+     "type": "gravity",
+     "vector": [
+      0,
+      0,
+      -9810000
+     ]
+    }
+   ]
+  }
+ ],
+ "probes": {
+  "uz_mid": {
+   "region": "MID",
+   "field": "U",
+   "comp": "uz",
+   "reduce": "mean",
+   "step": "down"
+  }
+ }
+}

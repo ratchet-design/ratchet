@@ -1,0 +1,143 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 250,
+  "density_t_mm3": 7.85e-09,
+  "plastic_curve": [
+   [
+    250,
+    0
+   ],
+   [
+    350,
+    0.02
+   ]
+  ],
+  "hardening": "kinematic"
+ },
+ "mesh": {
+  "size_mm": 5
+ },
+ "nonlinear": {
+  "plasticity": true
+ },
+ "regions": {
+  "X0": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "END": {
+   "plane": {
+    "axis": "x",
+    "at": 100
+   }
+  },
+  "A": {
+   "point": [
+    0,
+    0,
+    0
+   ]
+  },
+  "B": {
+   "point": [
+    0,
+    10,
+    0
+   ]
+  }
+ },
+ "bcs": [
+  {
+   "region": "X0",
+   "dofs": [
+    1
+   ]
+  },
+  {
+   "region": "A",
+   "dofs": [
+    2,
+    3
+   ]
+  },
+  {
+   "region": "B",
+   "dofs": [
+    3
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "name": "s1",
+   "loads": [
+    {
+     "type": "distributed",
+     "region": "END",
+     "vector": [
+      30000,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "s2",
+   "loads": [
+    {
+     "type": "distributed",
+     "region": "END",
+     "vector": [
+      -30000,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "s3",
+   "loads": [
+    {
+     "type": "distributed",
+     "region": "END",
+     "vector": [
+      30000,
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ ],
+ "probes": {
+  "ux1": {
+   "region": "END",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "mean",
+   "step": "s1"
+  },
+  "ux2": {
+   "region": "END",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "mean",
+   "step": "s2"
+  },
+  "ux3": {
+   "region": "END",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "mean",
+   "step": "s3"
+  }
+ }
+}

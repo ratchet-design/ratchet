@@ -1,0 +1,35 @@
+{
+ "name": "buckle-self-weight",
+ "type": "buckle",
+ "title": "Column that buckles under its own weight",
+ "tests": "gravity in a buckling analysis",
+ "analysis": "buckle",
+ "needs": [],
+ "geometry": "10 x 10 x 400 column, clamped at the foot",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "gravity of 1000 g",
+ "expected": [
+  {
+   "name": "factor",
+   "value": 2.650309435538501,
+   "unit": "",
+   "tol_pct": 1,
+   "tol_reason": "global",
+   "at": {
+    "probe": "bf1"
+   },
+   "where": "first buckling factor"
+  }
+ ],
+ "source": {
+  "ref": "Greenhill: (q L)cr = 7.8373 E I / L^2 (Timoshenko and Gere, Theory of Elastic Stability, 2.12)"
+ },
+ "independent": "beam FE with the compression growing towards the foot",
+ "limits": "thin column; shear lowers the factor by less than 0.3 %."
+}

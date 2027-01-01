@@ -1,0 +1,31 @@
+{
+ "name": "strip-bent-far",
+ "order": 18,
+ "title": "Thin strip bent far",
+ "text": [
+  "A springy strip, 100 x 4 x 2 mm, held at one end and pushed down with 267 N until its end hangs 71 mm lower.",
+  "Large deflection: the shape changes so much that the load acts on a different part. A plain run would say 167 mm."
+ ],
+ "analysis": "static",
+ "material": "Elastic (E 200 GPa, does not yield)",
+ "reference": "large-deflection-end-force",
+ "answers": [
+  {
+   "what": "End moves down",
+   "value": -71.3792,
+   "kind": "len",
+   "at": {
+    "probe": "uz_tip"
+   }
+  },
+  {
+   "what": "End moves back",
+   "value": -38.7628,
+   "kind": "len",
+   "at": {
+    "probe": "ux_tip"
+   }
+  }
+ ],
+ "source": "Bisshopp and Drucker, Quart. Appl. Math. 3 (1945) 272; Mattiasson (1981) tables: dv/L = 0.714, dh/L = 0.388 at F L^2/EI = 5"
+}

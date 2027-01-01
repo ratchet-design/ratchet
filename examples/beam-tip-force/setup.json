@@ -1,0 +1,105 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 250,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 5,
+  "curvature_pts": 0
+ },
+ "regions": {
+  "ROOT": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "END": {
+   "plane": {
+    "axis": "x",
+    "at": 200
+   }
+  },
+  "TOPMID": {
+   "and": [
+    {
+     "plane": {
+      "axis": "z",
+      "at": 5
+     }
+    },
+    {
+     "box": {
+      "x": [
+       95,
+       105
+      ]
+     }
+    }
+   ]
+  },
+  "BAR": {
+   "box": {
+    "x": [
+     10,
+     200
+    ]
+   }
+  }
+ },
+ "bcs": [
+  {
+   "region": "ROOT",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "force",
+   "region": "END",
+   "vector": [
+    0,
+    0,
+    -100
+   ]
+  }
+ ],
+ "probes": {
+  "uz_tip": {
+   "region": "END",
+   "field": "U",
+   "comp": "uz",
+   "reduce": "mean"
+  },
+  "sxx_mid": {
+   "region": "TOPMID",
+   "field": "S",
+   "comp": "sxx",
+   "reduce": "mean"
+  },
+  "vm_max": {
+   "region": "BAR",
+   "field": "S",
+   "comp": "mises",
+   "reduce": "max"
+  }
+ },
+ "criteria": {
+  "stress_probe": "vm_max",
+  "sf_required": 2
+ },
+ "convergence": {
+  "probes": [
+   "vm_max"
+  ],
+  "tol_pct": 5
+ }
+}

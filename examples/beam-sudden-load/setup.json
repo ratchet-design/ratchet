@@ -1,0 +1,74 @@
+{
+ "analysis": "transient",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 250,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 4,
+  "curvature_pts": 0
+ },
+ "regions": {
+  "ROOT": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "TIP": {
+   "plane": {
+    "axis": "x",
+    "at": 200
+   }
+  }
+ },
+ "bcs": [
+  {
+   "region": "ROOT",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "force",
+   "region": "TIP",
+   "vector": [
+    0,
+    0,
+    1
+   ]
+  }
+ ],
+ "probes": {
+  "uz_quarter": {
+   "region": "TIP",
+   "field": "U",
+   "comp": "uz",
+   "reduce": "mean",
+   "time": 0.002453
+  },
+  "uz_half": {
+   "region": "TIP",
+   "field": "U",
+   "comp": "uz",
+   "reduce": "mean",
+   "time": 0.004906
+  }
+ },
+ "time": {
+  "end_s": 0.0055,
+  "dt_s": 5e-05,
+  "outputs": [
+   0.002453,
+   0.004906,
+   0.0055
+  ]
+ }
+}

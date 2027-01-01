@@ -1,0 +1,31 @@
+{
+ "name": "beam-sudden-load",
+ "order": 21,
+ "title": "Beam with a sudden load",
+ "text": [
+  "A flat steel bar, 200 x 10 x 5 mm, held at one end. 1 N acts on the other end from one moment to the next.",
+  "Motion over time: a sudden load bends a part twice as far as the same load put on slowly."
+ ],
+ "analysis": "transient",
+ "material": "Structural steel A36 (E 200 GPa, yield 250 MPa; Poisson's ratio 0.3 as in the textbook)",
+ "reference": "transient-cantilever-step",
+ "answers": [
+  {
+   "what": "End after 2.45 ms",
+   "value": 0.131243,
+   "kind": "len",
+   "at": {
+    "probe": "uz_quarter"
+   }
+  },
+  {
+   "what": "End after 4.91 ms, the furthest",
+   "value": 0.250031,
+   "kind": "len",
+   "at": {
+    "probe": "uz_half"
+   }
+  }
+ ],
+ "source": "Euler-Bernoulli modal superposition (Blevins table 8-1 mode shapes)"
+}

@@ -1,0 +1,2 @@
+from build123d import Box, Pos
+part = Pos(50.0, 2.5, 1.0) * Box(100, 5, 2)

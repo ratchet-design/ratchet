@@ -1,0 +1,50 @@
+{
+ "name": "thermal-pin-fin",
+ "type": "thermal",
+ "title": "Pin fin with convective tip",
+ "tests": "conduction along a bar that loses heat from its sides",
+ "analysis": "thermal",
+ "needs": [
+  "thermal analysis"
+ ],
+ "geometry": "rod d=10 mm, 100 mm long",
+ "material": {
+  "name": "aluminum",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09,
+  "conductivity_W_mK": 200,
+  "specific_heat_J_kgK": 480
+ },
+ "loads": "base x=0 held at 100 C; film h=25 W/m2K to 20 C on the side and tip",
+ "expected": [
+  {
+   "name": "T_tip",
+   "value": 82.78647028326552,
+   "unit": "C",
+   "tol_pct": 0.3,
+   "tol_reason": "1D fin theory",
+   "at": {
+    "probe": "T_tip"
+   },
+   "where": "mean temperature of the tip face x=100"
+  },
+  {
+   "name": "T_half",
+   "value": 87.15231399315056,
+   "unit": "C",
+   "tol_pct": 0.3,
+   "tol_reason": "1D fin theory",
+   "at": {
+    "probe": "T_half"
+   },
+   "where": "mean temperature on the plane x=50"
+  }
+ ],
+ "source": {
+  "ref": "Incropera, fin with convection at the tip (table 3.4, case A)"
+ },
+ "independent": "1D finite elements with a side film",
+ "limits": "h D / 4k = 0.0003, so the 1D theory is exact to 0.05 K. Faceted circle: curvature_pts 16."
+}

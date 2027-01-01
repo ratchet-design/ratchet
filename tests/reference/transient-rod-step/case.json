@@ -1,0 +1,49 @@
+{
+ "name": "transient-rod-step",
+ "type": "transient",
+ "title": "Stress wave in a bar: sudden end force",
+ "tests": "wave propagation; the end moves twice the static value",
+ "analysis": "transient",
+ "needs": [
+  "transient structural analysis"
+ ],
+ "geometry": "1000 x 10 x 10 mm bar, nu=0, x=0 clamped, side faces guided",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.0,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "1000 N along x on the free end from t = 0, no damping",
+ "expected": [
+  {
+   "name": "u_t1",
+   "value": 0.05,
+   "unit": "mm",
+   "tol_pct": 2,
+   "tol_reason": "wave dispersion on the mesh",
+   "at": {
+    "probe": "u_t1"
+   },
+   "where": "ux of the end face at t = L/c (198.1 us)"
+  },
+  {
+   "name": "u_t2",
+   "value": 0.1,
+   "unit": "mm",
+   "tol_pct": 2,
+   "tol_reason": "as u_t1",
+   "at": {
+    "probe": "u_t2"
+   },
+   "where": "ux of the end face at t = 2 L/c (396.2 us), the peak"
+  }
+ ],
+ "source": {
+  "ref": "d'Alembert wave solution: u(L) = 2 F L/(E A) at t = 2 L/c, c = sqrt(E/rho)"
+ },
+ "independent": "1D finite elements, central differences",
+ "limits": "1D (nu=0, guided sides). 10 mm elements along the bar, step 2e-6 s (the wave crosses one element).",
+ "independent_tol_pct": 1.5
+}

@@ -1,0 +1,74 @@
+{
+ "analysis": "random",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 250,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 4,
+  "curvature_pts": 0
+ },
+ "regions": {
+  "ROOT": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "TIP": {
+   "plane": {
+    "axis": "x",
+    "at": 200
+   }
+  }
+ },
+ "bcs": [
+  {
+   "region": "ROOT",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "loads": [],
+ "probes": {
+  "az_rms": {
+   "region": "TIP",
+   "field": "A",
+   "comp": "az",
+   "reduce": "mean"
+  },
+  "uz_rms": {
+   "region": "TIP",
+   "field": "U",
+   "comp": "uz",
+   "reduce": "mean"
+  }
+ },
+ "modes": 12,
+ "random": {
+  "direction": [
+   0,
+   0,
+   1
+  ],
+  "psd_g2_Hz": [
+   [
+    20,
+    0.01
+   ],
+   [
+    2000,
+    0.01
+   ]
+  ]
+ },
+ "damping": {
+  "ratio": 0.02
+ }
+}

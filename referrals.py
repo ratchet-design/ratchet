@@ -55,41 +55,53 @@ def link(vendor, process):
     return f"{GO_BASE}/{vendor}?process={PROCESS_SLUG[process]}"
 
 
+def chosen(pd):
+    """The process the part's brief names (dfm.chosen), None when it names none that is known."""
+    import dfm  # lazy: dfm.py pulls in the geometry stack, which the plain list does not need
+    try: return dfm.chosen(json.loads((Path(pd) / "brief.json").read_text(encoding="utf-8")))
+    except (OSError, ValueError): return None
+
+
 def process_of(pd):
-    """The part's manufacturing process: dfm.json when a DFM check ran, else dfm.py's classification of brief.json."""
-    pd = Path(pd)
+    """The part's manufacturing process: the one chosen, else the default; without a brief the one its DFM check used. With a brief that check may be of a process that was taken back."""
+    if p := chosen(pd): return p
+    if (Path(pd) / "brief.json").is_file(): return DEFAULT_PROCESS
     try:
-        p = json.loads((pd / "dfm.json").read_text(encoding="utf-8")).get("process")
-        if p in FILES:
-            return p
-    except (OSError, ValueError, AttributeError):
-        pass
-    try:
-        import dfm  # lazy: dfm.py pulls in the geometry stack, which the plain list does not need
-        brief = json.loads((pd / "brief.json").read_text(encoding="utf-8"))
-        p = dfm.process(brief if isinstance(brief, dict) else {})
+        p = json.loads((Path(pd) / "dfm.json").read_text(encoding="utf-8")).get("process")
         return p if p in FILES else DEFAULT_PROCESS
-    except Exception:
+    except (OSError, ValueError, AttributeError):
         return DEFAULT_PROCESS
+
+
+def shaped_at(pd):
+    """When the shape's sources last changed (the uploaded STEP file, the CAD script, its dimensions), None without any."""
+    return max((f.stat().st_mtime for f in (Path(pd) / "inputs" / "part.step", Path(pd) / "cad" / "part.py", Path(pd) / "cad" / "params.json") if f.is_file()), default=None)
+
+
+def step_old(pd, slack=0.0):
+    """cad/part.step, or its measured size and mass, is of a shape before the last change: it must not go out as the part. slack: seconds that do not count (a zip keeps times to 2 s)."""
+    fs = [Path(pd) / "cad" / n for n in ("part.step", "props.json")]; return min((f.stat().st_mtime for f in fs if f.is_file()), default=0) < (shaped_at(pd) or 0) - slack
 
 
 def files_for(pd, process):
     """Files in the part folder worth uploading, in the process's preferred formats (paths relative to the part folder)."""
-    pd, out = Path(pd), []
+    pd, out = Path(pd), []; since = (shaped_at(pd) or 0) - 1  # an export of an earlier shape is not the part
     for ext in FILES[process]:
-        hits = sorted(p for p in (pd / "export").glob(f"*.{ext}") if p.is_file()) if (pd / "export").is_dir() else []
+        hits = sorted(p for p in (pd / "export").glob(f"*.{ext}") if p.is_file() and not p.name.startswith("part-drawing.") and p.stat().st_mtime >= since) if (pd / "export").is_dir() else []
         if not hits and ext == "step":  # no export yet: the solved geometry, else the uploaded STEP
             hits = [p for p in (pd / "cad" / "part.step", pd / "inputs" / "part.step") if p.is_file()][:1]
+            if hits and hits[0].parent.name == "cad" and step_old(pd, 2): hits = []  # the new shape is still being built
         out += [p.relative_to(pd).as_posix() for p in hits]
     return out
 
 
 def options(pd):
     """Everything the panel and the MCP tool show: process, files to send, vendors that fit, and the disclosure."""
+    import dfm
     process = process_of(pd)
     vendors = [{"id": v, "name": VENDORS[v]["name"], "does": VENDORS[v]["does"], "url": link(v, process)}
                for v in ORDER if process in VENDORS[v]["processes"]]
-    return {"process": process, "formats": list(FILES[process]), "files": files_for(pd, process),
+    return {"process": process, "chosen": chosen(pd) is not None, "processes": dfm.NAMES, "formats": list(FILES[process]), "files": files_for(pd, process),
             "vendors": vendors, "disclosure": DISCLOSURE}
 
 

@@ -1,0 +1,62 @@
+{
+ "name": "random-sdof-miles",
+ "type": "random",
+ "title": "One mass on a spring under white base noise (Miles)",
+ "tests": "1-sigma acceleration, displacement and stress",
+ "analysis": "random",
+ "needs": [
+  "random vibration analysis"
+ ],
+ "geometry": "bar 100 x 10 x 10 mm (E 1000 MPa, almost massless) with a 10 mm heavy block bonded on the end; side faces guided so only axial motion is left",
+ "material": {
+  "name": "soft spring",
+  "E_MPa": 1000,
+  "nu": 0.0,
+  "yield_MPa": 100,
+  "density_t_mm3": 1e-12
+ },
+ "loads": "base PSD 0.01 g2/Hz from 5 to 500 Hz along x, damping ratio 0.02 (Q = 25)",
+ "expected": [
+  {
+   "name": "ax_rms",
+   "value": 4.445698525097307,
+   "unit": "g",
+   "tol_pct": 1,
+   "tol_reason": "Miles against the band",
+   "at": {
+    "probe": "ax_rms"
+   },
+   "where": "RMS ax of the block"
+  },
+  {
+   "name": "ux_rms",
+   "value": 0.435974094411455,
+   "unit": "mm",
+   "tol_pct": 1,
+   "tol_reason": "as ax",
+   "at": {
+    "probe": "ux_rms"
+   },
+   "where": "RMS ux of the block relative to the base"
+  },
+  {
+   "name": "sxx_rms",
+   "value": 4.3597409441145505,
+   "unit": "MPa",
+   "tol_pct": 1,
+   "tol_reason": "as ax",
+   "at": {
+    "probe": "sxx_rms"
+   },
+   "where": "RMS sxx in the bar at x=50"
+  }
+ ],
+ "source": {
+  "ref": "Miles (1954): grms = sqrt(pi/2 fn Q W)"
+ },
+ "independent": "numerical integration of the transfer function over the band",
+ "limits": "Miles assumes an endless flat spectrum; the 5-500 Hz band changes the result by 0.2 %.",
+ "mating": {
+  "inputs/mass.step": "cad/mass.py"
+ }
+}
