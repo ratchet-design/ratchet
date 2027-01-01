@@ -1,4 +1,4 @@
-// The update: GET /api/version -> {version, latest}; latest is null when the server is offline. Studio's menu offers it (studio/more.js).
+// The update: GET /api/version -> {version, latest}; latest is null when the server is offline. The list of parts (studio/home.js) and Studio's menu (studio/more.js) offer it.
 const parts = (v) => String(v ?? '').trim().replace(/^v/i, '').split(/[-+]/)[0].split('.').map((x) => parseInt(x, 10));
 
 // true only when both are real dotted versions and latest is strictly newer
@@ -43,3 +43,17 @@ export const realDeps = {
   reload() { location.reload(); },
   wait: (ms) => new Promise((done) => setTimeout(done, ms)),
 };
+
+// Is there a newer version? -> {latest, installed} or null
+export async function findNewer() {
+  const r = await fetch('/api/version').then((x) => x.json()).catch(() => null);
+  return r && isNewer(r.version, r.latest) ? { latest: r.latest, installed: r.installed } : null;
+}
+
+// What the button does. say(text, button, ms) shows what happens
+export async function getNewer(installed, say) {
+  if (installed) return void window.open('https://ratchetdesign.com/#download', '_blank', 'noopener');   // an installed copy is updated by its installer
+  say('Updating Ratchet. This takes a minute.', null, 3e5);
+  let r; try { r = await applyUpdate(realDeps); } catch { r = { error: 'Ratchet did not answer. Check that it still runs.' }; }
+  say(r.error || (r.manual ? `Updated to ${r.version}. Close Ratchet and start it again.` : `Updated to ${r.version}.`), null, r.reloaded ? 5000 : 3e4);
+}
