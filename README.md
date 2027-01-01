@@ -19,11 +19,11 @@ No account, no cloud, no API key. [Website](https://ratchetdesign.com) · [60-se
 
 ## Install
 
-Get the installer from the [latest release](https://github.com/ratchet-design/ratchet/releases/latest). Everything is in it, the Ratchet Solver and the Ratchet Mesher too. It downloads the other packages once: about 500 MB on Windows, 630 MB on Linux. Both need an x86-64 processor.
+Get the installer from the [latest release](https://github.com/ratchet-design/ratchet/releases/latest). The Ratchet Solver and the Ratchet Mesher are in it (93 MB on Windows, 185 MB on Linux). It downloads the other packages once: about 500 MB on Windows, 630 MB on Linux. Both need an x86-64 processor.
 
-**Windows.** Run `Ratchet-Setup-<version>.exe`. It needs no administrator rights and takes about 1.7 GB in `%LOCALAPPDATA%\Programs\Ratchet`. The setup is not signed, so Windows shows "Windows protected your PC": click **More info**, then **Run anyway**. A PC with Smart App Control turned on blocks it.
+**Windows.** Run `Ratchet-Setup-<version>.exe`. It needs no administrator rights and takes about 2.1 GB in `%LOCALAPPDATA%\Programs\Ratchet`. The setup is not signed, so Windows shows "Windows protected your PC": click **More info**, then **Run anyway**. A PC with Smart App Control turned on blocks it.
 
-**Linux.** Needs glibc 2.34 or newer (Ubuntu 22.04, Debian 12, Fedora 35, RHEL 9 or later) and 3 GB free. Extract `Ratchet-<version>-linux-x86_64.tar.gz`, right-click **Install Ratchet**, choose **Run as a Program**. No root; it takes about 2 GB in `~/.local/share/ratchet`. If its own window cannot open, Ratchet opens in your web browser. Tried on Ubuntu 24.04 (Xfce, virtual screen) and Fedora 45 (container). Not tried: Wayland, a real Linux PC.
+**Linux.** Needs glibc 2.34 or newer (Ubuntu 22.04, Debian 12, Fedora 35, RHEL 9 or later) and 4 GB free. Extract `Ratchet-<version>-linux-x86_64.tar.gz`, right-click **Install Ratchet**, choose **Run as a Program**. No root; it takes about 2.7 GB in `~/.local/share/ratchet`. If its own window cannot open, Ratchet opens in your web browser. Tried on Ubuntu 24.04 (Xfce, virtual screen) and Fedora 45 (container). Not tried: Wayland, a real Linux PC.
 
 **Update.** The **⋯** menu of a part's page shows a newer version. Download the new installer and run it over the old one. Your parts and settings stay.
 

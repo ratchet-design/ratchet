@@ -273,7 +273,7 @@ def wait_turn(note=lambda msg, **kw: None, pd=""):
     if not oskit.try_lock(f):
         drop_engine()
         print(f"{contract.QUEUE_MARK} {contract.QUEUE_WAIT_MSG}", flush=True); note(contract.QUEUE_WAIT_MSG, ev="queue-wait")
-        oskit.lock_first(f, os.path.abspath(pd) if pd else "")
+        oskit.lock_first(f, os.path.realpath(pd) if pd else "")  # the real path, as the console has it (studio._solve compares them)
         print(f"{contract.QUEUE_MARK} {contract.QUEUE_TURN_MSG}", flush=True); note(contract.QUEUE_TURN_MSG, ev="queue-turn")
     try: Path(lk + ".run").write_text(str(time.time()), encoding="utf-8")  # when the run holding the queue started (console.queue_info), as engine.queue() writes it; no part in it
     except OSError: pass

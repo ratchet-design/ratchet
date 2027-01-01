@@ -214,7 +214,7 @@ def page_tests():
     q = part("waits"); con.wj(q / ".mcp" / "job.json", {**oskit.process(), "started": time.time()}); (q / ".mcp" / "engine.out").write_text("[queue] waiting for another part's run to finish\n")
     look, read, N = studio.check, Path.read_text, []
     def counted(c, pd_):
-        if pd_ != q or N: return look(c, pd_)
+        if pd_ != q.resolve() or N: return look(c, pd_)
         me, n = threading.get_ident(), [0]
         def reading(self, *a, **k): n[0] += threading.get_ident() == me; return read(self, *a, **k)
         Path.read_text = reading
