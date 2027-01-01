@@ -1,0 +1,83 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 5,
+  "curvature_pts": 0
+ },
+ "regions": {
+  "BASE": {
+   "plane": {
+    "axis": "z",
+    "at": 0
+   }
+  },
+  "TOP": {
+   "plane": {
+    "axis": "z",
+    "at": 40
+   }
+  },
+  "X0": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "Y0": {
+   "plane": {
+    "axis": "y",
+    "at": 0
+   }
+  }
+ },
+ "bcs": [
+  {
+   "name": "ground",
+   "region": "BASE",
+   "dofs": [
+    3
+   ],
+   "stiffness_N_per_mm3": 500
+  },
+  {
+   "region": "X0",
+   "dofs": [
+    1
+   ]
+  },
+  {
+   "region": "Y0",
+   "dofs": [
+    2
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "pressure",
+   "region": "TOP",
+   "p_MPa": 2
+  }
+ ],
+ "probes": {
+  "uz_base": {
+   "region": "BASE",
+   "field": "U",
+   "comp": "uz",
+   "reduce": "mean"
+  },
+  "uz_top": {
+   "region": "TOP",
+   "field": "U",
+   "comp": "uz",
+   "reduce": "mean"
+  }
+ }
+}

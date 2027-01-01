@@ -1,7 +1,7 @@
 // Onshape bridge test: node test_bridge.js   (fully offline: fake Onshape + fake FEA upload target on localhost; never run against real Onshape)
 'use strict';
 const assert = require('node:assert/strict');
-const { spawn, spawnSync } = require('node:child_process');
+const { spawnSync } = require('node:child_process');
 const http = require('node:http');
 const path = require('node:path');
 
@@ -13,6 +13,7 @@ const STEP = 'ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;
 // ---- fake Onshape
 const reqs = []; let polls = 0;
 const feature = (name, v) => ({ btType: 'BTMFeature-134', featureType: 'assignVariable', name: 'Var ' + name, featureId: 'F_' + name, parameters: [{ btType: 'BTMParameterString-149', parameterId: 'name', value: name }, { btType: 'BTMParameterQuantity-147', parameterId: 'value', expression: v, value: 0, units: '' }] });
+let filletFails = false;
 const onshape = http.createServer((req, res) => {
   const chunks = []; req.on('data', (c) => chunks.push(c));
   req.on('end', () => {
@@ -28,40 +29,22 @@ const onshape = http.createServer((req, res) => {
       if (u.startsWith('/api/v9/parts/')) return json([{ name: 'Bracket' }]);
       if (u.includes('/massproperties')) return json({ bodies: { '-all-': { mass: [0.5, 0.4, 0.6], volume: [2e-5], hasMass: true } } });
       if (u.includes('/boundingboxes')) return json({ lowX: 0, lowY: 0, lowZ: 0, highX: 0.1, highY: 0.05, highZ: 0.01 });
-      if (u.includes('/configuration')) return json({ configurationParameters: [{ btType: 'BTMConfigurationParameterQuantity-1826', parameterId: 'Len', parameterName: 'Length', rangeAndDefault: { units: 'meter', defaultValue: 0.02, minValue: 0.005, maxValue: 0.1 } }] });
-      if (u.includes('/features')) return json({ features: [feature('width', '0.5 in'), feature('Length', '5 mm'), feature('calc', 'width * 2')] });
+      if (u.includes('/configuration')) return json({ configurationParameters: [{ btType: 'BTMConfigurationParameterQuantity-1826', parameterId: 'Len', parameterName: 'Length', rangeAndDefault: { units: 'meter', defaultValue: 0.02, minValue: 0.005, maxValue: 0.1 } }, { btType: 'BTMConfigurationParameterQuantity-1826', parameterId: 'Big', parameterName: 'Big', rangeAndDefault: { units: 'meter', defaultValue: 1 } }] });
+      if (u.includes('/features')) return json({ features: [feature('width', '0.5 in'), feature('Length', '5 mm'), feature('calc', 'width * 2'), { btType: 'BTMFeature-134', featureType: 'fillet', name: 'Fillet 1', featureId: 'F_fillet', parameters: [] }],
+        featureStates: { F_width: { featureStatus: 'OK' }, F_fillet: { featureStatus: filletFails || decodeURIComponent(u).includes('Len=0.09+meter') ? 'ERROR' : 'OK' } } });
       if (u.startsWith('/api/v9/translations/T1')) return json(++polls < 2 ? { id: 'T1', requestState: 'ACTIVE' } : { id: 'T1', requestState: 'DONE', resultExternalDataIds: ['X1'] });
       if (u.startsWith(`/api/v6/documents/d/${DID}/externaldata/X1`)) { res.end(STEP); return; }
     } else if (req.method === 'POST') {
-      if (u.includes('/export/step')) return json({ id: 'T1', requestState: 'ACTIVE' });
-      if (u.includes('/features/featureid/')) return json({ featureState: { featureStatus: 'OK' } });
+      if (u.endsWith('/export/step') || u.endsWith('/translations')) return json({ id: 'T1', requestState: 'ACTIVE' });
+      if (u.includes('/features/featureid/')) filletFails = /"1\.9685\d* in"/.test(body); // 50 mm: the variable is fine, the fillet after it is not
+      if (u.includes('/features/featureid/')) return json({ featureState: { featureStatus: /"99 mm"|"3\.8976\d* in"/.test(body) ? 'ERROR' : /"0\.2755\d* in"/.test(body) ? 'INFO' : 'OK' } });
     }
     json({ message: 'not found ' + u }, 404);
   });
 });
 
-// ---- fake FEA upload target
-const puts = []; let otherHits = 0;
-const fea = http.createServer((req, res) => {
-  const chunks = []; req.on('data', (c) => chunks.push(c));
-  req.on('end', () => {
-    if (req.method === 'PUT' && req.url.startsWith('/u/')) { puts.push({ url: req.url, body: Buffer.concat(chunks) }); res.end(JSON.stringify({ ok: true })); }
-    else { otherHits++; res.statusCode = 404; res.end('{}'); }
-  });
-});
-
-// ---- minimal MCP client over stdio
-function client(env) {
-  const p = spawn('node', [path.join(__dirname, 'server.js')], { env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'inherit'] });
-  const waiting = new Map(); let n = 0, buf = '';
-  p.stdout.on('data', (d) => {
-    buf += d; let i;
-    while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); if (!line.trim()) continue; const m = JSON.parse(line); waiting.get(m.id)?.(m); }
-  });
-  const call = (method, params) => new Promise((res) => { const id = ++n; waiting.set(id, res); p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); });
-  const tool = async (name, args) => { const r = (await call('tools/call', { name, arguments: args })).result; return { ...r, text: r.content[0].text, json: () => JSON.parse(r.content[0].text) }; };
-  return { call, tool, notify: (method) => p.stdin.write(JSON.stringify({ jsonrpc: '2.0', method }) + '\n'), close: () => p.kill() };
-}
+const { puts, hits, fea, clientOf } = require('../bridge/test_client.js');
+const client = clientOf(__dirname);
 
 (async () => {
   await Promise.all([new Promise((r) => onshape.listen(0, '127.0.0.1', r)), new Promise((r) => fea.listen(0, '127.0.0.1', r))]);
@@ -116,11 +99,11 @@ function client(env) {
     reqs.length = 0;
     r = await T('export_active_part', { put_url: `${feaBase}/u/ticket.abc` }); j = r.json();
     assert.ok(!r.isError, r.text);
-    const exp = reqs.find((q) => q.url.includes('/export/step'));
-    assert.equal(exp.method, 'POST'); assert.ok(exp.url.includes('configuration=Len=0.03+meter'), exp.url); assert.equal(JSON.parse(exp.body).storeInDocument, false);
+    const exp = reqs.find((q) => q.method === 'POST'), sent = JSON.parse(exp.body);
+    assert.ok(exp.url.endsWith('/translations'), exp.url); assert.deepEqual(sent, { formatName: 'STEP', storeInDocument: false, configuration: 'Len=0.03+meter' }); // export/step takes no configuration
     assert.equal(reqs.filter((q) => q.url.includes('/translations/')).length, 2, 'polled until DONE');
     assert.equal(puts.length, 1); assert.equal(puts[0].url, '/u/ticket.abc'); assert.equal(puts[0].body.toString(), STEP); assert.equal(j.step_bytes, STEP.length);
-    console.log(`PASS set_dimension configuration, export used ${exp.url.split('?')[1]}, STEP uploaded (${j.step_bytes} bytes)`);
+    console.log(`PASS set_dimension configuration, export used ${sent.configuration}, STEP uploaded (${j.step_bytes} bytes)`);
     j = (await T('list_dimensions', {})).json();
     assert.equal(j.dimensions.find((d) => d.kind === 'configuration').value, 30);
 
@@ -136,6 +119,36 @@ function client(env) {
     assert.match(ex, /^0\.78740157\d* in$/); assert.ok(Math.abs(parseFloat(ex) * 25.4 - 20) < 1e-9);
     assert.equal((await T('set_dimension', { name: 'calc', value: 3 })).isError, true);
     console.log(`PASS set_dimension variable: POST body expression "${ex}", result says workspace changed`);
+
+    // a value the Part Studio cannot rebuild with: the old expression is written back
+    reqs.length = 0;
+    r = await T('set_dimension', { name: 'width', value: 99 });
+    assert.equal(r.isError, true); assert.match(r.text, /status ERROR.*old value \(0\.5 in\) is set again/);
+    const wrote = reqs.filter((q) => q.method === 'POST').map((q) => JSON.parse(q.body).feature.parameters.find((p) => p.parameterId === 'value').expression);
+    assert.equal(wrote.length, 2); assert.equal(wrote[1], '0.5 in');
+    console.log('PASS a failed rebuild writes the old value back');
+
+    // the variable itself is fine, a later feature fails: found in featureStates, for a variable and for a configuration value
+    reqs.length = 0;
+    r = await T('set_dimension', { name: 'width', value: 50 });
+    assert.equal(r.isError, true, r.text); assert.match(r.text, /could not rebuild Fillet 1 .*old value \(0\.5 in\) is set again/);
+    assert.equal(reqs.filter((q) => q.method === 'POST').length, 2); assert.equal(filletFails, false);
+    assert.ok(!(await T('set_dimension', { name: 'Length', value: 90 })).isError);
+    r = await T('export_active_part', { put_url: `${feaBase}/u/ticket.bad` });
+    assert.equal(r.isError, true, r.text); assert.match(r.text, /could not rebuild Fillet 1 .*Len = /); assert.ok(!puts.some((q) => q.url.endsWith('ticket.bad')));
+    assert.ok(!(await T('set_dimension', { name: 'Length', value: 30 })).isError);
+    console.log('PASS a later feature that fails is named, and no part is sent');
+
+    // INFO is a note, not a failure: the new value stays (7 mm = 0.2755... in)
+    reqs.length = 0;
+    r = await T('set_dimension', { name: 'width', value: 7 });
+    assert.ok(!r.isError, r.text); assert.equal(r.json().feature_status, 'INFO'); assert.equal(reqs.filter((q) => q.method === 'POST').length, 1);
+    console.log('PASS an INFO rebuild keeps the value');
+
+    // the keys never go over plain http to another machine
+    const remote = client({ ...env, ONSHAPE_BASE_URL: 'http://192.168.1.20:8080' });
+    r = await remote.tool('list_dimensions', {}); assert.equal(r.isError, true); assert.match(r.text, /must be https/); remote.close();
+    console.log('PASS plain-http ONSHAPE_BASE_URL off this PC refused');
 
     // a version URL cannot be edited, but can be read
     r = await T('set_dimension', { name: 'width', value: 20, url: url('v') });
@@ -162,7 +175,7 @@ function client(env) {
     const plain = client({ ...env, FEA_SERVER_URL: 'http://192.168.1.20:8081' });
     r = await plain.tool('export_active_part', { put_url: 'http://192.168.1.20:8081/u/abc' });
     assert.match(r.text, /Refused: uploads must use https/); plain.close();
-    assert.equal(reqs.length, 0); assert.equal(puts.length, before); assert.equal(otherHits, 0);
+    assert.equal(reqs.length, 0); assert.equal(puts.length, before); assert.equal(hits.other, 0);
     console.log('PASS disallowed upload hosts refused (other origin, non-loopback http); Onshape and FEA not contacted');
 
     // 401, 403, 429
@@ -173,6 +186,14 @@ function client(env) {
     r = await T('list_dimensions', { url: url('w', 'c'.repeat(24)) }); assert.equal(r.isError, true); assert.match(r.text, /403.*permission/s);
     r = await T('list_dimensions', { url: url('w', 'f'.repeat(24)) }); assert.equal(r.isError, true); assert.match(r.text, /429.*7 seconds/s);
     console.log('PASS 401, 403, 429 messages');
+
+    // a value written with an exponent (1e+21) keeps its + inside the value, encoded, apart from the +unit separator
+    assert.ok(!(await T('set_dimension', { name: 'Big', value: 1e24 })).isError);
+    reqs.length = 0;
+    r = await T('export_active_part', { put_url: `${feaBase}/u/ticket.big` }); assert.ok(!r.isError, r.text);
+    const cfg = JSON.parse(reqs.find((q) => q.method === 'POST').body).configuration;
+    assert.ok(cfg.split(';').includes('Big=1e%2B21+meter'), cfg);
+    console.log(`PASS an exponent value is encoded in the configuration (${cfg})`);
 
     // keys never returned
     assert.ok(!all.some((t) => t.includes(SECRET) || t.includes(ACCESS)), 'API key leaked in a tool result');

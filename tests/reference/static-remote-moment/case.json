@@ -1,0 +1,46 @@
+{
+ "name": "static-remote-moment",
+ "type": "static",
+ "title": "Cantilever with a remote end moment",
+ "tests": "remote load: pure moment through a coupling",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "200 x 10 x 10 mm, x=0 clamped",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "remote load at (200,0,0), moment 10000 N mm about +y",
+ "expected": [
+  {
+   "name": "uz_tip",
+   "value": -1.2,
+   "unit": "mm",
+   "tol_pct": 1,
+   "tol_reason": "pure bending",
+   "at": {
+    "probe": "uz_tip"
+   },
+   "where": "mean uz over the end face"
+  },
+  {
+   "name": "sxx_mid",
+   "value": 60.0,
+   "unit": "MPa",
+   "tol_pct": 2,
+   "tol_reason": "mesh",
+   "at": {
+    "probe": "sxx_mid"
+   },
+   "where": "mean sxx on the top face, x 95..105"
+  }
+ ],
+ "source": {
+  "ref": "Euler-Bernoulli pure bending: ML^2/2EI and Mc/I (exact away from the ends)"
+ },
+ "independent": "beam FE with an end moment",
+ "limits": "Pure moment: no shear term. Clamp restraint is local."
+}

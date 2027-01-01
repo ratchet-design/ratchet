@@ -1,0 +1,48 @@
+{
+ "name": "large-deflection-end-moment-90",
+ "type": "large-deflection",
+ "title": "Cantilever rolled by an end moment to 90 degrees",
+ "tests": "finite rotations; the beam becomes a circular arc",
+ "analysis": "static",
+ "needs": [
+  "large deflection"
+ ],
+ "geometry": "strip 100 x 4 x 2 mm, root clamped, nu=0",
+ "material": {
+  "name": "elastic strip",
+  "E_MPa": 200000,
+  "nu": 0.0,
+  "yield_MPa": 1000000,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "end moment M = theta E I / L, theta = 90 degrees",
+ "expected": [
+  {
+   "name": "uz_tip",
+   "value": -63.661977236758126,
+   "unit": "mm",
+   "tol_pct": 1.5,
+   "tol_reason": "solid strain at 1.6 to 3 %, mesh",
+   "at": {
+    "probe": "uz_tip"
+   },
+   "where": "mean uz of the end face"
+  },
+  {
+   "name": "ux_tip",
+   "value": -36.33802276324187,
+   "unit": "mm",
+   "tol_pct": 1.5,
+   "tol_reason": "solid strain, mesh",
+   "at": {
+    "probe": "ux_tip"
+   },
+   "where": "mean ux of the end face"
+  }
+ ],
+ "source": {
+  "ref": "a constant moment gives a circle of radius E I / M (Bisshopp and Drucker 1945; NAFEMS 3D beam benchmarks)"
+ },
+ "independent": "integrating the slope along the arc",
+ "limits": "Beam kinematics are exact here. The moment must turn with the end: a remote moment written as small-rotation equations will miss this."
+}

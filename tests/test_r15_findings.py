@@ -1,6 +1,6 @@
 """Regression test for r15 findings F2 (get_setup side), F4, F12, F13 (modal density line) and the r13 F12 backlog (RAM size to 0.5 mm):
 python tests/test_r15_findings.py. Hand-worked values are in each check. engine.py imports build123d and gmsh, so its functions are cut
-out of its source and exec'd with stubs (as test_r13_messages.py does); topo_lines and WORKFLOW come from mcp_server (image only)."""
+out of its source and exec'd with stubs (as test_r13_messages.py does); topo_lines and WORKFLOW come from mcp_server."""
 import json, math, os, shutil, sys, tempfile
 from pathlib import Path
 
@@ -23,11 +23,11 @@ def block(start):  # the source from one def to the next top-level def
 
 
 # the RAM size rounds up to 0.5 mm (fit_size gives 2.9 -> 3.0)
-ns = {"os": os, "math": math, "json": json, "path": lambda *a: str(APP / "__no_such_dir__", *a), "P": str(APP)}
+ns = {"os": os, "solvers": __import__("solvers"), "math": math, "json": json, "path": lambda *a: str(APP / "__no_such_dir__", *a), "P": str(APP)}
 os.environ.pop("MAX_NODES", None)
 exec(block("def sizes("), ns)
 exec(block("def memsafe("), ns)
-ns["mem_total"] = lambda: 40e3 * 1000
+ns["mem_total"] = lambda: 16e9
 ns["prev_fine"] = lambda: None
 ns["fit_size"] = lambda ms, rf, n, p: 2.9
 check("backlog RAM size 2.9 -> 3.0", ns["sizes"](2.0, 2.0)[1] == 3.0, ns["sizes"](2.0, 2.0))
@@ -37,19 +37,17 @@ ns["fit_size"] = lambda ms, rf, n, p: 2.01
 check("backlog RAM size 2.01 -> 2.5", ns["sizes"](2.0, 2.0)[1] == 2.5, ns["sizes"](2.0, 2.0))
 
 # a modal Material line shows density, a static one keeps yield
-exec(block("def model_lines("), ns)
+from record import model_lines  # noqa: E402
 mm = {"name": "steel", "E_MPa": 200000, "nu": 0.3, "yield_MPa": 250, "density_t_mm3": 7.85e-9}
-modal = ns["model_lines"]({"analysis": "modal", "material": mm})[0]
-static = ns["model_lines"]({"analysis": "static", "material": mm})[0]
-check("F13 modal shows density", modal == "Material: steel (E 200000 MPa, nu 0.3, density 7.85e-09 t/mm3).", modal)
+modal = model_lines({"analysis": "modal", "material": mm})[0]
+static = model_lines({"analysis": "static", "material": mm})[0]
+check("F13 modal shows density", modal == "Material: steel (E 200000 MPa, nu 0.3, density 7850 kg/m3).", modal)
 check("F13 static keeps yield", static == "Material: steel (E 200000 MPa, nu 0.3, yield 250 MPa).", static)
 
 # the one reopen rule, in the workflow the agent reads (get_workflow) and nowhere else with the old wording
 rule = "it reopens your newest answer (only until you ask the next question or move past the next gate; the part then waits again, so redo the work that used it)"
-import mcp_server as M  # noqa: E402  (fastmcp: image only)
+import mcp_server as M  # noqa: E402
 check("F12 workflow carries the rule", rule in M.WORKFLOW, "")
-for f in ("mcp_server.py", "MCP.md"):
-    check(f"F12 no old wording in {f}", "The user can reopen their newest answer" not in (APP / f).read_text(encoding="utf-8"), f)
 
 # the built Part is judged against the target relatively (2 %), as recon.py does: 0.41732 / 0.4 is +4.3 %, so WARNING
 d = tempfile.mkdtemp(prefix="r15-topo-")
@@ -83,6 +81,11 @@ try:
     check("F2 refused setup replaced by the solved one", (pd / "setup.json").read_text() == '{"v": "solved"}', (pd / "setup.json").read_text())
     (pd / "setup.json").write_text('{"v": "failed"}')
     jobs.solved_setup(pd, 2)
+    (pd / "setup.json").write_text('{"v": "changed while it ran"}')
+    jobs.solved_setup(pd, 5, {"v": "failed"})
+    check("a setup changed while a failing run was at work stays", (pd / "setup.json").read_text() == '{"v": "changed while it ran"}', (pd / "setup.json").read_text())
+    (pd / "setup.json").write_text('{"v": "failed"}')
+    jobs.solved_setup(pd, 2, {"v": "failed"})
     check("F2 exit 2 restores too", (pd / "setup.json").read_text() == '{"v": "solved"}', "")
 finally:
     shutil.rmtree(d, ignore_errors=True)

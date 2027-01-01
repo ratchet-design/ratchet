@@ -1,0 +1,115 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 2.5
+ },
+ "mating_parts": [
+  {
+   "name": "UPPER",
+   "step": "inputs/upper.step",
+   "material": {
+    "name": "steel",
+    "E_MPa": 200000,
+    "nu": 0.3,
+    "yield_MPa": 350,
+    "density_t_mm3": 7.85e-09
+   }
+  }
+ ],
+ "regions": {
+  "X0": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   },
+   "body": "*"
+  },
+  "Y0": {
+   "plane": {
+    "axis": "y",
+    "at": 0
+   },
+   "body": "*"
+  },
+  "NUT": {
+   "plane": {
+    "axis": "z",
+    "at": 0
+   }
+  },
+  "RIM": {
+   "point": [
+    10,
+    0,
+    0
+   ]
+  },
+  "LOW": {
+   "plane": {
+    "axis": "z",
+    "at": 10
+   }
+  },
+  "UP": {
+   "plane": {
+    "axis": "z",
+    "at": 10
+   },
+   "body": "UPPER"
+  },
+  "HEAD": {
+   "plane": {
+    "axis": "z",
+    "at": 20
+   },
+   "body": "UPPER"
+  }
+ },
+ "connections": [
+  {
+   "name": "C1",
+   "type": "contact",
+   "a": "LOW",
+   "b": "UP",
+   "friction": 0.0
+  },
+  {
+   "name": "B1",
+   "type": "bolt",
+   "head": "HEAD",
+   "thread": "NUT",
+   "d_mm": 5,
+   "preload_N": 2500,
+   "E_MPa": 200000
+  }
+ ],
+ "bcs": [
+  {
+   "region": "X0",
+   "dofs": [
+    1
+   ]
+  },
+  {
+   "region": "Y0",
+   "dofs": [
+    2
+   ]
+  },
+  {
+   "region": "RIM",
+   "dofs": [
+    3
+   ]
+  }
+ ],
+ "loads": [],
+ "probes": {}
+}

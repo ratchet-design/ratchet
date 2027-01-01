@@ -1,0 +1,66 @@
+{
+ "name": "plasticity-thick-cylinder",
+ "type": "plasticity",
+ "title": "Thick cylinder partly yielded by internal pressure",
+ "tests": "J2 plasticity with an elastic-plastic front (c about 24.7 mm)",
+ "analysis": "static",
+ "needs": [
+  "plasticity"
+ ],
+ "geometry": "quarter ring a=20, b=40, 5 mm slice in plane strain",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 250,
+  "density_t_mm3": 7.85e-09,
+  "plastic_curve": [
+   [
+    250,
+    0
+   ]
+  ]
+ },
+ "loads": "150 MPa in the bore (yield starts at 108, collapse at 200)",
+ "expected": [
+  {
+   "name": "ur_outer",
+   "value": 0.019993516190126757,
+   "unit": "mm",
+   "tol_pct": 1.5,
+   "tol_reason": "mesh of the plastic zone",
+   "at": {
+    "probe": "ur_outer"
+   },
+   "where": "radial movement of the outer wall (ux on the y=0 line)"
+  },
+  {
+   "name": "hoop_outer",
+   "value": 109.85255329140892,
+   "unit": "MPa",
+   "tol_pct": 2.0,
+   "tol_reason": "mesh",
+   "at": {
+    "probe": "hoop_outer"
+   },
+   "where": "hoop stress at the outer wall (syy on y=0)"
+  },
+  {
+   "name": "hoop_inner",
+   "value": 138.6462650447368,
+   "unit": "MPa",
+   "tol_pct": 6.0,
+   "tol_reason": "stress extrapolated to the yielded surface",
+   "at": {
+    "probe": "hoop_inner"
+   },
+   "where": "hoop stress at the bore (syy on y=0)"
+  }
+ ],
+ "source": {
+  "ref": "Hill, The Mathematical Theory of Plasticity (1950), ch. 5; Nadai's von Mises plane-strain solution with plastic zone radius c"
+ },
+ "independent": "Nadai closed form (assumes plastic incompressibility of the whole strain, nu=0.5 in the yield condition)",
+ "limits": "Perfect plasticity, plane strain. 2.5 mm tets: the stress at the yielded bore is the mesh-sensitive one.",
+ "independent_tol_pct": 1.0
+}

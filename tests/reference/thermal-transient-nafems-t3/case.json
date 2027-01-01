@@ -1,0 +1,40 @@
+{
+ "name": "thermal-transient-nafems-t3",
+ "type": "thermal-transient",
+ "title": "NAFEMS T3: bar with a sine temperature at one end",
+ "tests": "boundary temperature that changes in time",
+ "analysis": "thermal",
+ "needs": [
+  "thermal analysis over time"
+ ],
+ "geometry": "bar 100 x 10 x 10 mm, sides insulated",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.2e-09,
+  "conductivity_W_mK": 35,
+  "specific_heat_J_kgK": 440.5
+ },
+ "loads": "starts at 0 C; x=0 held at 0 C; x=100 at 100 sin(pi t / 40) C; read at 32 s",
+ "expected": [
+  {
+   "name": "T_80",
+   "value": 36.6,
+   "unit": "C",
+   "tol_pct": 1.0,
+   "tol_reason": "time step and mesh",
+   "at": {
+    "probe": "T_80"
+   },
+   "where": "mean on the plane x=80 at 32 s"
+  }
+ ],
+ "source": {
+  "ref": "NAFEMS T3, target 36.60 C at x = 80 mm, t = 32 s",
+  "url": "https://docs.software.vt.edu/abaqusv2025/English/SIMACAEBMKRefMap/simabmk-c-t3.htm"
+ },
+ "independent": "1D finite elements, Crank-Nicolson",
+ "limits": "4 mm elements and 0.5 s steps; the temperature table is sampled every 0.5 s (error 0.02 K)."
+}

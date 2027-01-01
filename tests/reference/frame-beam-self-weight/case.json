@@ -1,0 +1,57 @@
+{
+ "name": "frame-beam-self-weight",
+ "type": "frame",
+ "title": "Simply supported beam under its own weight",
+ "tests": "gravity load on beam elements",
+ "analysis": "frame",
+ "needs": [],
+ "geometry": "2000 mm span, solid 20 x 40 mm (40 upright), mid node",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "gravity 9810 mm/s2 in -z",
+ "expected": [
+  {
+   "name": "uz_mid",
+   "value": -0.60162890625,
+   "unit": "mm",
+   "tol_pct": 0.5,
+   "tol_reason": "exact beam theory",
+   "at": {
+    "result": [
+     "steps",
+     "static",
+     "displacements",
+     "M",
+     2
+    ]
+   },
+   "where": "vertical displacement of the mid node"
+  },
+  {
+   "name": "R_A",
+   "value": 61.60680000000001,
+   "unit": "N",
+   "tol_pct": 0.5,
+   "tol_reason": "statics",
+   "at": {
+    "result": [
+     "reactions",
+     "static",
+     "A",
+     2
+    ]
+   },
+   "where": "vertical reaction at A"
+  }
+ ],
+ "source": {
+  "ref": "Roark table 8.1 / Timoshenko: midspan deflection 5 w L^4 / 384 EI, each reaction w L / 2"
+ },
+ "independent": "Hermite beam finite elements (numerics.Beam)",
+ "limits": "Exact in beam theory: the distributed weight is exact at the nodes."
+}

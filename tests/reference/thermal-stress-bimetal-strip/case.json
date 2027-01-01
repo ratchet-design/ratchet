@@ -1,0 +1,43 @@
+{
+ "name": "thermal-stress-bimetal-strip",
+ "type": "thermal-stress",
+ "title": "Bimetal strip bends when heated",
+ "tests": "two materials with different expansion, bonded",
+ "analysis": "thermal_stress",
+ "needs": [
+  "thermal-stress analysis"
+ ],
+ "geometry": "100 x 10 mm strip, two layers of 1 mm; layer 1 (z<0) E=200 GPa alpha=1.2e-5, layer 2 (z>0) E=100 GPa alpha=2.3e-5, nu=0; x=0 is a symmetry plane",
+ "material": {
+  "name": "steel, constant",
+  "E_MPa": 200000,
+  "nu": 0.0,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09,
+  "conductivity_W_mK": 50,
+  "specific_heat_J_kgK": 480,
+  "expansion_per_K": 1.2e-05
+ },
+ "loads": "uniform 40 C (20 K above the reference 20 C)",
+ "expected": [
+  {
+   "name": "uz_tip",
+   "value": -0.8,
+   "unit": "mm",
+   "tol_pct": 2,
+   "tol_reason": "beam theory against 3D",
+   "at": {
+    "probe": "uz_tip"
+   },
+   "where": "mean uz of the end face x=100 (part layer)"
+  }
+ ],
+ "source": {
+  "ref": "Timoshenko, Analysis of bi-metal thermostats, J. Opt. Soc. Am. 11 (1925) 233"
+ },
+ "independent": "laminate theory: zero force and moment over the section",
+ "limits": "nu=0 decouples the two bending directions; the width also curls, which lowers the tip value by 0.2 %. Size 1 mm, tip deflection converged at 2 elements per layer.",
+ "mating": {
+  "inputs/top.step": "cad/top.py"
+ }
+}

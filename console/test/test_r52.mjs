@@ -19,7 +19,6 @@ M.setMaterialLibrary([]);
 {
   const v = values(presetRow(s0));
   assert.deepEqual(v, ['structural_steel', 'al_6061_t6', 'al_7075_t6', 'ss_304', 'steel_4130', 'ti_6al_4v', 'custom']);
-  assert.equal(M.presets().length, 6, 'the built-ins are the offline list');
   assert.equal(M.setMaterialLibrary(null), undefined);
   assert.equal(values(presetRow(s0)).length, 7, 'a failed fetch (null) keeps the built-ins');
 }
@@ -33,7 +32,6 @@ M.setMaterialLibrary(LIB);
   assert.equal(lab['pla-print'], 'PLA-print');
   assert.equal(lab.nameless, 'nameless', 'a missing name reads as the key');
   assert.equal(lab.custom, 'Custom');
-  assert.ok(values(pr).some((v) => /-print$/.test(v)), 'a -print entry is listed');
   assert.ok(M.presets().every((p) => typeof p.label === 'string' && p.label.length > 0));
 }
 
@@ -45,7 +43,7 @@ M.setMaterialLibrary(LIB);
   assert.equal(presetRow({ analysis: 'static', material: printed }).value, 'pla-print', 'the entry named like the setup wins');
   assert.equal(presetRow({ analysis: 'static', material: { ...pla, name: 'Mine', E_MPa: 1 } }).value, 'custom', 'no numbers match: custom');
   assert.equal(presetRow(s0, { matUnset: true }).value, '', 'r24 F5: nothing chosen still reads Not chosen');
-  assert.match(presetRow(s0, { matUnset: true }).options[0].label, /^Not chosen \(default Structural Steel \(A36\)\)$/, 'a built-in default names itself');
+  assert.equal(presetRow(s0, { matUnset: true }).options[0].label, 'Not chosen', 'no default is offered as a choice made');
 }
 
 // picking a -print preset writes its Z strength (and Sut); picking a metal after it removes the stale Z
@@ -82,3 +80,15 @@ M.setMaterialLibrary(LIB);
 M.setMaterialLibrary([]);
 assert.equal(presetRow(s0).value, 'structural_steel');
 console.log('test_r52: all assertions passed');
+
+// Words of the Studio page: a load case that has the default name, the axis of a moment, a row turned off, what an analysis does not go with, strengths that contradict each other
+{
+  globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} }); globalThis.localStorage ??= { getItem: () => null, setItem() {} }; globalThis.document ??= { documentElement: { dataset: {} }, querySelector: () => null, addEventListener() {}, createElement: () => ({ style: {} }) }; globalThis.addEventListener ??= () => {}; globalThis.location ??= { search: '', href: '' };
+  const S = '../static/studio/', { loadWords } = await import(`${S}items.js`), { inCase, from, S: state } = await import(`${S}store.js`), { stepWords } = await import(`${S}words.js`), { notWith } = await import(`${S}setup.js`), { validate } = await import(`${S}model.js`), { OFF } = await import(`${S}api.js`);
+  assert.equal(inCase('Load case 2'), 'load case 2'); assert.equal(inCase('Lift'), 'load case Lift');
+  const turn = (z) => loadWords({ type: 'moment', region: { faces: [1] }, moment: [0, 0, z] }); assert.match(turn(500), /\+Z$/); assert.match(turn(-500), /−Z$/);
+  const load = { type: 'force', region: { faces: [1] }, force: [0, 0, -100] }; assert.equal(stepWords({ what: 'Force on Face 1 turned off', before: { setup: { loads: [load] } }, after: { setup: { loads: [] } } }), 'Force on Face 1 turned off');
+  assert.equal(notWith('contact, bolt and pin connections need static analysis (or "preload")'), 'Not with a contact, bolt or pin. Remove it or turn it off first.');
+  const odd = (y, u) => validate({ analysis: 'static', material: { name: 'x', E_MPa: 2e5, nu: 0.3, yield_MPa: y, Sut_MPa: u }, bcs: [], loads: [] }, {}).some((p) => /cannot yield above/.test(p.msg)); assert.ok(odd(500, 400) && !odd(250, 400) && !odd(250, undefined));
+  globalThis.requestAnimationFrame ??= () => 0; state.problems = [OFF.data.error, 'other']; from.connected(true); assert.deepEqual(state.problems, ['other']);
+}

@@ -5,15 +5,12 @@ F3 an SF picture of a setup without criteria says information only; F4 an all-ze
 F10 an interior peak is marked on the surface above it and said to be below that face."""
 import json, os, subprocess, sys, tempfile
 from pathlib import Path
+from testkit import FAIL, ok as check
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE / "console"))
 import server as console  # noqa: E402
 
-fails = 0
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
 
 # the engine's check mode on {"analysis": "static"}
 pd = Path(tempfile.mkdtemp(prefix="r47-"))
@@ -62,10 +59,10 @@ try:
     # F3
     vz3 = {**vz, "sf_info_only": True, "extremes": {"sf": {"min": {"value": 2.5, "node": 3, "xyz": V[3]}, "max": {"value": 10, "node": 4, "xyz": V[4]}}}}
     lab = pics.labels(vz3, "sf")
-    check("F3: no criteria -> information only, not a safety factor", "information only" in lab["suptitle"] and not lab["suptitle"].startswith("Static safety factor"), lab["suptitle"])
+    check("F3: no criteria -> information only, not a safety factor", "Information only" in lab["caption"] and lab["head"].startswith("Yield / von Mises ratio"), lab)
     vz3["sf_info_only"] = False
-    check("F3: with criteria the title stays", pics.labels(vz3, "sf")["suptitle"].startswith("Static safety factor"))
+    check("F3: with criteria the title stays", pics.labels(vz3, "sf")["head"].startswith("Safety factor"))
 except ImportError as x:
     print(f"pics: skipped on this host ({x})")
 
-print("FAILS:", fails); sys.exit(1 if fails else 0)
+print("FAILS:", len(FAIL)); sys.exit(1 if FAIL else 0)

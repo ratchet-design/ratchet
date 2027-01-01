@@ -1,6 +1,5 @@
 // R19e (UX-354): the bolt against its hole is one check in M.validate, run with the geometry (ctx.holes) every time. Run: node test_r19e_fit.mjs
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import * as M from '../static/fea-model.js';
 
 const setup = (d, faces = [7]) => ({ analysis: 'static', material: { preset: 'steel' }, regions: { HEAD: { faces: [3] }, THR: { faces } }, connections: [{ name: 'Bolt', type: 'bolt', head: 'HEAD', thread: 'THR', d_mm: d, preload_N: 1000, E_MPa: 200000 }], loads: [], supports: [] });
@@ -17,10 +16,8 @@ assert.equal(fit(setup(8), hole(8.4)).length, 0);
 assert.equal(fit(setup(8), []).length, 0);
 assert.equal(M.validate(setup(8)).filter((x) => /hole/.test(x.msg)).length, 0);
 // the Diameter row reads the same function (one text, two places)
-assert.equal(M.boltHoleFit(setup(8).connections[0], setup(8), { holes: hole(14) }).text, w.length ? M.validate(setup(8), { holes: hole(14) }).find((x) => /hole/.test(x.msg)).msg : '');
+assert.equal(M.boltHoleFit(setup(8).connections[0], setup(8), { holes: hole(14) }).text, M.validate(setup(8), { holes: hole(14) }).find((x) => /hole/.test(x.msg)).msg);
 // changing either side re-runs it: the bolt size, or the picked face
 assert.equal(fit(setup(12), hole(14)).length, 0);
 assert.equal(fit(setup(8, [9]), hole(14)).length, 0);
-// fea.js has no second copy of the rule
-assert.doesNotMatch(readFileSync(new URL('../static/fea.js', import.meta.url), 'utf8'), /function boltWide/);
 console.log('ok test_r19e_fit');

@@ -1,0 +1,58 @@
+{
+ "name": "modal-fixed-fixed-beam",
+ "type": "modal",
+ "title": "Beam clamped at both ends",
+ "tests": "modes with two clamped ends",
+ "analysis": "modal",
+ "needs": [],
+ "geometry": "200 x 10 x 5 mm, both end faces clamped",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "none",
+ "expected": [
+  {
+   "name": "f1",
+   "value": 648.5590166418363,
+   "unit": "Hz",
+   "tol_pct": 2,
+   "tol_reason": "beam theory against 3D (shear, rotary inertia < 0.5 %) and mesh",
+   "at": {
+    "probe": "f1"
+   },
+   "where": "natural frequency of mode 1 (engine probe f1)"
+  },
+  {
+   "name": "f2",
+   "value": 1297.1180332836725,
+   "unit": "Hz",
+   "tol_pct": 3,
+   "tol_reason": "shear lowers it 1.5 % below Euler-Bernoulli; mesh",
+   "at": {
+    "probe": "f2"
+   },
+   "where": "natural frequency of mode 2 (engine probe f2)"
+  },
+  {
+   "name": "f3",
+   "value": 1787.7778817842302,
+   "unit": "Hz",
+   "tol_pct": 2,
+   "tol_reason": "beam theory against 3D (shear, rotary inertia < 0.5 %) and mesh",
+   "at": {
+    "probe": "f3"
+   },
+   "where": "natural frequency of mode 3 (engine probe f3)"
+  }
+ ],
+ "source": {
+  "ref": "Blevins table 8-1 (beta L = 4.73004, 7.85320)"
+ },
+ "independent": "Timoshenko beam FE",
+ "limits": "Shear lowers clamped mode 2 (the 10 mm way) by 1.5 % against Euler-Bernoulli; clamped faces restrain Poisson strain and stiffen a solid slightly. 4 mm tets.",
+ "independent_tol_pct": 2.0
+}

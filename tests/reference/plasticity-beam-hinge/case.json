@@ -1,0 +1,43 @@
+{
+ "name": "plasticity-beam-hinge",
+ "type": "plasticity",
+ "title": "Beam bent past first yield toward a plastic hinge",
+ "tests": "spread of yield through the section in bending",
+ "analysis": "static",
+ "needs": [
+  "plasticity"
+ ],
+ "geometry": "10 x 10 mm beam, 50 mm half length (symmetry at x=0)",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.0,
+  "yield_MPa": 250,
+  "density_t_mm3": 7.85e-09,
+  "plastic_curve": [
+   [
+    250,
+    0
+   ]
+  ]
+ },
+ "loads": "end moment 54167 N mm (1.3 times first yield; hinge at 1.5)",
+ "expected": [
+  {
+   "name": "uz1",
+   "value": -0.49410588440130937,
+   "unit": "mm",
+   "tol_pct": 3.0,
+   "tol_reason": "end effect of the applied moment and mesh across the height",
+   "at": {
+    "probe": "uz1"
+   },
+   "where": "mean uz of the end face"
+  }
+ ],
+ "source": {
+  "ref": "moment-curvature of a rectangle, perfect plasticity: kappa / kappa_y = 1 / sqrt(3 - 2 M / My) (Timoshenko, Strength of Materials II, sec. 9)"
+ },
+ "independent": "fibre model of the section",
+ "limits": "nu=0 keeps the stress uniaxial. The remote moment loads the end elastically; that end effect stays within about one height."
+}

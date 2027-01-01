@@ -1,0 +1,3688 @@
+{
+ "date": "2026-12-22",
+ "commit": "d029b377",
+ "names_pct": {
+  "live": null,
+  "refined": 6
+ },
+ "first_mesh_of_an_upload": {
+  "summary": {
+   "live": {
+    "compared": 34,
+    "peak_at_a_place_that_keeps_growing": 19,
+    "says_too_coarse": 6,
+    "too_coarse_checked_higher_pct": [
+     -16.09,
+     25.2
+    ],
+    "names_a_range": 0,
+    "holds": 0,
+    "settled": 0,
+    "holds_settled": 0,
+    "checked_higher_pct": {
+     "lowest": -54.23,
+     "median": 2.21,
+     "p90": 65.4,
+     "highest": 65.4
+    }
+   },
+   "refined": {
+    "compared": 32,
+    "peak_at_a_place_that_keeps_growing": 5,
+    "says_too_coarse": 12,
+    "too_coarse_checked_higher_pct": [
+     -21.77,
+     48.97
+    ],
+    "names_a_range": 15,
+    "holds": 13,
+    "settled": 9,
+    "holds_settled": 9,
+    "checked_higher_pct": {
+     "lowest": -7.39,
+     "median": -0.08,
+     "p90": 11.72,
+     "highest": 14.34
+    }
+   }
+  },
+  "parts": [
+   {
+    "part": "brep-127460-0dbc2c47-0",
+    "setup": "plain",
+    "checked": {
+     "sf": 6.176813029241987,
+     "stress_MPa": 40.473946486069984,
+     "move_mm": 0.02363881857857539,
+     "mass_kg": 0.003442555102486882,
+     "settled": true,
+     "nodes": 16025,
+     "change_pct": {
+      "vm_max": 1.2385742200090144,
+      "umax": -0.11208751424491847
+     },
+     "stop": null,
+     "s": 30.4,
+     "note": null
+    },
+    "live": {
+     "sf": 6.313578559386329,
+     "stress_MPa": 39.59719478398312,
+     "move_mm": 0.023568812405245117,
+     "mass_kg": 0.003442555102486882,
+     "nodes": 3727,
+     "t_s": 104.903,
+     "peak_at": "",
+     "checked_higher_pct": 2.21,
+     "move_pct": 0.3,
+     "too_coarse": false,
+     "spread_pct": 13.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 6.170299087119929,
+     "stress_MPa": 40.51667455178269,
+     "move_mm": 0.02363250890786649,
+     "mass_kg": 0.003442555102486882,
+     "nodes": 8468,
+     "t_s": 392.337,
+     "peak_at": "",
+     "checked_higher_pct": -0.11,
+     "move_pct": 0.03,
+     "too_coarse": false,
+     "spread_pct": 1.1,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "brep-127460-0dbc2c47-0",
+    "setup": "judged",
+    "checked": {
+     "sf": 6.176813029241987,
+     "stress_MPa": 40.473946486069984,
+     "move_mm": 0.02363881857857539,
+     "mass_kg": 0.003442555102486882,
+     "settled": true,
+     "nodes": 16025,
+     "change_pct": {
+      "verdict": 1.2385742200090144,
+      "umax": -0.11208751424491847
+     },
+     "stop": null,
+     "s": 40.9,
+     "note": null
+    },
+    "live": {
+     "sf": 6.313578559386329,
+     "stress_MPa": 39.59719478398312,
+     "move_mm": 0.023568812405245117,
+     "mass_kg": 0.003442555102486882,
+     "nodes": 3727,
+     "t_s": 101.488,
+     "peak_at": "",
+     "checked_higher_pct": 2.21,
+     "move_pct": 0.3,
+     "too_coarse": false,
+     "spread_pct": 13.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 6.171927045628159,
+     "stress_MPa": 40.50598753870329,
+     "move_mm": 0.023631765766930664,
+     "mass_kg": 0.003442555102486882,
+     "nodes": 8318,
+     "t_s": 314.636,
+     "peak_at": "",
+     "checked_higher_pct": -0.08,
+     "move_pct": 0.03,
+     "too_coarse": false,
+     "spread_pct": 2.9,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "brep-138756-a39897f4-0",
+    "setup": "plain",
+    "checked": {
+     "sf": 1.5788512687964538,
+     "stress_MPa": 158.34297057668584,
+     "move_mm": 0.23810655528838345,
+     "mass_kg": 0.00023655794477040482,
+     "settled": false,
+     "nodes": 31916,
+     "change_pct": {
+      "vm_max": 14.920390152414464,
+      "umax": 0.5073061242959254
+     },
+     "stop": "pass_cap",
+     "s": 6.5,
+     "note": null
+    },
+    "live": {
+     "sf": 1.9766430396623573,
+     "stress_MPa": 126.47705983509499,
+     "move_mm": 0.23365757859048783,
+     "mass_kg": 0.00023655794477040482,
+     "nodes": 3489,
+     "t_s": 2.294,
+     "peak_at": "",
+     "checked_higher_pct": 25.2,
+     "move_pct": 1.9,
+     "too_coarse": true,
+     "spread_pct": 54.9,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 2.0076388232862428,
+     "stress_MPa": 124.52439009462002,
+     "move_mm": 0.23555694367205565,
+     "mass_kg": 0.00023655794477040482,
+     "nodes": 5713,
+     "t_s": 17.763,
+     "peak_at": "",
+     "checked_higher_pct": 27.16,
+     "move_pct": 1.08,
+     "too_coarse": true,
+     "spread_pct": 60.7,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "brep-138756-a39897f4-0",
+    "setup": "judged",
+    "checked": {
+     "sf": 1.5788512687964538,
+     "stress_MPa": 158.34297057668584,
+     "move_mm": 0.23810655528838345,
+     "mass_kg": 0.00023655794477040482,
+     "settled": false,
+     "nodes": 31916,
+     "change_pct": {
+      "verdict": 14.920390152414464,
+      "umax": 0.5073061242959254
+     },
+     "stop": "singular",
+     "s": 21.1,
+     "note": null
+    },
+    "live": {
+     "sf": 1.9766430396623573,
+     "stress_MPa": 126.47705983509499,
+     "move_mm": 0.23365757859048783,
+     "mass_kg": 0.00023655794477040482,
+     "nodes": 3489,
+     "t_s": 4.08,
+     "peak_at": "",
+     "checked_higher_pct": 25.2,
+     "move_pct": 1.9,
+     "too_coarse": true,
+     "spread_pct": 54.9,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 2.008323799597475,
+     "stress_MPa": 124.48191872750154,
+     "move_mm": 0.23556567512447563,
+     "mass_kg": 0.00023655794477040482,
+     "nodes": 5623,
+     "t_s": 13.752,
+     "peak_at": "",
+     "checked_higher_pct": 27.2,
+     "move_pct": 1.08,
+     "too_coarse": true,
+     "spread_pct": 60.7,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "case-sheet-05",
+    "setup": "judged",
+    "checked": {
+     "sf": 0.8926256523757663,
+     "stress_MPa": 280.0726142416061,
+     "move_mm": 0.4962265914023533,
+     "mass_kg": 0.01748058314094268,
+     "settled": false,
+     "nodes": 23071,
+     "change_pct": {
+      "verdict": 6.339574739799936,
+      "umax": 1.23026184352939
+     },
+     "stop": "pass_cap",
+     "s": 24.1,
+     "note": null
+    },
+    "live": {
+     "sf": 0.9235975167286632,
+     "stress_MPa": 270.6806758050711,
+     "move_mm": 0.4713034265481209,
+     "mass_kg": 0.01748058314094268,
+     "nodes": 5005,
+     "t_s": 2.959,
+     "peak_at": "a support",
+     "checked_higher_pct": 3.47,
+     "move_pct": 5.29,
+     "too_coarse": false,
+     "spread_pct": 15.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.0795420776483475,
+     "stress_MPa": 231.57967176656504,
+     "move_mm": 0.44319970797652936,
+     "mass_kg": 0.01748058314094268,
+     "nodes": 5095,
+     "t_s": 11.184,
+     "peak_at": "a support",
+     "checked_higher_pct": 20.94,
+     "move_pct": 11.96,
+     "too_coarse": false,
+     "spread_pct": 25.0,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "case-sheet-07",
+    "setup": "plain",
+    "checked": {
+     "sf": 6.0942263244782495,
+     "stress_MPa": 41.02243446322999,
+     "move_mm": 0.003171293961539359,
+     "mass_kg": 0.005879289579417063,
+     "settled": false,
+     "nodes": 55720,
+     "change_pct": {
+      "vm_max": 49.03087211187138,
+      "umax": 4.414097695477048
+     },
+     "stop": "node_limit",
+     "s": 11.6,
+     "note": null
+    },
+    "live": {
+     "sf": 10.85976266541093,
+     "stress_MPa": 23.020760922912867,
+     "move_mm": 0.0027862603851400896,
+     "mass_kg": 0.005879289579417063,
+     "nodes": 5252,
+     "t_s": 0.69,
+     "peak_at": "a support",
+     "checked_higher_pct": 78.2,
+     "move_pct": 13.82,
+     "too_coarse": true,
+     "spread_pct": 41.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 9.078652242218418,
+     "stress_MPa": 27.537127023923887,
+     "move_mm": 0.0030363645491319055,
+     "mass_kg": 0.005879289579417063,
+     "nodes": 11217,
+     "t_s": 2.061,
+     "peak_at": "",
+     "checked_higher_pct": 48.97,
+     "move_pct": 4.44,
+     "too_coarse": true,
+     "spread_pct": 69.2,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "case-sheet-07",
+    "setup": "judged",
+    "checked": {
+     "sf": 8.262793049403298,
+     "stress_MPa": 30.2561129759935,
+     "move_mm": 0.003171293961539359,
+     "mass_kg": 0.005879289579417063,
+     "settled": false,
+     "nodes": 55720,
+     "change_pct": {
+      "verdict": 9.91777944259493,
+      "umax": 4.414097695477048
+     },
+     "stop": "singular",
+     "s": 23.6,
+     "note": null
+    },
+    "live": {
+     "sf": 10.85976266541093,
+     "stress_MPa": 23.020760922912867,
+     "move_mm": 0.0027862603851400896,
+     "mass_kg": 0.005879289579417063,
+     "nodes": 5252,
+     "t_s": 0.274,
+     "peak_at": "a support",
+     "checked_higher_pct": 31.43,
+     "move_pct": 13.82,
+     "too_coarse": true,
+     "spread_pct": 41.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 9.061135303187458,
+     "stress_MPa": 27.59036165281153,
+     "move_mm": 0.003032715776560672,
+     "mass_kg": 0.005879289579417063,
+     "nodes": 10982,
+     "t_s": 1.709,
+     "peak_at": "",
+     "checked_higher_pct": 9.66,
+     "move_pct": 4.57,
+     "too_coarse": true,
+     "spread_pct": 69.1,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "case-sheet-11",
+    "setup": "judged",
+    "checked": {
+     "sf": 10.833105231813322,
+     "stress_MPa": 23.07740898388312,
+     "move_mm": 0.0022941220036626214,
+     "mass_kg": 0.003607334780667642,
+     "settled": true,
+     "nodes": 186262,
+     "change_pct": {
+      "verdict": 1.8362089660230119,
+      "umax": 1.5905121677574519
+     },
+     "stop": null,
+     "s": 68.1,
+     "note": null
+    },
+    "live": {
+     "sf": 10.181641731966929,
+     "stress_MPa": 24.553996946787482,
+     "move_mm": 0.002131078906390141,
+     "mass_kg": 0.003607334780667642,
+     "nodes": 6598,
+     "t_s": 0.27,
+     "peak_at": "a support",
+     "checked_higher_pct": -6.01,
+     "move_pct": 7.65,
+     "too_coarse": true,
+     "spread_pct": 59.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 10.823642366481087,
+     "stress_MPa": 23.09758503978346,
+     "move_mm": 0.0021703241023748043,
+     "mass_kg": 0.003607334780667642,
+     "nodes": 12445,
+     "t_s": 2.265,
+     "peak_at": "",
+     "checked_higher_pct": -0.09,
+     "move_pct": 5.7,
+     "too_coarse": false,
+     "spread_pct": 18.5,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "case-sheet-13",
+    "setup": "judged",
+    "checked": {
+     "sf": 141.88522675246415,
+     "stress_MPa": 1.7619875283855668,
+     "move_mm": 5.492031462881836e-05,
+     "mass_kg": 0.04874472400883376,
+     "settled": true,
+     "nodes": 24959,
+     "change_pct": {
+      "verdict": -0.7001893142255633,
+      "umax": 1.1850732183420032
+     },
+     "stop": null,
+     "s": 20.1,
+     "note": null
+    },
+    "live": {
+     "sf": 140.55196659753824,
+     "stress_MPa": 1.7787015440051392,
+     "move_mm": 4.6921577346082475e-05,
+     "mass_kg": 0.04874472400883376,
+     "nodes": 6436,
+     "t_s": 5.651,
+     "peak_at": "a support",
+     "checked_higher_pct": -0.94,
+     "move_pct": 17.05,
+     "too_coarse": false,
+     "spread_pct": 18.9,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": null
+   },
+   {
+    "part": "case-sheet-15",
+    "setup": "judged",
+    "checked": {
+     "sf": 21.861009947564774,
+     "stress_MPa": 11.43588519467505,
+     "move_mm": 0.0020364634794744047,
+     "mass_kg": 0.11728615555451277,
+     "settled": false,
+     "nodes": 70506,
+     "change_pct": {
+      "verdict": 18.410632269870362,
+      "umax": 7.5986698132337605
+     },
+     "stop": "pass_cap",
+     "s": 40.7,
+     "note": null
+    },
+    "live": {
+     "sf": 28.582570347741566,
+     "stress_MPa": 8.746589161102287,
+     "move_mm": 0.001872901620165085,
+     "mass_kg": 0.11728615555451277,
+     "nodes": 6631,
+     "t_s": 0.33,
+     "peak_at": "a support",
+     "checked_higher_pct": 30.75,
+     "move_pct": 8.73,
+     "too_coarse": true,
+     "spread_pct": 93.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 27.77015386099,
+     "stress_MPa": 9.00247082718495,
+     "move_mm": 0.0017932045488493497,
+     "mass_kg": 0.11728615555451277,
+     "nodes": 10142,
+     "t_s": 2.044,
+     "peak_at": "a support",
+     "checked_higher_pct": 27.03,
+     "move_pct": 13.57,
+     "too_coarse": true,
+     "spread_pct": 63.6,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "case-sheet-18",
+    "setup": "judged",
+    "checked": {
+     "sf": 95.4274943029395,
+     "stress_MPa": 2.6197900492531234,
+     "move_mm": 2.4408148182156962e-05,
+     "mass_kg": 0.03957444720601887,
+     "settled": true,
+     "nodes": 27800,
+     "change_pct": {
+      "verdict": 0.12264031758171257,
+      "umax": 0.8011591561274622
+     },
+     "stop": null,
+     "s": 32.7,
+     "note": null
+    },
+    "live": {
+     "sf": 98.88829297110624,
+     "stress_MPa": 2.528105122342909,
+     "move_mm": 2.420482432298685e-05,
+     "mass_kg": 0.03957444720601887,
+     "nodes": 10183,
+     "t_s": 91.6,
+     "peak_at": "a support",
+     "checked_higher_pct": 3.63,
+     "move_pct": 0.84,
+     "too_coarse": false,
+     "spread_pct": 18.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 100.14540606295944,
+     "stress_MPa": 2.4963701264821867,
+     "move_mm": 2.436675820130653e-05,
+     "mass_kg": 0.03957444720601887,
+     "nodes": 15809,
+     "t_s": 201.341,
+     "peak_at": "a support",
+     "checked_higher_pct": 4.94,
+     "move_pct": 0.17,
+     "too_coarse": true,
+     "spread_pct": 33.5,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc2-futaba3003-horn-bolt-short-version",
+    "setup": "judged",
+    "checked": {
+     "sf": 17.05021632786859,
+     "stress_MPa": 14.662570561722132,
+     "move_mm": 0.00045672816006150495,
+     "mass_kg": 0.0002627713306775204,
+     "settled": true,
+     "nodes": 39018,
+     "change_pct": {
+      "verdict": -1.827542795983217,
+      "umax": 1.738415148850847
+     },
+     "stop": null,
+     "s": 19.6,
+     "note": null
+    },
+    "live": {
+     "sf": 16.06358261064119,
+     "stress_MPa": 15.563153379893567,
+     "move_mm": 0.00043580260135383896,
+     "mass_kg": 0.0002627713306775204,
+     "nodes": 4562,
+     "t_s": 8.749,
+     "peak_at": "a support",
+     "checked_higher_pct": -5.79,
+     "move_pct": 4.8,
+     "too_coarse": false,
+     "spread_pct": 12.6,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 16.76289760394382,
+     "stress_MPa": 14.913889346981534,
+     "move_mm": 0.0004540151555201186,
+     "mass_kg": 0.0002627713306775204,
+     "nodes": 10783,
+     "t_s": 30.262,
+     "peak_at": "",
+     "checked_higher_pct": -1.69,
+     "move_pct": 0.6,
+     "too_coarse": false,
+     "spread_pct": 5.6,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc2-gt2-16t",
+    "setup": "plain",
+    "checked": {
+     "sf": 6.987414089704196,
+     "stress_MPa": 35.778615205927125,
+     "move_mm": 0.0018212448842485844,
+     "mass_kg": 0.00900784307518488,
+     "settled": false,
+     "nodes": 70188,
+     "change_pct": {
+      "vm_max": 33.542129957462464,
+      "umax": 2.0528461949086196
+     },
+     "stop": "node_limit",
+     "s": 31.2,
+     "note": null
+    },
+    "live": {
+     "sf": 13.59780786029816,
+     "stress_MPa": 18.385316410443693,
+     "move_mm": 0.0016578218895256047,
+     "mass_kg": 0.00900784307518488,
+     "nodes": 3765,
+     "t_s": 1.781,
+     "peak_at": "a sharp corner",
+     "checked_higher_pct": 94.6,
+     "move_pct": 9.86,
+     "too_coarse": true,
+     "spread_pct": 34.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 8.620625199570352,
+     "stress_MPa": 29.000216830266545,
+     "move_mm": 0.0017483050908208098,
+     "mass_kg": 0.00900784307518488,
+     "nodes": 10717,
+     "t_s": 6.007,
+     "peak_at": "",
+     "checked_higher_pct": 23.37,
+     "move_pct": 4.17,
+     "too_coarse": true,
+     "spread_pct": 98.3,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc2-gt2-16t",
+    "setup": "judged",
+    "checked": {
+     "sf": 6.987414089704196,
+     "stress_MPa": 35.778615205927125,
+     "move_mm": 0.0018212448842485844,
+     "mass_kg": 0.00900784307518488,
+     "settled": false,
+     "nodes": 70188,
+     "change_pct": {
+      "verdict": 33.542129957462464,
+      "umax": 2.0528461949086196
+     },
+     "stop": "node_limit",
+     "s": 67.8,
+     "note": null
+    },
+    "live": {
+     "sf": 13.59780786029816,
+     "stress_MPa": 18.385316410443693,
+     "move_mm": 0.0016578218895256047,
+     "mass_kg": 0.00900784307518488,
+     "nodes": 3765,
+     "t_s": 1.477,
+     "peak_at": "a sharp corner",
+     "checked_higher_pct": 94.6,
+     "move_pct": 9.86,
+     "too_coarse": true,
+     "spread_pct": 34.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 8.620625199570352,
+     "stress_MPa": 29.000216830266545,
+     "move_mm": 0.0017483050908208098,
+     "mass_kg": 0.00900784307518488,
+     "nodes": 10717,
+     "t_s": 3.132,
+     "peak_at": "",
+     "checked_higher_pct": 23.37,
+     "move_pct": 4.17,
+     "too_coarse": true,
+     "spread_pct": 98.3,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc2-key-ring-18-9mm",
+    "setup": "plain",
+    "checked": {
+     "sf": 1.6926114279963616,
+     "stress_MPa": 147.70076336772635,
+     "move_mm": 2.168603756534692,
+     "mass_kg": 0.0004977784798328779,
+     "settled": false,
+     "nodes": 33814,
+     "change_pct": {
+      "vm_max": -2.8905369160639016,
+      "umax": 0.014312093874302434
+     },
+     "stop": "pass_cap",
+     "s": 27.2,
+     "note": null
+    },
+    "live": {
+     "sf": 1.476170049675854,
+     "stress_MPa": 169.35718215858427,
+     "move_mm": 1.7407319680086104,
+     "mass_kg": 0.0004977784798328779,
+     "nodes": 2325,
+     "t_s": 1.389,
+     "peak_at": "",
+     "checked_higher_pct": -12.79,
+     "move_pct": 24.58,
+     "too_coarse": true,
+     "spread_pct": 68.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.3240832651713077,
+     "stress_MPa": 188.8098781821364,
+     "move_mm": 2.1413896444385827,
+     "mass_kg": 0.0004977784798328779,
+     "nodes": 4809,
+     "t_s": 4.442,
+     "peak_at": "",
+     "checked_higher_pct": -21.77,
+     "move_pct": 1.27,
+     "too_coarse": true,
+     "spread_pct": 34.7,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc2-key-ring-18-9mm",
+    "setup": "judged",
+    "checked": {
+     "sf": 1.6926114279963616,
+     "stress_MPa": 147.70076336772635,
+     "move_mm": 2.168603756534692,
+     "mass_kg": 0.0004977784798328779,
+     "settled": false,
+     "nodes": 33814,
+     "change_pct": {
+      "verdict": -2.8905369160639016,
+      "umax": 0.014312093874302434
+     },
+     "stop": "pass_cap",
+     "s": 155.9,
+     "note": null
+    },
+    "live": {
+     "sf": 1.476170049675854,
+     "stress_MPa": 169.35718215858427,
+     "move_mm": 1.7407319680086104,
+     "mass_kg": 0.0004977784798328779,
+     "nodes": 2325,
+     "t_s": 1.212,
+     "peak_at": "",
+     "checked_higher_pct": -12.79,
+     "move_pct": 24.58,
+     "too_coarse": true,
+     "spread_pct": 68.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.3240832651713077,
+     "stress_MPa": 188.8098781821364,
+     "move_mm": 2.1413896444385827,
+     "mass_kg": 0.0004977784798328779,
+     "nodes": 4809,
+     "t_s": 3.164,
+     "peak_at": "",
+     "checked_higher_pct": -21.77,
+     "move_pct": 1.27,
+     "too_coarse": true,
+     "spread_pct": 34.7,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc2-nema-17-stepper-motor-47mm",
+    "setup": "plain",
+    "checked": {
+     "sf": 4.359891619453226,
+     "stress_MPa": 57.34087491637063,
+     "move_mm": 0.01873318746342971,
+     "mass_kg": 0.6384116814008597,
+     "settled": false,
+     "nodes": 75574,
+     "change_pct": {
+      "vm_max": -6.27772354837024,
+      "umax": 1.1281760706342903
+     },
+     "stop": "node_limit",
+     "s": 15.7,
+     "note": null
+    },
+    "live": {
+     "sf": 3.9474417603801544,
+     "stress_MPa": 63.33215666642894,
+     "move_mm": 0.016863571210401104,
+     "mass_kg": 0.6384116814008597,
+     "nodes": 6335,
+     "t_s": 1.119,
+     "peak_at": "",
+     "checked_higher_pct": -9.46,
+     "move_pct": 11.09,
+     "too_coarse": true,
+     "spread_pct": 82.2,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 4.288472145889555,
+     "stress_MPa": 58.295819931959166,
+     "move_mm": 0.01870240705313891,
+     "mass_kg": 0.6384116814008597,
+     "nodes": 7794,
+     "t_s": 4.4,
+     "peak_at": "",
+     "checked_higher_pct": -1.64,
+     "move_pct": 0.16,
+     "too_coarse": false,
+     "spread_pct": 2.3,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc2-nema-17-stepper-motor-47mm",
+    "setup": "judged",
+    "checked": {
+     "sf": 25.468108427270987,
+     "stress_MPa": 9.816198196027099,
+     "move_mm": 0.01873318746342971,
+     "mass_kg": 0.6384116814008597,
+     "settled": false,
+     "nodes": 75574,
+     "change_pct": {
+      "verdict": -2.287567606155261,
+      "umax": 1.1281760706342903
+     },
+     "stop": "node_limit",
+     "s": 70.3,
+     "note": null
+    },
+    "live": {
+     "sf": 21.371531793802706,
+     "stress_MPa": 11.697804463061217,
+     "move_mm": 0.016863571210401104,
+     "mass_kg": 0.6384116814008597,
+     "nodes": 6335,
+     "t_s": 0.305,
+     "peak_at": "",
+     "checked_higher_pct": -16.09,
+     "move_pct": 11.09,
+     "too_coarse": true,
+     "spread_pct": 49.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 23.471488449829675,
+     "stress_MPa": 10.65122054506152,
+     "move_mm": 0.02897401922849676,
+     "mass_kg": 0.6384116814008597,
+     "nodes": 7903,
+     "t_s": 2.853,
+     "peak_at": "",
+     "checked_higher_pct": -7.84,
+     "move_pct": -35.34,
+     "too_coarse": true,
+     "spread_pct": 44.4,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc2-slab-adjustable-scaffolder",
+    "setup": "judged",
+    "checked": {
+     "sf": 0.306051086626929,
+     "stress_MPa": 816.8570899561802,
+     "move_mm": 116.79142303256266,
+     "mass_kg": 116.27620798508386,
+     "settled": true,
+     "nodes": 12949,
+     "change_pct": {
+      "verdict": -0.03043674881306746,
+      "umax": 0.27260714485004556
+     },
+     "stop": null,
+     "s": 23.2,
+     "note": null
+    },
+    "live": {
+     "sf": 0.2928719841539451,
+     "stress_MPa": 853.615277412776,
+     "move_mm": 113.99779838531107,
+     "mass_kg": 116.27620798508386,
+     "nodes": 3545,
+     "t_s": 1.726,
+     "peak_at": "a support",
+     "checked_higher_pct": -4.31,
+     "move_pct": 2.45,
+     "too_coarse": false,
+     "spread_pct": 14.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 0.2959159899627601,
+     "stress_MPa": 844.8343735377786,
+     "move_mm": 116.52153967830424,
+     "mass_kg": 116.27620798508386,
+     "nodes": 4899,
+     "t_s": 6.687,
+     "peak_at": "a support",
+     "checked_higher_pct": -3.31,
+     "move_pct": 0.23,
+     "too_coarse": false,
+     "spread_pct": 6.6,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc2-sm-s4303r-big-rounded-horn",
+    "setup": "judged",
+    "checked": {
+     "sf": 39.994237049291776,
+     "stress_MPa": 6.25090059079967,
+     "move_mm": 0.0001885684766860497,
+     "mass_kg": 0.027114443739530623,
+     "settled": false,
+     "nodes": 137873,
+     "change_pct": {
+      "verdict": 2.200235523007077,
+      "umax": 2.0179314762452494
+     },
+     "stop": "pass_cap",
+     "s": 92.5,
+     "note": null
+    },
+    "live": {
+     "sf": 34.60536803000356,
+     "stress_MPa": 7.224312707301506,
+     "move_mm": 0.0002131243357462737,
+     "mass_kg": 0.027114443739530623,
+     "nodes": 8574,
+     "t_s": 1.42,
+     "peak_at": "",
+     "checked_higher_pct": -13.47,
+     "move_pct": -11.52,
+     "too_coarse": false,
+     "spread_pct": 19.1,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 40.53446719511879,
+     "stress_MPa": 6.167590628404887,
+     "move_mm": 0.00018058211763722422,
+     "mass_kg": 0.027114443739530623,
+     "nodes": 15885,
+     "t_s": 10.564,
+     "peak_at": "",
+     "checked_higher_pct": 1.35,
+     "move_pct": 4.42,
+     "too_coarse": false,
+     "spread_pct": 4.6,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc2-t-type-square-nut-20s-m5",
+    "setup": "judged",
+    "checked": {
+     "sf": 74.31236176652553,
+     "stress_MPa": 3.3641778306743855,
+     "move_mm": 8.425112295388114e-05,
+     "mass_kg": 0.002891699013782636,
+     "settled": false,
+     "nodes": 72499,
+     "change_pct": {
+      "verdict": -5.413367891841547,
+      "umax": 0.5481837798419154
+     },
+     "stop": "node_limit",
+     "s": 42.6,
+     "note": null
+    },
+    "live": {
+     "sf": 90.92843481138422,
+     "stress_MPa": 2.7494149714397156,
+     "move_mm": 8.274734791923e-05,
+     "mass_kg": 0.002891699013782636,
+     "nodes": 6176,
+     "t_s": 0.809,
+     "peak_at": "a support",
+     "checked_higher_pct": 22.36,
+     "move_pct": 1.82,
+     "too_coarse": false,
+     "spread_pct": 9.3,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 74.13506543514355,
+     "stress_MPa": 3.3722233673444375,
+     "move_mm": 8.347428934866351e-05,
+     "mass_kg": 0.002891699013782636,
+     "nodes": 11416,
+     "t_s": 4.168,
+     "peak_at": "a support",
+     "checked_higher_pct": -0.24,
+     "move_pct": 0.93,
+     "too_coarse": false,
+     "spread_pct": 3.9,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc2-xtal-through-hole",
+    "setup": "plain",
+    "checked": {
+     "sf": 45.36564638305706,
+     "stress_MPa": 5.510777866781785,
+     "move_mm": 4.761901208510219e-05,
+     "mass_kg": 0.0010697797174808773,
+     "settled": true,
+     "nodes": 49646,
+     "change_pct": {
+      "vm_max": -0.853987133964329,
+      "umax": 0.6347816119152583
+     },
+     "stop": null,
+     "s": 20.2,
+     "note": null
+    },
+    "live": {
+     "sf": 65.40359903910644,
+     "stress_MPa": 3.8224196171608043,
+     "move_mm": 4.6401265761773196e-05,
+     "mass_kg": 0.0010697797174808773,
+     "nodes": 4080,
+     "t_s": 5.088,
+     "peak_at": "a support",
+     "checked_higher_pct": 44.17,
+     "move_pct": 2.62,
+     "too_coarse": true,
+     "spread_pct": 38.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 46.22796566684854,
+     "stress_MPa": 5.407981865385923,
+     "move_mm": 4.7451142514994045e-05,
+     "mass_kg": 0.0010697797174808773,
+     "nodes": 11853,
+     "t_s": 12.263,
+     "peak_at": "",
+     "checked_higher_pct": 1.9,
+     "move_pct": 0.35,
+     "too_coarse": false,
+     "spread_pct": 20.7,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc2-xtal-through-hole",
+    "setup": "judged",
+    "checked": {
+     "sf": 96.58109424021575,
+     "stress_MPa": 2.5884983180890657,
+     "move_mm": 4.761901208510219e-05,
+     "mass_kg": 0.0010697797174808773,
+     "settled": true,
+     "nodes": 49646,
+     "change_pct": {
+      "verdict": 0.34162702529458855,
+      "umax": 0.6347816119152583
+     },
+     "stop": null,
+     "s": 48.2,
+     "note": null
+    },
+    "live": {
+     "sf": 98.43739501150583,
+     "stress_MPa": 2.5396852483832877,
+     "move_mm": 4.6401265761773196e-05,
+     "mass_kg": 0.0010697797174808773,
+     "nodes": 4080,
+     "t_s": 2.748,
+     "peak_at": "",
+     "checked_higher_pct": 1.92,
+     "move_pct": 2.62,
+     "too_coarse": false,
+     "spread_pct": 6.9,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 96.68461279281522,
+     "stress_MPa": 2.5857268574444547,
+     "move_mm": 4.74503265328004e-05,
+     "mass_kg": 0.0010697797174808773,
+     "nodes": 8839,
+     "t_s": 10.56,
+     "peak_at": "",
+     "checked_higher_pct": 0.11,
+     "move_pct": 0.36,
+     "too_coarse": false,
+     "spread_pct": 2.1,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "kcl-68095k348-flange",
+    "setup": "judged",
+    "checked": {
+     "sf": 191.4703549197274,
+     "stress_MPa": 1.3056851547844612,
+     "move_mm": 0.00013437726987630759,
+     "mass_kg": 2.0598598719579155,
+     "settled": true,
+     "nodes": 25132,
+     "change_pct": {
+      "verdict": 1.3221323585747902,
+      "umax": 1.6245360757186855
+     },
+     "stop": null,
+     "s": 60.4,
+     "note": null
+    },
+    "live": {
+     "sf": 180.27011145461626,
+     "stress_MPa": 1.386807818460458,
+     "move_mm": 0.0001306388949363856,
+     "mass_kg": 2.0598598719579155,
+     "nodes": 6197,
+     "t_s": 0.484,
+     "peak_at": "",
+     "checked_higher_pct": -5.85,
+     "move_pct": 2.86,
+     "too_coarse": false,
+     "spread_pct": 16.2,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 195.513215116969,
+     "stress_MPa": 1.27868594381425,
+     "move_mm": 0.00013415903696676568,
+     "mass_kg": 2.0598598719579155,
+     "nodes": 8236,
+     "t_s": 3.557,
+     "peak_at": "",
+     "checked_higher_pct": 2.11,
+     "move_pct": 0.16,
+     "too_coarse": false,
+     "spread_pct": 8.4,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "kcl-95479a127-hex-nut",
+    "setup": "judged",
+    "checked": {
+     "sf": 26.311986573345603,
+     "stress_MPa": 9.501373045441326,
+     "move_mm": 0.0005090785120001176,
+     "mass_kg": 0.034006827656878846,
+     "settled": false,
+     "nodes": 64922,
+     "change_pct": {
+      "verdict": 10.20132402428815,
+      "umax": 0.7133366800349483
+     },
+     "stop": "node_limit",
+     "s": 76.3,
+     "note": null
+    },
+    "live": {
+     "sf": 33.89244018405607,
+     "stress_MPa": 7.376276203258059,
+     "move_mm": 0.0004887711811821813,
+     "mass_kg": 0.034006827656878846,
+     "nodes": 5892,
+     "t_s": 5.165,
+     "peak_at": "",
+     "checked_higher_pct": 28.81,
+     "move_pct": 4.15,
+     "too_coarse": false,
+     "spread_pct": 2.6,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 30.086082410658918,
+     "stress_MPa": 8.309489969070544,
+     "move_mm": 0.0004975558167821467,
+     "mass_kg": 0.034006827656878846,
+     "nodes": 9942,
+     "t_s": 33.693,
+     "peak_at": "",
+     "checked_higher_pct": 14.34,
+     "move_pct": 2.32,
+     "too_coarse": false,
+     "spread_pct": 1.7,
+     "names_pct": 6,
+     "holds": false
+    }
+   },
+   {
+    "part": "mini-mini-heatsink",
+    "setup": "judged",
+    "checked": {
+     "sf": 85.25364792513741,
+     "stress_MPa": 2.932425838475897,
+     "move_mm": 0.0001400502105045544,
+     "mass_kg": 0.07899692351000163,
+     "settled": true,
+     "nodes": 46385,
+     "change_pct": {
+      "verdict": 0.8960114990556267,
+      "umax": 1.5588715363282324
+     },
+     "stop": null,
+     "s": 63.9,
+     "note": null
+    },
+    "live": {
+     "sf": 97.6338387708014,
+     "stress_MPa": 2.5605876317829015,
+     "move_mm": 0.00013198821089176866,
+     "mass_kg": 0.07899692351000163,
+     "nodes": 9721,
+     "t_s": 2.596,
+     "peak_at": "a support",
+     "checked_higher_pct": 14.52,
+     "move_pct": 6.11,
+     "too_coarse": true,
+     "spread_pct": 54.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 84.05138513481201,
+     "stress_MPa": 2.974370970793867,
+     "move_mm": 0.00013951507954848466,
+     "mass_kg": 0.07899692351000163,
+     "nodes": 11031,
+     "t_s": 5.875,
+     "peak_at": "",
+     "checked_higher_pct": -1.41,
+     "move_pct": 0.38,
+     "too_coarse": true,
+     "spread_pct": 47.5,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "mini-mini-steel-sheet",
+    "setup": "judged",
+    "checked": {
+     "sf": 107.68679202643048,
+     "stress_MPa": 2.3215474738874233,
+     "move_mm": 2.6536497804570624e-05,
+     "mass_kg": 0.4022213453127645,
+     "settled": false,
+     "nodes": 39216,
+     "change_pct": {
+      "verdict": -3.76070440394618,
+      "umax": -2.4364653267440195
+     },
+     "stop": "stalled",
+     "s": 14.6,
+     "note": null
+    },
+    "live": {
+     "sf": 104.76745826957121,
+     "stress_MPa": 2.386237140131234,
+     "move_mm": 2.6839695498060797e-05,
+     "mass_kg": 0.4022213453127645,
+     "nodes": 5591,
+     "t_s": 10.187,
+     "peak_at": "a support",
+     "checked_higher_pct": -2.71,
+     "move_pct": -1.13,
+     "too_coarse": false,
+     "spread_pct": 12.3,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": null
+   },
+   {
+    "part": "mini-mini-x-carriage",
+    "setup": "judged",
+    "checked": {
+     "sf": 28.41181531006771,
+     "stress_MPa": 8.799156170475761,
+     "move_mm": 0.001052884355530084,
+     "mass_kg": 0.15814080775448733,
+     "settled": false,
+     "nodes": 94778,
+     "change_pct": {
+      "verdict": -6.697222299991957,
+      "umax": 5.346623803066297
+     },
+     "stop": "node_limit",
+     "s": 54.6,
+     "note": null
+    },
+    "live": {
+     "sf": 31.78318305126935,
+     "stress_MPa": 7.865794926729831,
+     "move_mm": 0.0009371681461157331,
+     "mass_kg": 0.15814080775448733,
+     "nodes": 21270,
+     "t_s": 0.354,
+     "peak_at": "a support",
+     "checked_higher_pct": 11.87,
+     "move_pct": 12.35,
+     "too_coarse": false,
+     "spread_pct": 9.0,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 26.218556746512103,
+     "stress_MPa": 9.535231188240669,
+     "move_mm": 0.0010111603320374074,
+     "mass_kg": 0.15814080775448733,
+     "nodes": 23396,
+     "t_s": 8.41,
+     "peak_at": "",
+     "checked_higher_pct": -7.72,
+     "move_pct": 4.13,
+     "too_coarse": true,
+     "spread_pct": 57.4,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "mini-mini-z-bottom-cable-cover",
+    "setup": "judged",
+    "checked": {
+     "sf": 35.85079156620956,
+     "stress_MPa": 6.973346726202622,
+     "move_mm": 0.00085521986428111,
+     "mass_kg": 0.050313166148999375,
+     "settled": true,
+     "nodes": 37472,
+     "change_pct": {
+      "verdict": -0.42818512123443675,
+      "umax": 0.8335594537037583
+     },
+     "stop": null,
+     "s": 28.7,
+     "note": null
+    },
+    "live": {
+     "sf": 35.613416457059564,
+     "stress_MPa": 7.019826370812652,
+     "move_mm": 0.0008229532244253011,
+     "mass_kg": 0.050313166148999375,
+     "nodes": 5429,
+     "t_s": 1.118,
+     "peak_at": "a support",
+     "checked_higher_pct": -0.66,
+     "move_pct": 3.92,
+     "too_coarse": false,
+     "spread_pct": 24.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 35.57066743650913,
+     "stress_MPa": 7.028262836119972,
+     "move_mm": 0.0008544489510444729,
+     "mass_kg": 0.050313166148999375,
+     "nodes": 11334,
+     "t_s": 6.827,
+     "peak_at": "",
+     "checked_higher_pct": -0.78,
+     "move_pct": 0.09,
+     "too_coarse": false,
+     "spread_pct": 2.2,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "mini-mini-z-bottom-cover",
+    "setup": "judged",
+    "checked": {
+     "sf": 152.08192042335583,
+     "stress_MPa": 1.6438508884163625,
+     "move_mm": 4.051927784575851e-05,
+     "mass_kg": 0.19593344009997973,
+     "settled": false,
+     "nodes": 114984,
+     "change_pct": {
+      "verdict": -1.3937243751689699,
+      "umax": 8.235905133228183
+     },
+     "stop": "pass_cap",
+     "s": 68.3,
+     "note": null
+    },
+    "live": {
+     "sf": 156.28778416774426,
+     "stress_MPa": 1.5996131836617127,
+     "move_mm": 3.067669856967069e-05,
+     "mass_kg": 0.19593344009997973,
+     "nodes": 8530,
+     "t_s": 0.854,
+     "peak_at": "",
+     "checked_higher_pct": 2.77,
+     "move_pct": 32.08,
+     "too_coarse": false,
+     "spread_pct": 28.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 169.9085367795459,
+     "stress_MPa": 1.4713798655353716,
+     "move_mm": 3.5733350767544654e-05,
+     "mass_kg": 0.19593344009997973,
+     "nodes": 11928,
+     "t_s": 5.781,
+     "peak_at": "",
+     "checked_higher_pct": 11.72,
+     "move_pct": 13.39,
+     "too_coarse": false,
+     "spread_pct": 28.5,
+     "names_pct": 6,
+     "holds": false
+    }
+   },
+   {
+    "part": "occwl-example",
+    "setup": "plain",
+    "checked": {
+     "sf": 53.55436348515707,
+     "stress_MPa": 4.668153698984567,
+     "move_mm": 4.650310903349744e-05,
+     "mass_kg": 7.499537057610562e-05,
+     "settled": false,
+     "nodes": 122452,
+     "change_pct": {
+      "vm_max": -16.27323968142772,
+      "umax": 1.9436141615291502
+     },
+     "stop": "stalled",
+     "s": 187.4,
+     "note": null
+    },
+    "live": {
+     "sf": 24.511701128672353,
+     "stress_MPa": 10.199210519402287,
+     "move_mm": 4.4410026717713e-05,
+     "mass_kg": 7.499537057610562e-05,
+     "nodes": 5418,
+     "t_s": 3.424,
+     "peak_at": "",
+     "checked_higher_pct": -54.23,
+     "move_pct": 4.71,
+     "too_coarse": false,
+     "spread_pct": 10.1,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 47.300764739874076,
+     "stress_MPa": 5.2853268097217985,
+     "move_mm": 4.5083091519200186e-05,
+     "mass_kg": 7.499537057610562e-05,
+     "nodes": 7728,
+     "t_s": 13.768,
+     "peak_at": "",
+     "checked_higher_pct": -11.68,
+     "move_pct": 3.15,
+     "too_coarse": true,
+     "spread_pct": 71.7,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "odri-motor-antigravity-4004-custom-shaft",
+    "setup": "judged",
+    "checked": {
+     "sf": 378.42196240360084,
+     "stress_MPa": 0.6606381892110318,
+     "move_mm": 1.0369600434141868e-05,
+     "mass_kg": 0.003243934561184074,
+     "settled": true,
+     "nodes": 99574,
+     "change_pct": {
+      "verdict": -1.9219263113196994,
+      "umax": 0.0733308112212061
+     },
+     "stop": null,
+     "s": 55.1,
+     "note": null
+    },
+    "live": {
+     "sf": 295.69207915892207,
+     "stress_MPa": 0.8454741185868409,
+     "move_mm": 1.0745541918255758e-05,
+     "mass_kg": 0.003243934561184074,
+     "nodes": 4389,
+     "t_s": 0.274,
+     "peak_at": "a support",
+     "checked_higher_pct": -21.86,
+     "move_pct": -3.5,
+     "too_coarse": true,
+     "spread_pct": 35.1,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 350.4635429091087,
+     "stress_MPa": 0.7133409595897297,
+     "move_mm": 1.0539603512895326e-05,
+     "mass_kg": 0.003243934561184074,
+     "nodes": 5483,
+     "t_s": 1.133,
+     "peak_at": "",
+     "checked_higher_pct": -7.39,
+     "move_pct": -1.61,
+     "too_coarse": false,
+     "spread_pct": 16.5,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "v0-hotend-mount-dragonfly-bmo",
+    "setup": "plain",
+    "checked": {
+     "sf": 152.81065443099328,
+     "stress_MPa": 1.636011578714204,
+     "move_mm": 4.5807315374075356e-05,
+     "mass_kg": 0.05977110037635003,
+     "settled": false,
+     "nodes": 84662,
+     "change_pct": {
+      "vm_max": 5.057503330380841,
+      "umax": 1.025152810938823
+     },
+     "stop": "node_limit",
+     "s": 17.1,
+     "note": null
+    },
+    "live": {
+     "sf": 252.74330539496827,
+     "stress_MPa": 0.989145883050468,
+     "move_mm": 4.0463687839963374e-05,
+     "mass_kg": 0.05977110037635003,
+     "nodes": 10870,
+     "t_s": 1.358,
+     "peak_at": "",
+     "checked_higher_pct": 65.4,
+     "move_pct": 13.21,
+     "too_coarse": false,
+     "spread_pct": 16.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 150.46876677078149,
+     "stress_MPa": 1.6614743734880255,
+     "move_mm": 4.5045519587523905e-05,
+     "mass_kg": 0.05977110037635003,
+     "nodes": 14906,
+     "t_s": 5.039,
+     "peak_at": "",
+     "checked_higher_pct": -1.53,
+     "move_pct": 1.69,
+     "too_coarse": false,
+     "spread_pct": 19.1,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "v0-hotend-mount-dragonfly-bmo",
+    "setup": "judged",
+    "checked": {
+     "sf": 332.8247532654469,
+     "stress_MPa": 0.7511460537330006,
+     "move_mm": 4.5807315374075356e-05,
+     "mass_kg": 0.05977110037635003,
+     "settled": false,
+     "nodes": 84662,
+     "change_pct": {
+      "verdict": 15.632690092731893,
+      "umax": 1.025152810938823
+     },
+     "stop": "node_limit",
+     "s": 64.2,
+     "note": null
+    },
+    "live": {
+     "sf": 374.2162163646011,
+     "stress_MPa": 0.668062978212637,
+     "move_mm": 4.0463687839963374e-05,
+     "mass_kg": 0.05977110037635003,
+     "nodes": 10870,
+     "t_s": 0.765,
+     "peak_at": "a sharp corner",
+     "checked_higher_pct": 12.44,
+     "move_pct": 13.21,
+     "too_coarse": true,
+     "spread_pct": 42.3,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 337.7363397090075,
+     "stress_MPa": 0.7402223883145035,
+     "move_mm": 4.515922326435653e-05,
+     "mass_kg": 0.05977110037635003,
+     "nodes": 14625,
+     "t_s": 5.101,
+     "peak_at": "",
+     "checked_higher_pct": 1.48,
+     "move_pct": 1.44,
+     "too_coarse": false,
+     "spread_pct": 24.7,
+     "names_pct": 6,
+     "holds": true
+    }
+   }
+  ]
+ },
+ "mesh_after_a_change": {
+  "summary": {
+   "live": {
+    "compared": 34,
+    "peak_at_a_place_that_keeps_growing": 18,
+    "says_too_coarse": 7,
+    "too_coarse_checked_higher_pct": [
+     -62.56,
+     25.2
+    ],
+    "names_a_range": 0,
+    "holds": 0,
+    "settled": 0,
+    "holds_settled": 0,
+    "checked_higher_pct": {
+     "lowest": -13.47,
+     "median": 2.77,
+     "p90": 49.47,
+     "highest": 49.47
+    }
+   },
+   "refined": {
+    "compared": 33,
+    "peak_at_a_place_that_keeps_growing": 6,
+    "says_too_coarse": 11,
+    "too_coarse_checked_higher_pct": [
+     -21.77,
+     49.06
+    ],
+    "names_a_range": 16,
+    "holds": 13,
+    "settled": 8,
+    "holds_settled": 8,
+    "checked_higher_pct": {
+     "lowest": -7.59,
+     "median": 1.37,
+     "p90": 18.5,
+     "highest": 30.4
+    }
+   }
+  },
+  "parts": [
+   {
+    "part": "brep-127460-0dbc2c47-0",
+    "setup": "plain",
+    "checked": {
+     "sf": 6.176813029241987,
+     "stress_MPa": 40.473946486069984,
+     "move_mm": 0.02363881857857539,
+     "mass_kg": 0.003442555102486882,
+     "settled": true,
+     "nodes": 16025,
+     "change_pct": {
+      "vm_max": 1.2385742200090144,
+      "umax": -0.11208751424491847
+     },
+     "stop": null,
+     "s": 30.4,
+     "note": null
+    },
+    "live": {
+     "sf": 6.313578559386329,
+     "stress_MPa": 39.59719478398312,
+     "move_mm": 0.023568812405245117,
+     "mass_kg": 0.003442555102486882,
+     "nodes": 3727,
+     "t_s": 101.156,
+     "peak_at": "",
+     "checked_higher_pct": 2.21,
+     "move_pct": 0.3,
+     "too_coarse": false,
+     "spread_pct": 13.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 6.170299087119929,
+     "stress_MPa": 40.51667455178269,
+     "move_mm": 0.02363250890786649,
+     "mass_kg": 0.003442555102486882,
+     "nodes": 8468,
+     "t_s": 351.416,
+     "peak_at": "",
+     "checked_higher_pct": -0.11,
+     "move_pct": 0.03,
+     "too_coarse": false,
+     "spread_pct": 1.1,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "brep-127460-0dbc2c47-0",
+    "setup": "judged",
+    "checked": {
+     "sf": 6.176813029241987,
+     "stress_MPa": 40.473946486069984,
+     "move_mm": 0.02363881857857539,
+     "mass_kg": 0.003442555102486882,
+     "settled": true,
+     "nodes": 16025,
+     "change_pct": {
+      "verdict": 1.2385742200090144,
+      "umax": -0.11208751424491847
+     },
+     "stop": null,
+     "s": 40.9,
+     "note": null
+    },
+    "live": {
+     "sf": 6.313578559386329,
+     "stress_MPa": 39.59719478398312,
+     "move_mm": 0.023568812405245117,
+     "mass_kg": 0.003442555102486882,
+     "nodes": 3727,
+     "t_s": 83.794,
+     "peak_at": "",
+     "checked_higher_pct": 2.21,
+     "move_pct": 0.3,
+     "too_coarse": false,
+     "spread_pct": 13.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 6.171927045628159,
+     "stress_MPa": 40.50598753870329,
+     "move_mm": 0.023631765766930664,
+     "mass_kg": 0.003442555102486882,
+     "nodes": 8318,
+     "t_s": 407.21,
+     "peak_at": "",
+     "checked_higher_pct": -0.08,
+     "move_pct": 0.03,
+     "too_coarse": false,
+     "spread_pct": 2.9,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "brep-138756-a39897f4-0",
+    "setup": "plain",
+    "checked": {
+     "sf": 1.5788512687964538,
+     "stress_MPa": 158.34297057668584,
+     "move_mm": 0.23810655528838345,
+     "mass_kg": 0.00023655794477040482,
+     "settled": false,
+     "nodes": 31916,
+     "change_pct": {
+      "vm_max": 14.920390152414464,
+      "umax": 0.5073061242959254
+     },
+     "stop": "pass_cap",
+     "s": 6.5,
+     "note": null
+    },
+    "live": {
+     "sf": 1.9766430396623573,
+     "stress_MPa": 126.47705983509499,
+     "move_mm": 0.23365757859048783,
+     "mass_kg": 0.00023655794477040482,
+     "nodes": 3489,
+     "t_s": 2.132,
+     "peak_at": "",
+     "checked_higher_pct": 25.2,
+     "move_pct": 1.9,
+     "too_coarse": true,
+     "spread_pct": 54.9,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 2.0076388232862428,
+     "stress_MPa": 124.52439009462002,
+     "move_mm": 0.23555694367205565,
+     "mass_kg": 0.00023655794477040482,
+     "nodes": 5713,
+     "t_s": 16.066,
+     "peak_at": "",
+     "checked_higher_pct": 27.16,
+     "move_pct": 1.08,
+     "too_coarse": true,
+     "spread_pct": 60.7,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "brep-138756-a39897f4-0",
+    "setup": "judged",
+    "checked": {
+     "sf": 1.5788512687964538,
+     "stress_MPa": 158.34297057668584,
+     "move_mm": 0.23810655528838345,
+     "mass_kg": 0.00023655794477040482,
+     "settled": false,
+     "nodes": 31916,
+     "change_pct": {
+      "verdict": 14.920390152414464,
+      "umax": 0.5073061242959254
+     },
+     "stop": "singular",
+     "s": 21.1,
+     "note": null
+    },
+    "live": {
+     "sf": 1.9766430396623573,
+     "stress_MPa": 126.47705983509499,
+     "move_mm": 0.23365757859048783,
+     "mass_kg": 0.00023655794477040482,
+     "nodes": 3489,
+     "t_s": 3.467,
+     "peak_at": "",
+     "checked_higher_pct": 25.2,
+     "move_pct": 1.9,
+     "too_coarse": true,
+     "spread_pct": 54.9,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 2.008323799597475,
+     "stress_MPa": 124.48191872750154,
+     "move_mm": 0.23556567512447563,
+     "mass_kg": 0.00023655794477040482,
+     "nodes": 5623,
+     "t_s": 14.009,
+     "peak_at": "",
+     "checked_higher_pct": 27.2,
+     "move_pct": 1.08,
+     "too_coarse": true,
+     "spread_pct": 60.7,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "case-sheet-05",
+    "setup": "judged",
+    "checked": {
+     "sf": 0.8926256523757663,
+     "stress_MPa": 280.0726142416061,
+     "move_mm": 0.4962265914023533,
+     "mass_kg": 0.01748058314094268,
+     "settled": false,
+     "nodes": 23071,
+     "change_pct": {
+      "verdict": 6.339574739799936,
+      "umax": 1.23026184352939
+     },
+     "stop": "pass_cap",
+     "s": 24.1,
+     "note": null
+    },
+    "live": {
+     "sf": 0.9220718523166516,
+     "stress_MPa": 271.1285453209418,
+     "move_mm": 0.47128165206512856,
+     "mass_kg": 0.01748058314094268,
+     "nodes": 4963,
+     "t_s": 7.816,
+     "peak_at": "a support",
+     "checked_higher_pct": 3.3,
+     "move_pct": 5.29,
+     "too_coarse": false,
+     "spread_pct": 15.2,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.0526382962167138,
+     "stress_MPa": 237.49848442577544,
+     "move_mm": 0.44479532857569853,
+     "mass_kg": 0.01748058314094268,
+     "nodes": 3434,
+     "t_s": 10.904,
+     "peak_at": "a support",
+     "checked_higher_pct": 17.93,
+     "move_pct": 11.56,
+     "too_coarse": false,
+     "spread_pct": 11.9,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "case-sheet-07",
+    "setup": "plain",
+    "checked": {
+     "sf": 6.0942263244782495,
+     "stress_MPa": 41.02243446322999,
+     "move_mm": 0.003171293961539359,
+     "mass_kg": 0.005879289579417063,
+     "settled": false,
+     "nodes": 55720,
+     "change_pct": {
+      "vm_max": 49.03087211187138,
+      "umax": 4.414097695477048
+     },
+     "stop": "node_limit",
+     "s": 11.6,
+     "note": null
+    },
+    "live": {
+     "sf": 10.485153222006328,
+     "stress_MPa": 23.843237643423073,
+     "move_mm": 0.0028193926868565152,
+     "mass_kg": 0.005879289579417063,
+     "nodes": 3595,
+     "t_s": 0.517,
+     "peak_at": "a support",
+     "checked_higher_pct": 72.05,
+     "move_pct": 12.48,
+     "too_coarse": true,
+     "spread_pct": 64.1,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 9.08389280016278,
+     "stress_MPa": 27.52124067288862,
+     "move_mm": 0.003031029262706647,
+     "mass_kg": 0.005879289579417063,
+     "nodes": 10473,
+     "t_s": 1.826,
+     "peak_at": "",
+     "checked_higher_pct": 49.06,
+     "move_pct": 4.63,
+     "too_coarse": true,
+     "spread_pct": 69.0,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "case-sheet-07",
+    "setup": "judged",
+    "checked": {
+     "sf": 8.262793049403298,
+     "stress_MPa": 30.2561129759935,
+     "move_mm": 0.003171293961539359,
+     "mass_kg": 0.005879289579417063,
+     "settled": false,
+     "nodes": 55720,
+     "change_pct": {
+      "verdict": 9.91777944259493,
+      "umax": 4.414097695477048
+     },
+     "stop": "singular",
+     "s": 23.6,
+     "note": null
+    },
+    "live": {
+     "sf": 10.485153222006328,
+     "stress_MPa": 23.843237643423073,
+     "move_mm": 0.0028193926868565152,
+     "mass_kg": 0.005879289579417063,
+     "nodes": 3595,
+     "t_s": 0.226,
+     "peak_at": "a support",
+     "checked_higher_pct": 26.9,
+     "move_pct": 12.48,
+     "too_coarse": true,
+     "spread_pct": 64.1,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 9.07059519479017,
+     "stress_MPa": 27.561587154015115,
+     "move_mm": 0.003030129780078074,
+     "mass_kg": 0.005879289579417063,
+     "nodes": 10215,
+     "t_s": 1.63,
+     "peak_at": "",
+     "checked_higher_pct": 9.78,
+     "move_pct": 4.66,
+     "too_coarse": true,
+     "spread_pct": 68.6,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "case-sheet-11",
+    "setup": "judged",
+    "checked": {
+     "sf": 10.833105231813322,
+     "stress_MPa": 23.07740898388312,
+     "move_mm": 0.0022941220036626214,
+     "mass_kg": 0.003607334780667642,
+     "settled": true,
+     "nodes": 186262,
+     "change_pct": {
+      "verdict": 1.8362089660230119,
+      "umax": 1.5905121677574519
+     },
+     "stop": null,
+     "s": 68.1,
+     "note": null
+    },
+    "live": {
+     "sf": 12.660945607032556,
+     "stress_MPa": 19.74576052685487,
+     "move_mm": 0.001958304751167193,
+     "mass_kg": 0.003607334780667642,
+     "nodes": 3547,
+     "t_s": 0.563,
+     "peak_at": "a support",
+     "checked_higher_pct": 16.87,
+     "move_pct": 17.15,
+     "too_coarse": true,
+     "spread_pct": 36.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 10.981019324322832,
+     "stress_MPa": 22.766556784601306,
+     "move_mm": 0.002170902869614622,
+     "mass_kg": 0.003607334780667642,
+     "nodes": 11007,
+     "t_s": 2.41,
+     "peak_at": "",
+     "checked_higher_pct": 1.37,
+     "move_pct": 5.68,
+     "too_coarse": false,
+     "spread_pct": 20.8,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "case-sheet-13",
+    "setup": "judged",
+    "checked": {
+     "sf": 141.88522675246415,
+     "stress_MPa": 1.7619875283855668,
+     "move_mm": 5.492031462881836e-05,
+     "mass_kg": 0.04874472400883376,
+     "settled": true,
+     "nodes": 24959,
+     "change_pct": {
+      "verdict": -0.7001893142255633,
+      "umax": 1.1850732183420032
+     },
+     "stop": null,
+     "s": 20.1,
+     "note": null
+    },
+    "live": {
+     "sf": 141.32328187780325,
+     "stress_MPa": 1.7689937332205834,
+     "move_mm": 4.085617194430359e-05,
+     "mass_kg": 0.04874472400883376,
+     "nodes": 3953,
+     "t_s": 2.562,
+     "peak_at": "a support",
+     "checked_higher_pct": -0.4,
+     "move_pct": 34.42,
+     "too_coarse": true,
+     "spread_pct": 41.0,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 142.27353266746007,
+     "stress_MPa": 1.7571785511528137,
+     "move_mm": 5.2125871704297666e-05,
+     "mass_kg": 0.04874472400883376,
+     "nodes": 4912,
+     "t_s": 5.745,
+     "peak_at": "",
+     "checked_higher_pct": 0.27,
+     "move_pct": 5.36,
+     "too_coarse": false,
+     "spread_pct": 19.8,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "case-sheet-15",
+    "setup": "judged",
+    "checked": {
+     "sf": 21.861009947564774,
+     "stress_MPa": 11.43588519467505,
+     "move_mm": 0.0020364634794744047,
+     "mass_kg": 0.11728615555451277,
+     "settled": false,
+     "nodes": 70506,
+     "change_pct": {
+      "verdict": 18.410632269870362,
+      "umax": 7.5986698132337605
+     },
+     "stop": "pass_cap",
+     "s": 40.7,
+     "note": null
+    },
+    "live": {
+     "sf": 31.196508407282344,
+     "stress_MPa": 8.013717328111031,
+     "move_mm": 0.0019091966190191098,
+     "mass_kg": 0.11728615555451277,
+     "nodes": 3582,
+     "t_s": 0.715,
+     "peak_at": "a support",
+     "checked_higher_pct": 42.7,
+     "move_pct": 6.67,
+     "too_coarse": true,
+     "spread_pct": 95.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 26.951647789199885,
+     "stress_MPa": 9.275870698346706,
+     "move_mm": 0.001900434193209015,
+     "mass_kg": 0.11728615555451277,
+     "nodes": 8390,
+     "t_s": 2.517,
+     "peak_at": "a support",
+     "checked_higher_pct": 23.29,
+     "move_pct": 7.16,
+     "too_coarse": true,
+     "spread_pct": 63.9,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "case-sheet-18",
+    "setup": "judged",
+    "checked": {
+     "sf": 95.4274943029395,
+     "stress_MPa": 2.6197900492531234,
+     "move_mm": 2.4408148182156962e-05,
+     "mass_kg": 0.03957444720601887,
+     "settled": true,
+     "nodes": 27800,
+     "change_pct": {
+      "verdict": 0.12264031758171257,
+      "umax": 0.8011591561274622
+     },
+     "stop": null,
+     "s": 32.7,
+     "note": null
+    },
+    "live": {
+     "sf": 98.88829297110624,
+     "stress_MPa": 2.528105122342909,
+     "move_mm": 2.420482432298685e-05,
+     "mass_kg": 0.03957444720601887,
+     "nodes": 10183,
+     "t_s": 10.674,
+     "peak_at": "a support",
+     "checked_higher_pct": 3.63,
+     "move_pct": 0.84,
+     "too_coarse": false,
+     "spread_pct": 18.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 100.14540606295944,
+     "stress_MPa": 2.4963701264821867,
+     "move_mm": 2.436675820130653e-05,
+     "mass_kg": 0.03957444720601887,
+     "nodes": 15809,
+     "t_s": 25.835,
+     "peak_at": "a support",
+     "checked_higher_pct": 4.94,
+     "move_pct": 0.17,
+     "too_coarse": true,
+     "spread_pct": 33.5,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc2-futaba3003-horn-bolt-short-version",
+    "setup": "judged",
+    "checked": {
+     "sf": 17.05021632786859,
+     "stress_MPa": 14.662570561722132,
+     "move_mm": 0.00045672816006150495,
+     "mass_kg": 0.0002627713306775204,
+     "settled": true,
+     "nodes": 39018,
+     "change_pct": {
+      "verdict": -1.827542795983217,
+      "umax": 1.738415148850847
+     },
+     "stop": null,
+     "s": 19.6,
+     "note": null
+    },
+    "live": {
+     "sf": 15.96807512012341,
+     "stress_MPa": 15.65623897178083,
+     "move_mm": 0.000434612424699453,
+     "mass_kg": 0.0002627713306775204,
+     "nodes": 3677,
+     "t_s": 1.768,
+     "peak_at": "a support",
+     "checked_higher_pct": -6.35,
+     "move_pct": 5.09,
+     "too_coarse": false,
+     "spread_pct": 13.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 17.045034286721968,
+     "stress_MPa": 14.667028284874105,
+     "move_mm": 0.00045378061184183277,
+     "mass_kg": 0.0002627713306775204,
+     "nodes": 9997,
+     "t_s": 8.239,
+     "peak_at": "",
+     "checked_higher_pct": -0.03,
+     "move_pct": 0.65,
+     "too_coarse": false,
+     "spread_pct": 7.1,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc2-gt2-16t",
+    "setup": "plain",
+    "checked": {
+     "sf": 6.987414089704196,
+     "stress_MPa": 35.778615205927125,
+     "move_mm": 0.0018212448842485844,
+     "mass_kg": 0.00900784307518488,
+     "settled": false,
+     "nodes": 70188,
+     "change_pct": {
+      "vm_max": 33.542129957462464,
+      "umax": 2.0528461949086196
+     },
+     "stop": "node_limit",
+     "s": 31.2,
+     "note": null
+    },
+    "live": {
+     "sf": 13.59780786029816,
+     "stress_MPa": 18.385316410443693,
+     "move_mm": 0.0016578218895256047,
+     "mass_kg": 0.00900784307518488,
+     "nodes": 3765,
+     "t_s": 0.946,
+     "peak_at": "a sharp corner",
+     "checked_higher_pct": 94.6,
+     "move_pct": 9.86,
+     "too_coarse": true,
+     "spread_pct": 34.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 8.620625199570352,
+     "stress_MPa": 29.000216830266545,
+     "move_mm": 0.0017483050908208098,
+     "mass_kg": 0.00900784307518488,
+     "nodes": 10717,
+     "t_s": 3.337,
+     "peak_at": "",
+     "checked_higher_pct": 23.37,
+     "move_pct": 4.17,
+     "too_coarse": true,
+     "spread_pct": 98.3,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc2-gt2-16t",
+    "setup": "judged",
+    "checked": {
+     "sf": 6.987414089704196,
+     "stress_MPa": 35.778615205927125,
+     "move_mm": 0.0018212448842485844,
+     "mass_kg": 0.00900784307518488,
+     "settled": false,
+     "nodes": 70188,
+     "change_pct": {
+      "verdict": 33.542129957462464,
+      "umax": 2.0528461949086196
+     },
+     "stop": "node_limit",
+     "s": 67.8,
+     "note": null
+    },
+    "live": {
+     "sf": 13.59780786029816,
+     "stress_MPa": 18.385316410443693,
+     "move_mm": 0.0016578218895256047,
+     "mass_kg": 0.00900784307518488,
+     "nodes": 3765,
+     "t_s": 1.79,
+     "peak_at": "a sharp corner",
+     "checked_higher_pct": 94.6,
+     "move_pct": 9.86,
+     "too_coarse": true,
+     "spread_pct": 34.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 8.620625199570352,
+     "stress_MPa": 29.000216830266545,
+     "move_mm": 0.0017483050908208098,
+     "mass_kg": 0.00900784307518488,
+     "nodes": 10717,
+     "t_s": 2.981,
+     "peak_at": "",
+     "checked_higher_pct": 23.37,
+     "move_pct": 4.17,
+     "too_coarse": true,
+     "spread_pct": 98.3,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc2-key-ring-18-9mm",
+    "setup": "plain",
+    "checked": {
+     "sf": 1.6926114279963616,
+     "stress_MPa": 147.70076336772635,
+     "move_mm": 2.168603756534692,
+     "mass_kg": 0.0004977784798328779,
+     "settled": false,
+     "nodes": 33814,
+     "change_pct": {
+      "vm_max": -2.8905369160639016,
+      "umax": 0.014312093874302434
+     },
+     "stop": "pass_cap",
+     "s": 27.2,
+     "note": null
+    },
+    "live": {
+     "sf": 1.476170049675854,
+     "stress_MPa": 169.35718215858427,
+     "move_mm": 1.7407319680086104,
+     "mass_kg": 0.0004977784798328779,
+     "nodes": 2325,
+     "t_s": 0.972,
+     "peak_at": "",
+     "checked_higher_pct": -12.79,
+     "move_pct": 24.58,
+     "too_coarse": true,
+     "spread_pct": 68.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.3240832651713077,
+     "stress_MPa": 188.8098781821364,
+     "move_mm": 2.1413896444385827,
+     "mass_kg": 0.0004977784798328779,
+     "nodes": 4809,
+     "t_s": 2.623,
+     "peak_at": "",
+     "checked_higher_pct": -21.77,
+     "move_pct": 1.27,
+     "too_coarse": true,
+     "spread_pct": 34.7,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc2-key-ring-18-9mm",
+    "setup": "judged",
+    "checked": {
+     "sf": 1.6926114279963616,
+     "stress_MPa": 147.70076336772635,
+     "move_mm": 2.168603756534692,
+     "mass_kg": 0.0004977784798328779,
+     "settled": false,
+     "nodes": 33814,
+     "change_pct": {
+      "verdict": -2.8905369160639016,
+      "umax": 0.014312093874302434
+     },
+     "stop": "pass_cap",
+     "s": 155.9,
+     "note": null
+    },
+    "live": {
+     "sf": 1.476170049675854,
+     "stress_MPa": 169.35718215858427,
+     "move_mm": 1.7407319680086104,
+     "mass_kg": 0.0004977784798328779,
+     "nodes": 2325,
+     "t_s": 0.905,
+     "peak_at": "",
+     "checked_higher_pct": -12.79,
+     "move_pct": 24.58,
+     "too_coarse": true,
+     "spread_pct": 68.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 1.3240832651713077,
+     "stress_MPa": 188.8098781821364,
+     "move_mm": 2.1413896444385827,
+     "mass_kg": 0.0004977784798328779,
+     "nodes": 4809,
+     "t_s": 2.6,
+     "peak_at": "",
+     "checked_higher_pct": -21.77,
+     "move_pct": 1.27,
+     "too_coarse": true,
+     "spread_pct": 34.7,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc2-nema-17-stepper-motor-47mm",
+    "setup": "plain",
+    "checked": {
+     "sf": 4.359891619453226,
+     "stress_MPa": 57.34087491637063,
+     "move_mm": 0.01873318746342971,
+     "mass_kg": 0.6384116814008597,
+     "settled": false,
+     "nodes": 75574,
+     "change_pct": {
+      "vm_max": -6.27772354837024,
+      "umax": 1.1281760706342903
+     },
+     "stop": "node_limit",
+     "s": 15.7,
+     "note": null
+    },
+    "live": {
+     "sf": 4.689196560327975,
+     "stress_MPa": 53.3140372308288,
+     "move_mm": 0.0179248042690869,
+     "mass_kg": 0.6384116814008597,
+     "nodes": 6051,
+     "t_s": 1.774,
+     "peak_at": "",
+     "checked_higher_pct": 7.55,
+     "move_pct": 4.51,
+     "too_coarse": true,
+     "spread_pct": 80.1,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 4.028777920217474,
+     "stress_MPa": 62.05355692241905,
+     "move_mm": 0.01866382061581243,
+     "mass_kg": 0.6384116814008597,
+     "nodes": 7336,
+     "t_s": 3.757,
+     "peak_at": "",
+     "checked_higher_pct": -7.59,
+     "move_pct": 0.37,
+     "too_coarse": false,
+     "spread_pct": 3.7,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc2-nema-17-stepper-motor-47mm",
+    "setup": "judged",
+    "checked": {
+     "sf": 25.468108427270987,
+     "stress_MPa": 9.816198196027099,
+     "move_mm": 0.01873318746342971,
+     "mass_kg": 0.6384116814008597,
+     "settled": false,
+     "nodes": 75574,
+     "change_pct": {
+      "verdict": -2.287567606155261,
+      "umax": 1.1281760706342903
+     },
+     "stop": "node_limit",
+     "s": 70.3,
+     "note": null
+    },
+    "live": {
+     "sf": 20.6757505597835,
+     "stress_MPa": 12.091459474572893,
+     "move_mm": 0.0179248042690869,
+     "mass_kg": 0.6384116814008597,
+     "nodes": 6051,
+     "t_s": 0.261,
+     "peak_at": "",
+     "checked_higher_pct": -18.82,
+     "move_pct": 4.51,
+     "too_coarse": true,
+     "spread_pct": 54.0,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 30.179228085416927,
+     "stress_MPa": 8.283843420130546,
+     "move_mm": 0.018551119385730442,
+     "mass_kg": 0.6384116814008597,
+     "nodes": 9104,
+     "t_s": 3.794,
+     "peak_at": "",
+     "checked_higher_pct": 18.5,
+     "move_pct": 0.98,
+     "too_coarse": false,
+     "spread_pct": 22.6,
+     "names_pct": 6,
+     "holds": false
+    }
+   },
+   {
+    "part": "fc2-slab-adjustable-scaffolder",
+    "setup": "judged",
+    "checked": {
+     "sf": 0.306051086626929,
+     "stress_MPa": 816.8570899561802,
+     "move_mm": 116.79142303256266,
+     "mass_kg": 116.27620798508386,
+     "settled": true,
+     "nodes": 12949,
+     "change_pct": {
+      "verdict": -0.03043674881306746,
+      "umax": 0.27260714485004556
+     },
+     "stop": null,
+     "s": 23.2,
+     "note": null
+    },
+    "live": {
+     "sf": 0.2928719841539451,
+     "stress_MPa": 853.615277412776,
+     "move_mm": 113.99779838531107,
+     "mass_kg": 116.27620798508386,
+     "nodes": 3545,
+     "t_s": 5.947,
+     "peak_at": "a support",
+     "checked_higher_pct": -4.31,
+     "move_pct": 2.45,
+     "too_coarse": false,
+     "spread_pct": 14.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 0.2959159899627601,
+     "stress_MPa": 844.8343735377786,
+     "move_mm": 116.52153967830424,
+     "mass_kg": 116.27620798508386,
+     "nodes": 4899,
+     "t_s": 11.487,
+     "peak_at": "a support",
+     "checked_higher_pct": -3.31,
+     "move_pct": 0.23,
+     "too_coarse": false,
+     "spread_pct": 6.6,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "fc2-sm-s4303r-big-rounded-horn",
+    "setup": "judged",
+    "checked": {
+     "sf": 39.994237049291776,
+     "stress_MPa": 6.25090059079967,
+     "move_mm": 0.0001885684766860497,
+     "mass_kg": 0.027114443739530623,
+     "settled": false,
+     "nodes": 137873,
+     "change_pct": {
+      "verdict": 2.200235523007077,
+      "umax": 2.0179314762452494
+     },
+     "stop": "pass_cap",
+     "s": 92.5,
+     "note": null
+    },
+    "live": {
+     "sf": 34.60536803000356,
+     "stress_MPa": 7.224312707301506,
+     "move_mm": 0.0002131243357462737,
+     "mass_kg": 0.027114443739530623,
+     "nodes": 8574,
+     "t_s": 3.836,
+     "peak_at": "",
+     "checked_higher_pct": -13.47,
+     "move_pct": -11.52,
+     "too_coarse": false,
+     "spread_pct": 19.1,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 40.53446719511879,
+     "stress_MPa": 6.167590628404887,
+     "move_mm": 0.00018058211763722422,
+     "mass_kg": 0.027114443739530623,
+     "nodes": 15885,
+     "t_s": 14.065,
+     "peak_at": "",
+     "checked_higher_pct": 1.35,
+     "move_pct": 4.42,
+     "too_coarse": false,
+     "spread_pct": 4.6,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc2-t-type-square-nut-20s-m5",
+    "setup": "judged",
+    "checked": {
+     "sf": 74.31236176652553,
+     "stress_MPa": 3.3641778306743855,
+     "move_mm": 8.425112295388114e-05,
+     "mass_kg": 0.002891699013782636,
+     "settled": false,
+     "nodes": 72499,
+     "change_pct": {
+      "verdict": -5.413367891841547,
+      "umax": 0.5481837798419154
+     },
+     "stop": "node_limit",
+     "s": 42.6,
+     "note": null
+    },
+    "live": {
+     "sf": 89.00081676178223,
+     "stress_MPa": 2.8089629859144427,
+     "move_mm": 8.092391759441024e-05,
+     "mass_kg": 0.002891699013782636,
+     "nodes": 3577,
+     "t_s": 1.237,
+     "peak_at": "a support",
+     "checked_higher_pct": 19.77,
+     "move_pct": 4.11,
+     "too_coarse": true,
+     "spread_pct": 52.6,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 75.63333465712424,
+     "stress_MPa": 3.30542083240609,
+     "move_mm": 8.315997059215509e-05,
+     "mass_kg": 0.002891699013782636,
+     "nodes": 8525,
+     "t_s": 3.753,
+     "peak_at": "",
+     "checked_higher_pct": 1.78,
+     "move_pct": 1.31,
+     "too_coarse": false,
+     "spread_pct": 0.6,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc2-xtal-through-hole",
+    "setup": "plain",
+    "checked": {
+     "sf": 45.36564638305706,
+     "stress_MPa": 5.510777866781785,
+     "move_mm": 4.761901208510219e-05,
+     "mass_kg": 0.0010697797174808773,
+     "settled": true,
+     "nodes": 49646,
+     "change_pct": {
+      "vm_max": -0.853987133964329,
+      "umax": 0.6347816119152583
+     },
+     "stop": null,
+     "s": 20.2,
+     "note": null
+    },
+    "live": {
+     "sf": 65.40359903910644,
+     "stress_MPa": 3.8224196171608043,
+     "move_mm": 4.6401265761773196e-05,
+     "mass_kg": 0.0010697797174808773,
+     "nodes": 4080,
+     "t_s": 2.38,
+     "peak_at": "a support",
+     "checked_higher_pct": 44.17,
+     "move_pct": 2.62,
+     "too_coarse": true,
+     "spread_pct": 38.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 46.22796566684854,
+     "stress_MPa": 5.407981865385923,
+     "move_mm": 4.7451142514994045e-05,
+     "mass_kg": 0.0010697797174808773,
+     "nodes": 11853,
+     "t_s": 15.836,
+     "peak_at": "",
+     "checked_higher_pct": 1.9,
+     "move_pct": 0.35,
+     "too_coarse": false,
+     "spread_pct": 20.7,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "fc2-xtal-through-hole",
+    "setup": "judged",
+    "checked": {
+     "sf": 96.58109424021575,
+     "stress_MPa": 2.5884983180890657,
+     "move_mm": 4.761901208510219e-05,
+     "mass_kg": 0.0010697797174808773,
+     "settled": true,
+     "nodes": 49646,
+     "change_pct": {
+      "verdict": 0.34162702529458855,
+      "umax": 0.6347816119152583
+     },
+     "stop": null,
+     "s": 48.2,
+     "note": null
+    },
+    "live": {
+     "sf": 98.43739501150583,
+     "stress_MPa": 2.5396852483832877,
+     "move_mm": 4.6401265761773196e-05,
+     "mass_kg": 0.0010697797174808773,
+     "nodes": 4080,
+     "t_s": 4.566,
+     "peak_at": "",
+     "checked_higher_pct": 1.92,
+     "move_pct": 2.62,
+     "too_coarse": false,
+     "spread_pct": 6.9,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 96.68461279281522,
+     "stress_MPa": 2.5857268574444547,
+     "move_mm": 4.74503265328004e-05,
+     "mass_kg": 0.0010697797174808773,
+     "nodes": 8839,
+     "t_s": 17.269,
+     "peak_at": "",
+     "checked_higher_pct": 0.11,
+     "move_pct": 0.36,
+     "too_coarse": false,
+     "spread_pct": 2.1,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "kcl-68095k348-flange",
+    "setup": "judged",
+    "checked": {
+     "sf": 191.4703549197274,
+     "stress_MPa": 1.3056851547844612,
+     "move_mm": 0.00013437726987630759,
+     "mass_kg": 2.0598598719579155,
+     "settled": true,
+     "nodes": 25132,
+     "change_pct": {
+      "verdict": 1.3221323585747902,
+      "umax": 1.6245360757186855
+     },
+     "stop": null,
+     "s": 60.4,
+     "note": null
+    },
+    "live": {
+     "sf": 198.4764440164813,
+     "stress_MPa": 1.2595953199324763,
+     "move_mm": 0.00012946908184292496,
+     "mass_kg": 2.0598598719579155,
+     "nodes": 4209,
+     "t_s": 0.431,
+     "peak_at": "",
+     "checked_higher_pct": 3.66,
+     "move_pct": 3.79,
+     "too_coarse": false,
+     "spread_pct": 14.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 195.4901467746962,
+     "stress_MPa": 1.278836832058481,
+     "move_mm": 0.00013459884656834918,
+     "mass_kg": 2.0598598719579155,
+     "nodes": 7034,
+     "t_s": 2.652,
+     "peak_at": "a support",
+     "checked_higher_pct": 2.1,
+     "move_pct": -0.16,
+     "too_coarse": false,
+     "spread_pct": 0.8,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "kcl-95479a127-hex-nut",
+    "setup": "judged",
+    "checked": {
+     "sf": 26.311986573345603,
+     "stress_MPa": 9.501373045441326,
+     "move_mm": 0.0005090785120001176,
+     "mass_kg": 0.034006827656878846,
+     "settled": false,
+     "nodes": 64922,
+     "change_pct": {
+      "verdict": 10.20132402428815,
+      "umax": 0.7133366800349483
+     },
+     "stop": "node_limit",
+     "s": 76.3,
+     "note": null
+    },
+    "live": {
+     "sf": 36.73119526003875,
+     "stress_MPa": 6.806203779379442,
+     "move_mm": 0.00047306888405371255,
+     "mass_kg": 0.034006827656878846,
+     "nodes": 3928,
+     "t_s": 9.336,
+     "peak_at": "",
+     "checked_higher_pct": 39.6,
+     "move_pct": 7.61,
+     "too_coarse": false,
+     "spread_pct": 1.9,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 34.31016264503845,
+     "stress_MPa": 7.286470850820993,
+     "move_mm": 0.0004900451603399136,
+     "mass_kg": 0.034006827656878846,
+     "nodes": 8005,
+     "t_s": 26.236,
+     "peak_at": "",
+     "checked_higher_pct": 30.4,
+     "move_pct": 3.88,
+     "too_coarse": false,
+     "spread_pct": 2.7,
+     "names_pct": 6,
+     "holds": false
+    }
+   },
+   {
+    "part": "mini-mini-heatsink",
+    "setup": "judged",
+    "checked": {
+     "sf": 85.25364792513741,
+     "stress_MPa": 2.932425838475897,
+     "move_mm": 0.0001400502105045544,
+     "mass_kg": 0.07899692351000163,
+     "settled": true,
+     "nodes": 46385,
+     "change_pct": {
+      "verdict": 0.8960114990556267,
+      "umax": 1.5588715363282324
+     },
+     "stop": null,
+     "s": 63.9,
+     "note": null
+    },
+    "live": {
+     "sf": 97.6338387708014,
+     "stress_MPa": 2.5605876317829015,
+     "move_mm": 0.00013198821089176866,
+     "mass_kg": 0.07899692351000163,
+     "nodes": 9721,
+     "t_s": 1.256,
+     "peak_at": "a support",
+     "checked_higher_pct": 14.52,
+     "move_pct": 6.11,
+     "too_coarse": true,
+     "spread_pct": 54.4,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 84.05138513481201,
+     "stress_MPa": 2.974370970793867,
+     "move_mm": 0.00013951507954848466,
+     "mass_kg": 0.07899692351000163,
+     "nodes": 11031,
+     "t_s": 4.772,
+     "peak_at": "",
+     "checked_higher_pct": -1.41,
+     "move_pct": 0.38,
+     "too_coarse": true,
+     "spread_pct": 47.5,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "mini-mini-steel-sheet",
+    "setup": "judged",
+    "checked": {
+     "sf": 107.68679202643048,
+     "stress_MPa": 2.3215474738874233,
+     "move_mm": 2.6536497804570624e-05,
+     "mass_kg": 0.4022213453127645,
+     "settled": false,
+     "nodes": 39216,
+     "change_pct": {
+      "verdict": -3.76070440394618,
+      "umax": -2.4364653267440195
+     },
+     "stop": "stalled",
+     "s": 14.6,
+     "note": null
+    },
+    "live": {
+     "sf": 108.1255061117572,
+     "stress_MPa": 2.3121279057098985,
+     "move_mm": 2.695114359228675e-05,
+     "mass_kg": 0.4022213453127645,
+     "nodes": 3654,
+     "t_s": 5.302,
+     "peak_at": "a support",
+     "checked_higher_pct": 0.41,
+     "move_pct": -1.54,
+     "too_coarse": false,
+     "spread_pct": 29.0,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": null
+   },
+   {
+    "part": "mini-mini-x-carriage",
+    "setup": "judged",
+    "checked": {
+     "sf": 28.41181531006771,
+     "stress_MPa": 8.799156170475761,
+     "move_mm": 0.001052884355530084,
+     "mass_kg": 0.15814080775448733,
+     "settled": false,
+     "nodes": 94778,
+     "change_pct": {
+      "verdict": -6.697222299991957,
+      "umax": 5.346623803066297
+     },
+     "stop": "node_limit",
+     "s": 54.6,
+     "note": null
+    },
+    "live": {
+     "sf": 31.78318305126935,
+     "stress_MPa": 7.865794926729831,
+     "move_mm": 0.0009371681461157331,
+     "mass_kg": 0.15814080775448733,
+     "nodes": 21270,
+     "t_s": 0.453,
+     "peak_at": "a support",
+     "checked_higher_pct": 11.87,
+     "move_pct": 12.35,
+     "too_coarse": false,
+     "spread_pct": 9.0,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 26.218556746512103,
+     "stress_MPa": 9.535231188240669,
+     "move_mm": 0.0010111603320374074,
+     "mass_kg": 0.15814080775448733,
+     "nodes": 23396,
+     "t_s": 3.396,
+     "peak_at": "",
+     "checked_higher_pct": -7.72,
+     "move_pct": 4.13,
+     "too_coarse": true,
+     "spread_pct": 57.4,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "mini-mini-z-bottom-cable-cover",
+    "setup": "judged",
+    "checked": {
+     "sf": 35.85079156620956,
+     "stress_MPa": 6.973346726202622,
+     "move_mm": 0.00085521986428111,
+     "mass_kg": 0.050313166148999375,
+     "settled": true,
+     "nodes": 37472,
+     "change_pct": {
+      "verdict": -0.42818512123443675,
+      "umax": 0.8335594537037583
+     },
+     "stop": null,
+     "s": 28.7,
+     "note": null
+    },
+    "live": {
+     "sf": 24.38503269466576,
+     "stress_MPa": 10.252190478083207,
+     "move_mm": 0.0008062559431408862,
+     "mass_kg": 0.050313166148999375,
+     "nodes": 3896,
+     "t_s": 0.161,
+     "peak_at": "a support",
+     "checked_higher_pct": -31.98,
+     "move_pct": 6.07,
+     "too_coarse": false,
+     "spread_pct": 16.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 36.2883411489197,
+     "stress_MPa": 6.889265038984635,
+     "move_mm": 0.00085196361681823,
+     "mass_kg": 0.050313166148999375,
+     "nodes": 7935,
+     "t_s": 6.832,
+     "peak_at": "",
+     "checked_higher_pct": 1.22,
+     "move_pct": 0.38,
+     "too_coarse": false,
+     "spread_pct": 19.3,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "mini-mini-z-bottom-cover",
+    "setup": "judged",
+    "checked": {
+     "sf": 152.08192042335583,
+     "stress_MPa": 1.6438508884163625,
+     "move_mm": 4.051927784575851e-05,
+     "mass_kg": 0.19593344009997973,
+     "settled": false,
+     "nodes": 114984,
+     "change_pct": {
+      "verdict": -1.3937243751689699,
+      "umax": 8.235905133228183
+     },
+     "stop": "pass_cap",
+     "s": 68.3,
+     "note": null
+    },
+    "live": {
+     "sf": 156.28778416774426,
+     "stress_MPa": 1.5996131836617127,
+     "move_mm": 3.067669856967069e-05,
+     "mass_kg": 0.19593344009997973,
+     "nodes": 8530,
+     "t_s": 0.441,
+     "peak_at": "",
+     "checked_higher_pct": 2.77,
+     "move_pct": 32.08,
+     "too_coarse": false,
+     "spread_pct": 28.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 169.9085367795459,
+     "stress_MPa": 1.4713798655353716,
+     "move_mm": 3.5733350767544654e-05,
+     "mass_kg": 0.19593344009997973,
+     "nodes": 11928,
+     "t_s": 3.634,
+     "peak_at": "",
+     "checked_higher_pct": 11.72,
+     "move_pct": 13.39,
+     "too_coarse": false,
+     "spread_pct": 28.5,
+     "names_pct": 6,
+     "holds": false
+    }
+   },
+   {
+    "part": "occwl-example",
+    "setup": "plain",
+    "checked": {
+     "sf": 53.55436348515707,
+     "stress_MPa": 4.668153698984567,
+     "move_mm": 4.650310903349744e-05,
+     "mass_kg": 7.499537057610562e-05,
+     "settled": false,
+     "nodes": 122452,
+     "change_pct": {
+      "vm_max": -16.27323968142772,
+      "umax": 1.9436141615291502
+     },
+     "stop": "stalled",
+     "s": 187.4,
+     "note": null
+    },
+    "live": {
+     "sf": 20.04950310428391,
+     "stress_MPa": 12.469136950660056,
+     "move_mm": 4.647368570794945e-05,
+     "mass_kg": 7.499537057610562e-05,
+     "nodes": 3840,
+     "t_s": 4.767,
+     "peak_at": "",
+     "checked_higher_pct": -62.56,
+     "move_pct": 0.06,
+     "too_coarse": true,
+     "spread_pct": 39.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 46.55668813617679,
+     "stress_MPa": 5.3697977671598585,
+     "move_mm": 4.628484076847991e-05,
+     "mass_kg": 7.499537057610562e-05,
+     "nodes": 4862,
+     "t_s": 12.027,
+     "peak_at": "",
+     "checked_higher_pct": -13.07,
+     "move_pct": 0.47,
+     "too_coarse": true,
+     "spread_pct": 60.2,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "odri-motor-antigravity-4004-custom-shaft",
+    "setup": "judged",
+    "checked": {
+     "sf": 378.42196240360084,
+     "stress_MPa": 0.6606381892110318,
+     "move_mm": 1.0369600434141868e-05,
+     "mass_kg": 0.003243934561184074,
+     "settled": true,
+     "nodes": 99574,
+     "change_pct": {
+      "verdict": -1.9219263113196994,
+      "umax": 0.0733308112212061
+     },
+     "stop": null,
+     "s": 55.1,
+     "note": null
+    },
+    "live": {
+     "sf": 276.9999269759477,
+     "stress_MPa": 0.9025273137408005,
+     "move_mm": 1.066689917164663e-05,
+     "mass_kg": 0.003243934561184074,
+     "nodes": 3868,
+     "t_s": 0.337,
+     "peak_at": "a support",
+     "checked_higher_pct": -26.8,
+     "move_pct": -2.79,
+     "too_coarse": true,
+     "spread_pct": 49.5,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 345.4388415682445,
+     "stress_MPa": 0.7237171097061194,
+     "move_mm": 1.0605307180369492e-05,
+     "mass_kg": 0.003243934561184074,
+     "nodes": 4651,
+     "t_s": 1.116,
+     "peak_at": "a support",
+     "checked_higher_pct": -8.72,
+     "move_pct": -2.22,
+     "too_coarse": false,
+     "spread_pct": 8.8,
+     "names_pct": null,
+     "holds": null
+    }
+   },
+   {
+    "part": "v0-hotend-mount-dragonfly-bmo",
+    "setup": "plain",
+    "checked": {
+     "sf": 152.81065443099328,
+     "stress_MPa": 1.636011578714204,
+     "move_mm": 4.5807315374075356e-05,
+     "mass_kg": 0.05977110037635003,
+     "settled": false,
+     "nodes": 84662,
+     "change_pct": {
+      "vm_max": 5.057503330380841,
+      "umax": 1.025152810938823
+     },
+     "stop": "node_limit",
+     "s": 17.1,
+     "note": null
+    },
+    "live": {
+     "sf": 228.4133121672071,
+     "stress_MPa": 1.0945071354553566,
+     "move_mm": 3.8221149858945896e-05,
+     "mass_kg": 0.05977110037635003,
+     "nodes": 10139,
+     "t_s": 1.295,
+     "peak_at": "",
+     "checked_higher_pct": 49.47,
+     "move_pct": 19.85,
+     "too_coarse": false,
+     "spread_pct": 21.7,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 159.68956846474865,
+     "stress_MPa": 1.5655374512154645,
+     "move_mm": 4.519456720303891e-05,
+     "mass_kg": 0.05977110037635003,
+     "nodes": 15012,
+     "t_s": 4.614,
+     "peak_at": "",
+     "checked_higher_pct": 4.5,
+     "move_pct": 1.36,
+     "too_coarse": false,
+     "spread_pct": 22.8,
+     "names_pct": 6,
+     "holds": true
+    }
+   },
+   {
+    "part": "v0-hotend-mount-dragonfly-bmo",
+    "setup": "judged",
+    "checked": {
+     "sf": 332.8247532654469,
+     "stress_MPa": 0.7511460537330006,
+     "move_mm": 4.5807315374075356e-05,
+     "mass_kg": 0.05977110037635003,
+     "settled": false,
+     "nodes": 84662,
+     "change_pct": {
+      "verdict": 15.632690092731893,
+      "umax": 1.025152810938823
+     },
+     "stop": "node_limit",
+     "s": 64.2,
+     "note": null
+    },
+    "live": {
+     "sf": 380.0947790616688,
+     "stress_MPa": 0.6577306865860384,
+     "move_mm": 3.8221149858945896e-05,
+     "mass_kg": 0.05977110037635003,
+     "nodes": 10139,
+     "t_s": 0.974,
+     "peak_at": "",
+     "checked_higher_pct": 14.2,
+     "move_pct": 19.85,
+     "too_coarse": false,
+     "spread_pct": 21.8,
+     "names_pct": null,
+     "holds": null
+    },
+    "refined": {
+     "sf": 342.84439347405385,
+     "stress_MPa": 0.7291937822483884,
+     "move_mm": 4.5068507936362834e-05,
+     "mass_kg": 0.05977110037635003,
+     "nodes": 14045,
+     "t_s": 4.962,
+     "peak_at": "",
+     "checked_higher_pct": 3.01,
+     "move_pct": 1.64,
+     "too_coarse": false,
+     "spread_pct": 25.5,
+     "names_pct": 6,
+     "holds": true
+    }
+   }
+  ]
+ },
+ "uploads": [
+  {
+   "part": "brep-127460-0dbc2c47-0",
+   "opened": true,
+   "open_s": 8.75,
+   "faces": 11,
+   "solids": 1,
+   "live_s": 119.087,
+   "refined_s": 405.583,
+   "message": null
+  },
+  {
+   "part": "brep-138756-a39897f4-0",
+   "opened": true,
+   "open_s": 6.3,
+   "faces": 19,
+   "solids": 1,
+   "live_s": 6.277,
+   "refined_s": 13.784,
+   "message": null
+  },
+  {
+   "part": "case-sheet-05",
+   "opened": true,
+   "open_s": 7.36,
+   "faces": 57,
+   "solids": 1,
+   "live_s": 7.825,
+   "refined_s": 23.473,
+   "message": null
+  },
+  {
+   "part": "case-sheet-07",
+   "opened": true,
+   "open_s": 4.95,
+   "faces": 12,
+   "solids": 1,
+   "live_s": 3.288,
+   "refined_s": 4.713,
+   "message": null
+  },
+  {
+   "part": "case-sheet-11",
+   "opened": true,
+   "open_s": 4.06,
+   "faces": 12,
+   "solids": 1,
+   "live_s": 2.459,
+   "refined_s": 4.01,
+   "message": null
+  },
+  {
+   "part": "case-sheet-13",
+   "opened": true,
+   "open_s": 6.18,
+   "faces": 15,
+   "solids": 1,
+   "live_s": 3.324,
+   "refined_s": null,
+   "message": null
+  },
+  {
+   "part": "case-sheet-15",
+   "opened": true,
+   "open_s": 6.49,
+   "faces": 32,
+   "solids": 1,
+   "live_s": 3.162,
+   "refined_s": 4.551,
+   "message": null
+  },
+  {
+   "part": "case-sheet-18",
+   "opened": true,
+   "open_s": 7.26,
+   "faces": 58,
+   "solids": 1,
+   "live_s": 46.155,
+   "refined_s": 135.452,
+   "message": null
+  },
+  {
+   "part": "fc2-futaba3003-horn-bolt-short-version",
+   "opened": true,
+   "open_s": 6.83,
+   "faces": 21,
+   "solids": 1,
+   "live_s": 16.857,
+   "refined_s": 27.01,
+   "message": null
+  },
+  {
+   "part": "fc2-gt2-16t",
+   "opened": true,
+   "open_s": 7.01,
+   "faces": 117,
+   "solids": 1,
+   "live_s": 6.234,
+   "refined_s": 10.951,
+   "message": null
+  },
+  {
+   "part": "fc2-key-ring-18-9mm",
+   "opened": true,
+   "open_s": 19.71,
+   "faces": 4,
+   "solids": 1,
+   "live_s": 25.674,
+   "refined_s": 30.394,
+   "message": null
+  },
+  {
+   "part": "fc2-nema-17-stepper-motor-47mm",
+   "opened": true,
+   "open_s": 6.51,
+   "faces": 62,
+   "solids": 1,
+   "live_s": 4.265,
+   "refined_s": 7.55,
+   "message": null
+  },
+  {
+   "part": "fc2-oven-builtin",
+   "opened": true,
+   "open_s": 9.32,
+   "faces": 43,
+   "solids": 1,
+   "live_s": 4.01,
+   "refined_s": 5.86,
+   "message": null
+  },
+  {
+   "part": "fc2-slab-adjustable-scaffolder",
+   "opened": true,
+   "open_s": 7.79,
+   "faces": 31,
+   "solids": 1,
+   "live_s": 9.959,
+   "refined_s": 15.815,
+   "message": null
+  },
+  {
+   "part": "fc2-sm-s4303r-big-rounded-horn",
+   "opened": true,
+   "open_s": 6.88,
+   "faces": 76,
+   "solids": 1,
+   "live_s": 13.809,
+   "refined_s": 24.932,
+   "message": null
+  },
+  {
+   "part": "fc2-t-type-square-nut-20s-m5",
+   "opened": true,
+   "open_s": 5.55,
+   "faces": 42,
+   "solids": 1,
+   "live_s": 3.188,
+   "refined_s": 5.527,
+   "message": null
+  },
+  {
+   "part": "fc2-wallhungtoilet",
+   "opened": true,
+   "open_s": 6.17,
+   "faces": 27,
+   "solids": 1,
+   "live_s": 3.056,
+   "refined_s": 5.182,
+   "message": null
+  },
+  {
+   "part": "fc2-xtal-through-hole",
+   "opened": true,
+   "open_s": 7.39,
+   "faces": 26,
+   "solids": 1,
+   "live_s": 8.94,
+   "refined_s": 20.362,
+   "message": null
+  },
+  {
+   "part": "kcl-68095k348-flange",
+   "opened": true,
+   "open_s": 12.73,
+   "faces": 28,
+   "solids": 1,
+   "live_s": 3.956,
+   "refined_s": 5.583,
+   "message": null
+  },
+  {
+   "part": "kcl-95479a127-hex-nut",
+   "opened": true,
+   "open_s": 17.43,
+   "faces": 50,
+   "solids": 1,
+   "live_s": 11.638,
+   "refined_s": 17.02,
+   "message": null
+  },
+  {
+   "part": "mini-mini-heatsink",
+   "opened": true,
+   "open_s": 8.6,
+   "faces": 123,
+   "solids": 1,
+   "live_s": 9.156,
+   "refined_s": 14.935,
+   "message": null
+  },
+  {
+   "part": "mini-mini-steel-sheet",
+   "opened": true,
+   "open_s": 6.48,
+   "faces": 28,
+   "solids": 1,
+   "live_s": 76.84,
+   "refined_s": 93.101,
+   "message": null
+  },
+  {
+   "part": "mini-mini-x-carriage",
+   "opened": true,
+   "open_s": 8.19,
+   "faces": 430,
+   "solids": 1,
+   "live_s": 7.267,
+   "refined_s": 13.194,
+   "message": null
+  },
+  {
+   "part": "mini-mini-z-bottom-cable-cover",
+   "opened": true,
+   "open_s": 7.92,
+   "faces": 83,
+   "solids": 1,
+   "live_s": 4.561,
+   "refined_s": 6.137,
+   "message": null
+  },
+  {
+   "part": "mini-mini-z-bottom-cover",
+   "opened": true,
+   "open_s": 13.81,
+   "faces": 192,
+   "solids": 1,
+   "live_s": 9.546,
+   "refined_s": 17.654,
+   "message": null
+  },
+  {
+   "part": "mk3-extruder-cover",
+   "opened": true,
+   "open_s": 11.67,
+   "faces": 230,
+   "solids": 1,
+   "live_s": null,
+   "refined_s": null,
+   "message": "[mesh] ERROR: Faces of this shape run into each other, so no mesh can be made. Repair the shape in your CAD program and bring it in again, or set a smaller element size and try again."
+  },
+  {
+   "part": "occwl-example",
+   "opened": true,
+   "open_s": 21.78,
+   "faces": 141,
+   "solids": 1,
+   "live_s": 7.634,
+   "refined_s": 16.875,
+   "message": null
+  },
+  {
+   "part": "odri-motor-antigravity-4004-custom-shaft",
+   "opened": true,
+   "open_s": 4.23,
+   "faces": 15,
+   "solids": 1,
+   "live_s": 0.621,
+   "refined_s": 1.457,
+   "message": null
+  },
+  {
+   "part": "v0-fs-hotend-mount-drop-effect-xg",
+   "opened": true,
+   "open_s": 6.16,
+   "faces": 240,
+   "solids": 1,
+   "live_s": 4.919,
+   "refined_s": 8.772,
+   "message": null
+  },
+  {
+   "part": "v0-hotend-mount-dragonfly-bmo",
+   "opened": true,
+   "open_s": 7.12,
+   "faces": 155,
+   "solids": 1,
+   "live_s": 6.812,
+   "refined_s": 10.181,
+   "message": null
+  }
+ ]
+}

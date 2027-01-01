@@ -1,0 +1,48 @@
+{
+ "name": "prestress-compressed-beam",
+ "type": "preloaded-modal",
+ "title": "Compressed beam at half its buckling load: f1 drops",
+ "tests": "natural frequencies on top of a static axial preload (stress stiffening)",
+ "analysis": "modal",
+ "needs": [
+  "preloaded modal"
+ ],
+ "geometry": "200 x 10 x 2 mm, simply supported: uz=uy=0 on both end faces, ux held at one point",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "axial force -164.5 N on each end face (equal and opposite), then modal",
+ "expected": [
+  {
+   "name": "f1",
+   "value": 80.91997240178091,
+   "unit": "Hz",
+   "tol_pct": 2,
+   "tol_reason": "beam theory and mesh",
+   "at": {
+    "probe": "f1"
+   },
+   "where": "natural frequency of mode 1 (engine probe f1)"
+  },
+  {
+   "name": "f2",
+   "value": 428.19560189690225,
+   "unit": "Hz",
+   "tol_pct": 2,
+   "tol_reason": "as f1; mode 2 bends the same way (flat)",
+   "at": {
+    "probe": "f2"
+   },
+   "where": "natural frequency of mode 2 (engine probe f2)"
+  }
+ ],
+ "source": {
+  "ref": "Blevins table 8-8: f = f0 sqrt(1 + P/(n^2 Pcr)), pinned beam under axial force"
+ },
+ "independent": "beam FE with geometric stiffness",
+ "limits": "Pinned beam theory; P = -Pcr/2, so f1 is 71 % of the unloaded value; a sign error shows immediately."
+}

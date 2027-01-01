@@ -1,0 +1,128 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.0,
+  "yield_MPa": 250,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 5
+ },
+ "mating_parts": [
+  {
+   "name": "TOP",
+   "step": "inputs/top.step",
+   "material": {
+    "name": "steel",
+    "E_MPa": 200000,
+    "nu": 0.0,
+    "yield_MPa": 250,
+    "density_t_mm3": 7.85e-09
+   }
+  }
+ ],
+ "regions": {
+  "X0": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   },
+   "body": "*"
+  },
+  "Y0": {
+   "plane": {
+    "axis": "y",
+    "at": 0
+   },
+   "body": "*"
+  },
+  "FLOOR": {
+   "plane": {
+    "axis": "z",
+    "at": 0
+   }
+  },
+  "LOW": {
+   "plane": {
+    "axis": "z",
+    "at": 10
+   }
+  },
+  "UP": {
+   "plane": {
+    "axis": "z",
+    "at": 10
+   },
+   "body": "TOP"
+  },
+  "LID": {
+   "plane": {
+    "axis": "z",
+    "at": 20
+   },
+   "body": "TOP"
+  }
+ },
+ "connections": [
+  {
+   "name": "C1",
+   "type": "contact",
+   "a": "LOW",
+   "b": "UP",
+   "friction": 0.0
+  }
+ ],
+ "bcs": [
+  {
+   "region": "X0",
+   "dofs": [
+    1
+   ]
+  },
+  {
+   "region": "Y0",
+   "dofs": [
+    2
+   ]
+  },
+  {
+   "region": "FLOOR",
+   "dofs": [
+    3
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "pressure",
+   "region": "LID",
+   "p_MPa": 100
+  }
+ ],
+ "probes": {
+  "uz_top": {
+   "region": "LID",
+   "field": "U",
+   "comp": "uz",
+   "reduce": "mean"
+  },
+  "vm_max": {
+   "region": "ALL",
+   "field": "S",
+   "comp": "mises",
+   "reduce": "max"
+  }
+ },
+ "criteria": {
+  "stress_probe": "vm_max",
+  "sf_required": 2
+ },
+ "convergence": {
+  "probes": [
+   "vm_max"
+  ],
+  "tol_pct": 5
+ }
+}

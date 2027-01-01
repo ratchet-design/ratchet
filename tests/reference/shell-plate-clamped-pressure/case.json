@@ -1,0 +1,46 @@
+{
+ "name": "shell-plate-clamped-pressure",
+ "type": "shell",
+ "title": "Clamped square plate under pressure, shell elements",
+ "tests": "shell bending, clamped edges (all six dofs), pressure on a flat skin",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "200 x 200 x 2 mm, four edges clamped (top skin picked)",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "p=0.01 MPa",
+ "expected": [
+  {
+   "name": "w_centre",
+   "value": 0.138172944,
+   "unit": "mm",
+   "tol_pct": 2,
+   "tol_reason": "mesh",
+   "at": {
+    "probe": "w_centre"
+   },
+   "where": "largest |uz| (the centre)"
+  },
+  {
+   "name": "s_edge",
+   "value": 30.8004,
+   "unit": "MPa",
+   "tol_pct": 5,
+   "tol_reason": "stress at a clamped edge read at nodes",
+   "at": {
+    "probe": "s_edge"
+   },
+   "where": "largest |sxx| along the edge x=0 (its midpoint, outer fibre)"
+  }
+ ],
+ "source": {
+  "ref": "Timoshenko & Woinowsky-Krieger, Theory of Plates and Shells, art. 44, table 35: w = 0.00126 p a^4/D, edge moment 0.0513 p a^2"
+ },
+ "independent": "Ritz solution of the Kirchhoff plate (numerics.plate_ritz)",
+ "limits": "a/t=100 and w/t=0.07: thin and linear. The edge stress is a peak at a corner-free point, sensitive to 8 mm elements."
+}

@@ -1,0 +1,138 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.0,
+  "yield_MPa": 250,
+  "density_t_mm3": 7.85e-09,
+  "plastic_curve": [
+   [
+    250,
+    0
+   ],
+   [
+    350,
+    0.02
+   ]
+  ],
+  "hardening": "kinematic"
+ },
+ "mesh": {
+  "size_mm": 2.5,
+  "split_planes": [
+   {
+    "axis": "z",
+    "at": 0
+   }
+  ]
+ },
+ "nonlinear": {
+  "plasticity": true
+ },
+ "regions": {
+  "X0": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "END": {
+   "plane": {
+    "axis": "x",
+    "at": 50
+   }
+  },
+  "A": {
+   "point": [
+    0,
+    0,
+    0
+   ]
+  },
+  "B": {
+   "point": [
+    0,
+    10,
+    0
+   ]
+  }
+ },
+ "bcs": [
+  {
+   "region": "X0",
+   "dofs": [
+    1
+   ]
+  },
+  {
+   "region": "A",
+   "dofs": [
+    2,
+    3
+   ]
+  },
+  {
+   "region": "B",
+   "dofs": [
+    3
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "name": "s1",
+   "loads": [
+    {
+     "type": "remote",
+     "region": "END",
+     "force": [
+      0,
+      0,
+      0
+     ],
+     "moment": [
+      0,
+      54166.7,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "s2",
+   "loads": [
+    {
+     "type": "remote",
+     "region": "END",
+     "force": [
+      0,
+      0,
+      0
+     ],
+     "moment": [
+      0,
+      -37500.0,
+      0
+     ]
+    }
+   ]
+  }
+ ],
+ "probes": {
+  "uz1": {
+   "region": "END",
+   "field": "U",
+   "comp": "uz",
+   "reduce": "mean",
+   "step": "s1"
+  },
+  "uz2": {
+   "region": "END",
+   "field": "U",
+   "comp": "uz",
+   "reduce": "mean",
+   "step": "s2"
+  }
+ }
+}

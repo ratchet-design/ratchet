@@ -1,0 +1,37 @@
+{
+ "name": "prestress-rotating-cantilever",
+ "type": "preloaded-modal",
+ "title": "Rotating cantilever, flapwise",
+ "tests": "centrifugal stress stiffening; the preload is not uniform",
+ "analysis": "modal",
+ "needs": [
+  "preloaded modal"
+ ],
+ "geometry": "beam 200 x 10 x 2 mm along x from the rotation axis (z), x=0 clamped",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "spin about z at 3 x the beam's bending frequency unit (218.6 rad/s), then modal",
+ "expected": [
+  {
+   "name": "f1",
+   "value": 55.62558827726314,
+   "unit": "Hz",
+   "tol_pct": 2,
+   "tol_reason": "beam theory and mesh",
+   "at": {
+    "probe": "f1"
+   },
+   "where": "natural frequency of mode 1 (engine probe f1)"
+  }
+ ],
+ "source": {
+  "ref": "Euler-Bernoulli rotating beam equation solved by the Frobenius series; matches the tables of Wright et al., J. Appl. Mech. 49 (1982) 197 (paper not opened)"
+ },
+ "independent": "beam FE with the centrifugal tension T(x)",
+ "limits": "The spin softening of in-plane motion does not act on flapwise modes (they move along the axis). Modes 1 and 2 are flapwise."
+}

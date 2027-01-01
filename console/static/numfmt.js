@@ -9,10 +9,7 @@ export const qty = (x, sig = DISPLAY_SIG) => {
   if (n !== 0 && (Math.abs(n) < 1e-3 || Math.abs(n) >= 1e21)) return n.toExponential(sig - 1).replace(/(\.\d*?)0+e/, '$1e').replace('.e', 'e');   // 6.6e-5, not 0.000066
   return n.toLocaleString('en-US', { maximumFractionDigits: 20 });
 };
-// A coordinate or length on screen: the same 4 significant figures, and float noise (-3e-15, 8.000000000000004) reads 0 or 8.
-export const coord = (x) => { const n = Number(x); return Number.isFinite(n) && Math.abs(n) < 1e-6 ? 0 : sig4(x); };
-// A point (x, y, z) on screen: one scale for the three numbers, so 3 significant figures of the largest, and a value under a thousandth of it reads 0
-// (-0.5451, -0.0001186, -2.268 reads -0.545, 0, -2.27): coordinates are for finding a place, not for measuring.
-export const coords = (v) => { const a = (v || []).map(Number), m = Math.max(0, ...a.map((x) => Math.abs(x))); return a.map((x) => (Math.abs(x) < m * 1e-3 || Math.abs(x) < 1e-6 ? 0 : sig4(x, 3))); };
+// The decimals of a safety factor: 2, and more where a factor below the needed one would read as the needed one (1.4996 of 1.5). The rule of contract.shown.
+export const digits = (v, need) => { let d = 2; while (d < 6 && v < need && Number(v).toFixed(d) >= need) d += 1; return d; };
 // A count of things (elements, nodes, mesh points): a whole number, never rounded to significant figures, 4+ digits separated (12,345).
 export const count = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');

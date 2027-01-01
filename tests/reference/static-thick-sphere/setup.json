@@ -1,0 +1,81 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 3.5,
+  "refine": 1.5,
+  "curvature_pts": 20
+ },
+ "regions": {
+  "XSYM": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "YSYM": {
+   "plane": {
+    "axis": "y",
+    "at": 0
+   }
+  },
+  "ZSYM": {
+   "plane": {
+    "axis": "z",
+    "at": 0
+   }
+  },
+  "BORE": {
+   "faces": [
+    5
+   ]
+  }
+ },
+ "bcs": [
+  {
+   "region": "XSYM",
+   "dofs": [
+    1
+   ]
+  },
+  {
+   "region": "YSYM",
+   "dofs": [
+    2
+   ]
+  },
+  {
+   "region": "ZSYM",
+   "dofs": [
+    3
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "pressure",
+   "region": "BORE",
+   "p_MPa": 100
+  }
+ ],
+ "probes": {
+  "mises_bore": {
+   "region": "BORE",
+   "field": "S",
+   "comp": "mises",
+   "reduce": "mean"
+  },
+  "ur_bore": {
+   "region": "BORE",
+   "field": "U",
+   "comp": "umag",
+   "reduce": "mean"
+  }
+ }
+}

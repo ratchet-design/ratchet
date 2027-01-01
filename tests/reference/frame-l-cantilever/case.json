@@ -1,0 +1,57 @@
+{
+ "name": "frame-l-cantilever",
+ "type": "frame",
+ "title": "L-shaped tube cantilever loaded out of its plane: bending and torsion together",
+ "tests": "beam elements in bending and torsion, support reactions",
+ "analysis": "frame",
+ "needs": [],
+ "geometry": "A(0,0,0) - B(400,0,0) - C(400,300,0), tube 30 x 2, A built in",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "500 N in -z at C",
+ "expected": [
+  {
+   "name": "uz_C",
+   "value": -11.127765842236094,
+   "unit": "mm",
+   "tol_pct": 0.5,
+   "tol_reason": "exact beam theory",
+   "at": {
+    "result": [
+     "steps",
+     "static",
+     "displacements",
+     "C",
+     2
+    ]
+   },
+   "where": "vertical displacement of C"
+  },
+  {
+   "name": "torque_A",
+   "value": 150000.0,
+   "unit": "N mm",
+   "tol_pct": 0.5,
+   "tol_reason": "statics",
+   "at": {
+    "result": [
+     "reactions",
+     "static",
+     "A",
+     3
+    ]
+   },
+   "where": "reaction moment about x at A"
+  }
+ ],
+ "source": {
+  "ref": "Castigliano: P a^3/3EI + P b^3/3EI + P a b^2/GJ; Roark, Formulas for Stress and Strain, ch. 8"
+ },
+ "independent": "virtual work integrated numerically along both members",
+ "limits": "Exact in beam theory (no shear deformation in frame.py; with shear it would be 0.4 % more)."
+}

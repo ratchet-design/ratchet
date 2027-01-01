@@ -1,0 +1,133 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 5,
+  "curvature_pts": 0,
+  "local": [
+   {
+    "box": {
+     "x": [
+      -1,
+      30
+     ],
+     "y": [
+      -1,
+      30
+     ]
+    },
+    "size_mm": 2
+   }
+  ]
+ },
+ "regions": {
+  "XSYM": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "YSYM": {
+   "plane": {
+    "axis": "y",
+    "at": 0
+   }
+  },
+  "Z0": {
+   "plane": {
+    "axis": "z",
+    "at": 0
+   }
+  },
+  "BORE": {
+   "cylinder": {
+    "center": [
+     0,
+     0,
+     2.5
+    ],
+    "axis": "z",
+    "radius": 25
+   }
+  },
+  "RIM": {
+   "cylinder": {
+    "center": [
+     0,
+     0,
+     2.5
+    ],
+    "axis": "z",
+    "radius": 100
+   }
+  },
+  "BOREY0": {
+   "and": [
+    "BORE",
+    "YSYM"
+   ]
+  },
+  "RIMY0": {
+   "and": [
+    "RIM",
+    "YSYM"
+   ]
+  }
+ },
+ "bcs": [
+  {
+   "region": "XSYM",
+   "dofs": [
+    1
+   ]
+  },
+  {
+   "region": "YSYM",
+   "dofs": [
+    2
+   ]
+  },
+  {
+   "region": "Z0",
+   "dofs": [
+    3
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "centrifugal",
+   "omega_rad_s": 1000,
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "center": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "probes": {
+  "hoop_bore": {
+   "region": "BOREY0",
+   "field": "S",
+   "comp": "syy",
+   "reduce": "mean"
+  },
+  "ur_rim": {
+   "region": "RIMY0",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "mean"
+  }
+ }
+}

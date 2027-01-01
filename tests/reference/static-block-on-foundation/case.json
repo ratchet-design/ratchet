@@ -1,0 +1,65 @@
+{
+ "name": "static-block-on-foundation",
+ "type": "static",
+ "title": "Block pressed onto an elastic foundation",
+ "tests": "support with a stiffness per area (stiffness_N_per_mm3)",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "20 x 20 x 40 block, foundation of 500 N/mm3 under its base",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "2 MPa on the top, sides held on two symmetry planes",
+ "expected": [
+  {
+   "name": "uz_base",
+   "value": -0.004,
+   "unit": "mm",
+   "tol_pct": 0.1,
+   "tol_reason": "uniform state",
+   "at": {
+    "probe": "uz_base"
+   },
+   "where": "mean uz over the base"
+  },
+  {
+   "name": "uz_top",
+   "value": -0.0044,
+   "unit": "mm",
+   "tol_pct": 0.1,
+   "tol_reason": "uniform state",
+   "at": {
+    "probe": "uz_top"
+   },
+   "where": "mean uz over the top"
+  },
+  {
+   "name": "ground_N",
+   "value": 800.0,
+   "unit": "N",
+   "tol_pct": 0.1,
+   "tol_reason": "statics",
+   "at": {
+    "result": [
+     "levels",
+     "fine",
+     "reactions",
+     "ground",
+     "static",
+     "force"
+    ],
+    "index": 2
+   },
+   "where": "force of the ground"
+  }
+ ],
+ "source": {
+  "ref": "Winkler foundation: settlement = pressure / stiffness per area"
+ },
+ "independent": "two springs in series",
+ "limits": "none: the state is uniform."
+}

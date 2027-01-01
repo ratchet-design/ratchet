@@ -1,9 +1,9 @@
 [workspace]
 name = "ratchet-design"
-version = "0.1.0"
+version = "1.0.0"
 description = "Free, local FEA for mechanical parts, driven by your own AI assistant"
 channels = ["conda-forge"]
-platforms = ["win-64", "linux-64", "osx-64", "osx-arm64"]
+platforms = ["win-64", { name = "linux-64-glibc-2-34", subdir = "linux-64", glibc = "2.34" }, "osx-64", "osx-arm64"]
 license = "GPL-3.0-or-later"
 
 [dependencies]
@@ -24,12 +24,30 @@ gmsh = "*"
 pywebview = ">=6.2.1, <7"
 resvg-py = ">=0.5.0, <0.6"
 
+# Linux: the Ratchet window is GTK with WebKit, from the environment, so no system package is needed for it (desktop.py).
+# WebKit's packages need glibc 2.34, which the linux platform above declares: Ubuntu 22.04, Debian 12, Fedora 35 or
+# newer (installer/linux/install.sh says so)
+[target.linux-64.dependencies]
+gtk3 = "*"
+pygobject = "*"
+libgles = "*"
+libopengl = "*"
+# the two libraries Gmsh takes from the system: with them here, a new Linux needs no package of its own
+libglu = "*"
+xorg-libxft = "*"
+"webkit2gtk4.1" = "*"
+
 [tasks]
 start = "python ratchet.py"
 mcp-stdio = "python mcp_server.py --stdio"
 test = "python run_tests.py"
 bench = "python tests/test_bench.py"
+native = "python solver/native.py"  # builds the Ratchet Solver and the Ratchet Mesher from fastsolve/ and fastmesh/ into native/
 check = "python -c \"import build123d, gmsh, numpy, scipy, matplotlib, shapely, psutil, mcp; print('imports ok')\""
 
+# CalculiX with Intel MKL, built on the user's own PC (solver/mkl/README.md); MKL is for x86-64 only
 [target.win-64.tasks]
-fast-solver = "python solver/windows-mkl/build.py"
+fast-solver = "python solver/mkl/build.py"
+
+[target.linux-64.tasks]
+fast-solver = "python solver/mkl/build.py"

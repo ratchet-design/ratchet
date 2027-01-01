@@ -1,0 +1,33 @@
+{
+ "name": "blocks-in-contact",
+ "order": 4,
+ "title": "Two blocks pressed together",
+ "text": [
+  "Two 10 mm steel cubes on each other with 100 MPa on the top one. They touch but are not joined.",
+  "Contact: the parts can press on each other and can come apart. Use it where parts only lie against each other."
+ ],
+ "analysis": "static",
+ "material": "Structural steel A36 (E 200 GPa, yield 250 MPa; Poisson's ratio 0 as in the textbook)",
+ "reference": "contact-stacked-blocks",
+ "answers": [
+  {
+   "what": "Top face moves",
+   "value": -0.01,
+   "kind": "len",
+   "at": {
+    "probe": "uz_top"
+   }
+  },
+  {
+   "what": "Force between the blocks",
+   "value": 10000.0,
+   "kind": "force",
+   "at": {
+    "connection": "C1",
+    "step": "static",
+    "key": "normal_N"
+   }
+  }
+ ],
+ "source": "uniaxial compression: uz = p * 2H / E, contact force = p * A"
+}

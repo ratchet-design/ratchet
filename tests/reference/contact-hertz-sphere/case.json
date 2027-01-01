@@ -1,0 +1,62 @@
+{
+ "name": "contact-hertz-sphere",
+ "type": "contact",
+ "title": "Sphere pressed on a flat (Hertz)",
+ "tests": "curved contact: surface pressure and the sub-surface stresses",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "steel ball R=10 on a steel block, one quarter modelled; the ball starts 0.001 mm into the block so contact exists from the first increment",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "1000 N on the whole ball (250 N on the quarter)",
+ "expected": [
+  {
+   "name": "p_face",
+   "value": 2705.8310142661485,
+   "unit": "MPa",
+   "tol_pct": 6.0,
+   "tol_reason": "nodal stress averaged over the surface, penalty softening, mesh",
+   "at": {
+    "probe": "p_face",
+    "factor": -1
+   },
+   "where": "mean szz on the block face over x, y in [0.02, 0.15] mm (negated)"
+  },
+  {
+   "name": "sz_depth",
+   "value": 1429.4740865399667,
+   "unit": "MPa",
+   "tol_pct": 5.0,
+   "tol_reason": "mesh",
+   "at": {
+    "probe": "sz_depth",
+    "factor": -1
+   },
+   "where": "mean szz near the axis at depth a (negated)"
+  },
+  {
+   "name": "mises_depth",
+   "value": 1772.5478673095588,
+   "unit": "MPa",
+   "tol_pct": 5.0,
+   "tol_reason": "mesh",
+   "at": {
+    "probe": "mises_depth"
+   },
+   "where": "mean von Mises near the axis at depth 0.48 a, where Huber's maximum lies"
+  }
+ ],
+ "source": {
+  "ref": "Hertz, J. reine angew. Math. 92 (1882); Johnson, Contact Mechanics, sec. 4.2 and table 4.1"
+ },
+ "independent": "Huber's axis stresses integrated for the sub-surface values; pressure integral against the load",
+ "limits": "Half-space theory: a/R = 0.04. a = 0.41 mm with 0.1 mm local elements. Stresses are box averages: nodal contact stress of 10-node tetrahedra oscillates from node to node, so one node (the peak p0) cannot be read.",
+ "mating": {
+  "inputs/block.step": "cad/lower.py"
+ }
+}

@@ -1,0 +1,39 @@
+{
+ "name": "bar-that-yields",
+ "order": 17,
+ "title": "Bar pulled until it yields",
+ "text": [
+  "A steel bar, 100 x 10 x 10 mm, pulled with 30,000 N and let go again. It yields at 25,000 N.",
+  "Past its yield strength metal stays longer for good. The first answer is under load, the other two after it."
+ ],
+ "analysis": "static",
+ "material": "Structural steel A36 (E 200 GPa, yield 250 MPa; Poisson's ratio 0.3 as in the textbook)",
+ "reference": "plasticity-bar-unload",
+ "answers": [
+  {
+   "what": "Longer under load",
+   "value": 1.15,
+   "kind": "len",
+   "at": {
+    "probe": "ux1"
+   }
+  },
+  {
+   "what": "Stays longer by",
+   "value": 1.0,
+   "kind": "len",
+   "at": {
+    "probe": "ux2"
+   }
+  },
+  {
+   "what": "Plastic strain",
+   "value": 0.01,
+   "kind": "ratio",
+   "at": {
+    "probe": "peeq"
+   }
+  }
+ ],
+ "source": "bilinear rate-independent plasticity (Simo and Hughes, Computational Inelasticity, ch. 1)"
+}

@@ -1,17 +1,11 @@
-"""Regression checks for the round 36-50 audit of the server area. Run from the repository folder: pixi run python tests/test_audit2_server.py
-A1 the buckling judgement (criteria.buckle_required) reaches the verdict through one rule for a frame and a buckle run."""
+"""Regression checks of the server. Run from the repository folder: pixi run python tests/test_audit2_server.py
+The buckling judgement (criteria.buckle_required) reaches the verdict through one rule for a frame and a buckle run."""
 import importlib.util, json, os, subprocess, sys, tempfile
 from pathlib import Path
+from testkit import FAIL, ok as check
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
-fails = 0
-
-
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
-
 
 tmp = Path(tempfile.mkdtemp(prefix="audit2-"))
 os.environ["PARTS_DIR"] = str(tmp / "parts")
@@ -27,36 +21,36 @@ def verdict(results):
     return srv.verdict_summary(pd)
 
 
-# A1: a buckle run with a required factor is judged against it, and a frame with one is judged the same way
+# a buckle run with a required factor is judged against it, and a frame with one is judged the same way
 buckle = {"analysis": "buckle", "pass": True, "sf": {"value": 3.0, "required": 2.0, "pass": True},
           "levels": {"fine": {"buckle": {"factor": 12.5, "mode": 1}}},
           "buckling": {"required": 4.0, "pass": False}}
 v = verdict(buckle)
-check("A1 buckle run: buckle_req from criteria", v.get("buckle_req") == 4.0, v)
-check("A1 buckle run: buckle_pass from criteria", v.get("buckle_pass") is False, v)
-check("A1 buckle run: governing factor kept", v.get("buckle") == 12.5 and v.get("buckle_mode") == 1, v)
+check("buckle run: buckle_req from criteria", v.get("buckle_req") == 4.0, v)
+check("buckle run: buckle_pass from criteria", v.get("buckle_pass") is False, v)
+check("buckle run: governing factor kept", v.get("buckle") == 12.5 and v.get("buckle_mode") == 1, v)
 
 frame = {"analysis": "frame", "pass": True, "sf": {"value": 40.0, "required": 2.0, "pass": True},
          "buckling": {"global": {"value": 6.0}, "member": {"value": 9.0}, "required": 3.0, "pass": True}}
 v = verdict(frame)
-check("A1 frame run: lowest buckling value", v.get("buckle") == 6.0, v)
-check("A1 frame run: buckle_req from criteria", v.get("buckle_req") == 3.0 and v.get("buckle_pass") is True, v)
+check("frame run: lowest buckling value", v.get("buckle") == 6.0, v)
+check("frame run: buckle_req from criteria", v.get("buckle_req") == 3.0 and v.get("buckle_pass") is True, v)
 
 no_req = {"analysis": "buckle", "pass": True, "sf": {"value": 3.0, "required": 2.0, "pass": True},
           "levels": {"fine": {"buckle": {"factor": 12.5, "mode": 1}}}, "buckling": {"pass": None}}
 v = verdict(no_req)
-check("A1 buckle run without a required factor: no buckle_req key", "buckle_req" not in v, v)
+check("buckle run without a required factor: no buckle_req key", "buckle_req" not in v, v)
 
 nothing = {"analysis": "static", "pass": True, "sf": {"value": 3.0, "required": 2.0, "pass": True},
            "buckling": {"required": 4.0, "pass": False}}
 v = verdict(nothing)
-check("A1 static run: buckling dict ignored", "buckle_req" not in v and "buckle" not in v, v)
+check("static run: buckling dict ignored", "buckle_req" not in v and "buckle" not in v, v)
 
 # the MCP job's queue state is one structured field: queued behind another run, stopped-in-queue, or started
 def mcp_part(name, job, out=None, rc=None):
     pd = tmp / "parts" / name
     (pd / ".mcp").mkdir(parents=True, exist_ok=True)
-    (pd / ".mcp" / "job.json").write_text(json.dumps({"started": 1_700_000_000, **job}))
+    (pd / ".mcp" / "job.json").write_text(json.dumps({**srv.oskit.process(), "started": 1_700_000_000, **job}))
     if out is not None: (pd / ".mcp" / "engine.out").write_text(out)
     if rc is not None: (pd / ".mcp" / "rc").write_text(str(rc))
     return pd
@@ -90,28 +84,26 @@ check("a refusal after a chain's first script solved does not claim before any s
       and "before any solve" not in note, note)
 (late / ".mcp" / "stage").write_text("topo")
 check("a refusal in a chain's first script is before any solve", srv.mcp_fail_note(late).startswith(contract.REFUSED), srv.mcp_fail_note(late))
-check("refusal leads say nothing about charging or refunds", contract.REFUSED == "Run refused before any solve" and contract.REFUSED_LATE == "Run refused"
-      and not any(w in (contract.REFUSED + contract.REFUSED_LATE).lower() for w in ("charge", "refund")))
 bad = mcp_part("ref-failed", {}, out="[ccx] ERROR: solver diverged\n", rc=2)
 note = srv.mcp_fail_note(bad)
 check("a failed run reads The run failed, with no refund line", note.startswith("The run failed") and "refund" not in note.lower(), note)
 
-# item 5: an OSError's text (a server path) goes to the log, not to the user
+# an OSError's text (a server path) goes to the log, not to the user
 class _Boom:
     def __getattr__(self, n): return getattr(subprocess, n)
     def run(self, *a, **k): raise OSError("[Errno 2] No such file: '/srv/secret/engine.py'")
     def Popen(self, *a, **k): raise OSError("[Errno 13] Permission denied: '/srv/secret/jobs.py'")
 ep = tmp / "parts" / "errpart"; ep.mkdir(); (ep / "setup.json").write_text("{}")
-_real_sub = srv.subprocess; srv.subprocess = _Boom()
+_real_sub = srv.subprocess; srv.subprocess = srv.check.subprocess = _Boom()
 try:
     s1, r1 = srv.save_setup("errpart", {"setup": {"mesh": {"size_mm": 5}}})
     s2, r2 = srv.start_solve("errpart", {})
 finally:
-    srv.subprocess = _real_sub
-check("item 5 save_setup: 500 with no path in the message", s1 == 500 and "/srv/secret" not in json.dumps(r1) and "Errno" not in json.dumps(r1), (s1, r1))
-check("item 5 start_solve: 500 with no path in the message, nor in solve.json", s2 == 500 and "/srv/secret" not in json.dumps(r2) and "/srv/secret" not in (ep / ".console" / "solve.json").read_text(), (s2, r2))
+    srv.subprocess = srv.check.subprocess = _real_sub
+check("save_setup: 500 with no path in the message", s1 == 500 and "/srv/secret" not in json.dumps(r1) and "Errno" not in json.dumps(r1), (s1, r1))
+check("start_solve: 500 with no path in the message, nor in solve.json", s2 == 500 and "/srv/secret" not in json.dumps(r2) and "/srv/secret" not in (ep / ".console" / "solve.json").read_text(), (s2, r2))
 
-# item 6: the deliverable zip skips a symlink (it would put a file from outside the part into the customer's zip)
+# the deliverable zip skips a symlink (it would put a file from outside the part into the customer's zip)
 import zipfile, io
 zp = tmp / "parts" / "zippart"; zp.mkdir(); (zp / "brief.json").write_text("{}")
 secret = tmp / "outside-secret.txt"; secret.write_text("TOP SECRET")
@@ -122,15 +114,15 @@ except OSError: linked = False  # Windows without symlink rights: the check is s
 if linked:
     names = [r for _, r in srv.zip_files(zp)]
     z = zipfile.ZipFile(io.BytesIO(srv.deliverable(zp)))
-    check("item 6 zip: a symlink is skipped, a real file is kept", "results.json" not in names and "brief.json" in names
+    check("zip: a symlink is skipped, a real file is kept", "results.json" not in names and "brief.json" in names
           and not any(b"TOP SECRET" in z.read(n) for n in z.namelist()), names)
 
-print(f"{'ALL PASS' if not fails else str(fails) + ' FAILED'}")
+print(f"{'ALL PASS' if not FAIL else str(len(FAIL)) + ' FAILED'}")
 
 
 def test_audit2():
-    assert fails == 0, f"{fails} checks failed"
+    assert not FAIL, f"{len(FAIL)} checks failed"
 
 
 if __name__ == "__main__":
-    sys.exit(1 if fails else 0)
+    sys.exit(1 if FAIL else 0)

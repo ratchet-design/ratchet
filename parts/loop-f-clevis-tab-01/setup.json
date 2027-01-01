@@ -1,6 +1,6 @@
 {
   "analysis": "static",
-  "material": {"name": "4130", "E_MPa": 205000, "nu": 0.29, "yield_MPa": 460, "density_t_mm3": 7.85e-09},
+  "material": {"name": "4130", "E_MPa": 205000, "nu": 0.29, "yield_MPa": 435, "density_t_mm3": 7.85e-09},
   "mesh": {"size_mm": 2.0, "refine": 1.3, "curvature_pts": 20},
   "regions": {
     "BORE": {"cylinder": {"center": [5, 0, 75], "axis": "x", "radius": 7}},

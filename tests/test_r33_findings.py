@@ -1,28 +1,16 @@
 """Regression checks for the round-33 e2e findings. Run: python tests/test_r33_findings.py (host).
 F1 a local mode names where it is (xyz, CAD faces) and a ready mesh.local entry; F2 a static setup whose every load is zero is refused by the
 engine's validate (every caller: MCP and console); F5 the node-limit refusal turns the thin-wall advice into the measured wall or a CAD fix;
-F6 list_parts' verdict carries the local-mode caveat; F7 the user answers Questions in the AI chat (the console shows them read-only); F8 a negative pressure gets a note."""
-import ast, json, os, sys, tempfile
+F6 list_parts' verdict carries the local-mode caveat; F7 the user answers Questions with a click on the part's page, or in the AI chat while it is closed; F8 a negative pressure gets a note."""
+import json, os, sys, tempfile
 from pathlib import Path
 import numpy as np
+from testkit import FAIL, seg, ok as check
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "console"))
 rd = lambda *p: open(os.path.join(HERE, *p), encoding="utf-8").read()
 src, msrc = rd("engine.py"), rd("mcp_server.py")
-fails = 0
-
-
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
-
-
-def seg(text, name):
-    for n in ast.parse(text).body:
-        if isinstance(n, ast.FunctionDef) and n.name == name: return ast.get_source_segment(text, n)
-    raise KeyError(name)
-
 
 tmp = Path(tempfile.mkdtemp(prefix="r33-"))
 import viz  # engine.mode_where uses viz.clusters
@@ -57,13 +45,17 @@ check("F5: sliver named with its thickness and a CAD fix", "wall of 0.098 mm at 
 check("F5: a wall that fits gets a local size", "about 0.4 mm" in ns["thin_note"](1.2))
 check("F5: refusal keeps the size advice the console parses", "raise mesh.size_mm to {suggest(ms, rf):.1f} mm" in src and "{thin_note(ms)}" in src)
 
-# the engine's validate refuses an all-zero static load set (run engine check from the host would need the CAD libs: check the rule's source and logic)
-zs = seg(src, "validate")
-check("F2: validate has the zero-load rule", "every load is zero (" in zs and 'AN in ("static", "buckle")' in zs)
-zdef = zs[zs.index("        def zero_(l):"):zs.index("        if AN in (\"static\", \"buckle\") and loads and all(")]
-zns = {}; exec("\n".join(l[8:] for l in zdef.splitlines()), zns); z = zns["zero_"]
-check("F2: zero force / pressure / remote are zero", z({"type": "force", "vector": [0, 0, 0]}) and z({"type": "pressure", "p_MPa": 0}) and z({"type": "remote"}))
-check("F2: a real load is not zero", not z({"type": "force", "vector": [0, -1, 0]}) and not z({"type": "pressure", "p_MPa": -5}) and not z({"type": "remote", "moment": [0, 0, 5]}))
+# a load without a size is an unfinished setup: kept, but not solved (contract.unfinished, asked by the engine's validate)
+import contract
+check("F2: the engine asks for unfinished loads", "contract.unfinished(" in seg(src, "validate"))
+z = lambda l, **s: [m for m, *_ in contract.unfinished({"loads": [l], **s})]
+check("F2: zero force / pressure / remote have no size", z({"type": "force", "vector": [0, 0, 0]}) and z({"type": "pressure", "p_MPa": 0}) and z({"type": "remote"}))
+check("F2: a real load has one", not z({"type": "force", "vector": [0, -1, 0]}) and not z({"type": "pressure", "p_MPa": -5}) and not z({"type": "remote", "moment": [0, 0, 5]}))
+one = lambda v: {"type": "force", "region": "A", "vector": v}
+check("F2: a zero is an answer when another load case has the size", not contract.unfinished({"steps": [{"loads": [one([0, 0, 9])]}, {"loads": [one([0, 0, 0])]}]}) and len(contract.unfinished({"steps": [{"loads": [one([0, 0, 0])]}, {"loads": [one([0, 0, 0])]}]})) == 2)
+bear = {"type": "bearing", "region": "PUSH", "force": [0, 0, 5000]}; rest = {"type": "force", "region": "PUSH", "vector": [0, 0, 0]}
+check("F2: a rest case may write the bearing load of another case as a force of 0, not a load of another face", not contract.unfinished({"steps": [{"loads": [bear]}, {"loads": [rest]}]}) and len(contract.unfinished({"steps": [{"loads": [bear]}, {"loads": [{**rest, "region": "TOP"}]}]})) == 1)
+check("F2: unfinished is a draft, a mistake is not", contract.draft(z({"type": "force", "vector": [0, 0, 0]})) and not contract.draft(["unknown analysis"]))
 
 # list_parts' verdict line carries the local-mode caveat
 import server as S
@@ -76,11 +68,11 @@ check("F6: verdict says local mode", "buckling factor 155.38 (mode 1, local mode
 check("F6: no caveat without the flag", "(mode 1)" in S.verdict_line(pd), S.verdict_line(pd))
 
 # F7, F8 (MCP)
-check("F7: Questions are answered in the AI chat, read-only in the console", "The user answers Questions in the AI chat" in msrc and "the console shows them read-only" in msrc)
+check("F7: Questions are answered on the part's page, in the AI chat while it is closed", "The user answers Questions with a click on the part's page, or in the AI chat while that page is closed" in msrc and "record_answer counts only while the page is closed" in msrc)
 nn = {}; exec(seg(msrc, "neg_pressure_note"), nn); npn = nn["neg_pressure_note"]
 check("F8: negative pressure noted", "loads[0] (p_MPa -5) is a negative pressure" in npn({"loads": [{"type": "pressure", "region": "PR", "p_MPa": -5}]}))
 check("F8: positive pressure silent", npn({"loads": [{"type": "pressure", "region": "PR", "p_MPa": 5}]}) == "")
 check("F8: submit_job appends the note", "+ neg_pressure_note(S)" in msrc)
 
-print("test_r33_findings:", "OK" if not fails else f"{fails} FAILED")
-sys.exit(1 if fails else 0)
+print("test_r33_findings:", "OK" if not FAIL else f"{len(FAIL)} FAILED")
+sys.exit(1 if FAIL else 0)

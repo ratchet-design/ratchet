@@ -1,0 +1,97 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "rubber neo-hookean",
+  "density_t_mm3": 1.1e-09,
+  "hyperelastic": {
+   "model": "neo_hookean",
+   "constants": {
+    "C10_MPa": 0.2,
+    "D1_per_MPa": 0.005
+   }
+  }
+ },
+ "mesh": {
+  "size_mm": 10
+ },
+ "regions": {
+  "X0": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "Y0": {
+   "plane": {
+    "axis": "y",
+    "at": 0
+   }
+  },
+  "Z0": {
+   "plane": {
+    "axis": "z",
+    "at": 0
+   }
+  },
+  "XE": {
+   "plane": {
+    "axis": "x",
+    "at": 10
+   }
+  },
+  "YE": {
+   "plane": {
+    "axis": "y",
+    "at": 10
+   }
+  }
+ },
+ "bcs": [
+  {
+   "region": "X0",
+   "dofs": [
+    1
+   ]
+  },
+  {
+   "region": "Y0",
+   "dofs": [
+    2
+   ]
+  },
+  {
+   "region": "Z0",
+   "dofs": [
+    3
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "distributed",
+   "region": "XE",
+   "vector": [
+    54.7325,
+    0,
+    0
+   ]
+  },
+  {
+   "type": "distributed",
+   "region": "YE",
+   "vector": [
+    0,
+    54.7325,
+    0
+   ]
+  }
+ ],
+ "probes": {
+  "ux": {
+   "region": "XE",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "mean"
+  }
+ }
+}

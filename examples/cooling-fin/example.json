@@ -1,0 +1,31 @@
+{
+ "name": "cooling-fin",
+ "order": 15,
+ "title": "Cooling fin in moving air",
+ "text": [
+  "An aluminum rod, 10 mm thick and 100 mm long, 100 °C at one end, in air of 20 °C.",
+  "Steady temperature: how warm each place stays when heat flows in on one side and out to the air."
+ ],
+ "analysis": "thermal",
+ "material": "Aluminum 6061-T6 (yield 276 MPa; 200 W/mK as in the textbook)",
+ "reference": "thermal-pin-fin",
+ "answers": [
+  {
+   "what": "Temperature at the tip",
+   "value": 82.7865,
+   "kind": "temp",
+   "at": {
+    "probe": "T_tip"
+   }
+  },
+  {
+   "what": "Temperature at mid length",
+   "value": 87.1523,
+   "kind": "temp",
+   "at": {
+    "probe": "T_half"
+   }
+  }
+ ],
+ "source": "Incropera, fin with convection at the tip (table 3.4, case A)"
+}

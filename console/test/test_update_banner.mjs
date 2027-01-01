@@ -1,7 +1,6 @@
-// Update banner: version compare and banner markup
+// The update: version compare and the run
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { isNewer, bannerHTML, applyUpdate } from '../static/version.js';
+import { isNewer, applyUpdate } from '../static/version.js';
 
 assert.equal(isNewer('1.2.0', '1.3.0'), true);
 assert.equal(isNewer('1.2.0', '1.2.0'), false);
@@ -13,17 +12,6 @@ assert.equal(isNewer('1.2', '1.2.1'), true);
 assert.equal(isNewer('1.2.0', null), false);       // offline: latest is null
 assert.equal(isNewer('1.2.0', 'garbage'), false);
 assert.equal(isNewer(null, '1.0.0'), false);
-
-assert.equal(bannerHTML({ version: '1.2.0', latest: null }), '');
-assert.equal(bannerHTML({ version: '1.2.0', latest: '1.2.0' }), '');
-assert.equal(bannerHTML(null), '');
-const h = bannerHTML({ version: '1.2.0', latest: '1.3.0' });
-assert.match(h, /Update available/);
-assert.match(h, /1\.3\.0/); assert.match(h, /1\.2\.0/);
-assert.match(h, /id="ub-x"/);
-assert.match(h, /<button[^>]*id="ub-u"[^>]*>Update now<\/button>/);
-assert.match(h, /Restart your AI client if it starts Ratchet over stdio\./);
-assert.match(h, /id="ub-msg"/);
 
 // applyUpdate: fake deps, no network
 const run = (post, versions, tries) => {
@@ -61,7 +49,4 @@ r = await run({ ok: true, body: { updated: true, version: '1.3.0', restart: 'aut
 assert.match(r.out.error, /did not come back/);
 assert.equal(r.log.reloads, 0);
 
-const here = (f) => readFileSync(new URL('../static/' + f, import.meta.url), 'utf8');
-assert.match(here('index.html'), /src="version\.js"/);
-assert.match(here('part.html'), /src="version\.js"/);
 console.log('ok test_update_banner');

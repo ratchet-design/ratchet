@@ -1,0 +1,58 @@
+{
+ "name": "modal-nafems-fv12",
+ "type": "modal",
+ "title": "NAFEMS FV12: free thin square plate",
+ "tests": "free body with repeated modes",
+ "analysis": "modal",
+ "needs": [],
+ "geometry": "10 x 10 x 0.05 m plate, no supports",
+ "material": {
+  "name": "steel (NAFEMS)",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 8e-09
+ },
+ "loads": "none",
+ "expected": [
+  {
+   "name": "f7",
+   "value": 1.622,
+   "unit": "Hz",
+   "tol_pct": 3,
+   "tol_reason": "element shape on a thin plate",
+   "at": {
+    "probe": "f7"
+   },
+   "where": "natural frequency of mode 7 (engine probe f7)"
+  },
+  {
+   "name": "f8",
+   "value": 2.36,
+   "unit": "Hz",
+   "tol_pct": 3,
+   "tol_reason": "as f7",
+   "at": {
+    "probe": "f8"
+   },
+   "where": "natural frequency of mode 8 (engine probe f8)"
+  },
+  {
+   "name": "f9",
+   "value": 2.922,
+   "unit": "Hz",
+   "tol_pct": 3,
+   "tol_reason": "as f7",
+   "at": {
+    "probe": "f9"
+   },
+   "where": "natural frequency of mode 9 (engine probe f9)"
+  }
+ ],
+ "source": {
+  "ref": "NAFEMS R0015 test FV12, values as printed on the Altair OptiStruct verification page",
+  "url": "https://help.altair.com/hwsolvers/os/topics/solvers/os/free_thin_square_plate_fv12_r.htm"
+ },
+ "independent": "Rayleigh-Ritz Kirchhoff plate with free edges, 12 x 12 Legendre polynomials",
+ "limits": "Very thin for solid tets (500 mm on 50 mm): quadratic elements lock a little, use a shell or a finer mesh. A solid model has 6 rigid modes, so NAFEMS modes 4, 5, 6 are f7, f8, f9."
+}

@@ -1,7 +1,9 @@
 name: tests
 
 # The full suite, run the same way as on a PC: pixi installs the environment, then `pixi run test`
-# (run_tests.py runs every test file: Python, console node tests and both CAD bridge tests), spread over 6 machines per system.
+# (run_tests.py runs every test file: Python, console node tests and the bridge tests). Each system runs it in seven
+# parts at the same time. The tests that open the page need Playwright, so they are "not run" there and have jobs of their
+# own. 7 + 7 + 6 = 20 jobs, the most GitHub runs at once for a free account.
 on:
   push:
     branches: [main]
@@ -12,6 +14,7 @@ on:
       - CHANGELOG.md
       - CONTRIBUTING.md
       - CODE_OF_CONDUCT.md
+      - THIRD-PARTY.md
       - BENCH.md
       - docs/**
       - .github/ISSUE_TEMPLATE/**
@@ -28,7 +31,6 @@ concurrency:
 
 jobs:
   test:
-    name: test (${{ matrix.os }}, ${{ matrix.part }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 180
     strategy:
@@ -37,7 +39,7 @@ jobs:
         # macOS is not in the matrix: GitHub never assigned a hosted macOS runner to this repo
         # ("The job was not acquired by Runner of type hosted"), which left every run cancelled.
         os: [ubuntu-latest, windows-latest]
-        part: [1/6, 2/6, 3/6, 4/6, 5/6, 6/6]  # the shares of run_tests.py --part; all of them together are the full suite
+        part: [1/7, 2/7, 3/7, 4/7, 5/7, 6/7, 7/7]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
       - uses: prefix-dev/setup-pixi@ba3bb36eb2066252b2363392b7739741bb777659  # v0.8.1
@@ -48,3 +50,25 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libgl1 libglu1-mesa libxcursor1 libxfixes3 libxft2 libxinerama1
       - name: Run tests
         run: pixi run test --part ${{ matrix.part }}
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1/6, 2/6, 3/6, 4/6, 5/6, 6/6]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - uses: prefix-dev/setup-pixi@ba3bb36eb2066252b2363392b7739741bb777659  # v0.8.1
+        with:
+          cache: true
+      - name: Linux system libraries for Gmsh and build123d (see README, Install)
+        run: sudo apt-get update && sudo apt-get install -y libgl1 libglu1-mesa libxcursor1 libxfixes3 libxft2 libxinerama1
+      - name: Playwright with Chromium (see CONTRIBUTING.md)
+        run: |
+          pixi run python -m ensurepip
+          pixi run python -m pip install playwright
+          pixi run python -m playwright install --with-deps chromium
+      - name: Run the browser tests
+        run: pixi run test --browser --part ${{ matrix.part }}

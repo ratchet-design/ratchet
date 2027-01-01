@@ -1,0 +1,51 @@
+{
+ "name": "transient-sdof-step",
+ "type": "transient",
+ "title": "Sudden force on one mass",
+ "tests": "step response: peak is twice the static deflection",
+ "analysis": "transient",
+ "needs": [
+  "transient structural analysis"
+ ],
+ "geometry": "bar 100 x 10 x 10 mm (E 1000 MPa, almost massless) with a 10 mm heavy block bonded on the end; side faces guided so only axial motion is left",
+ "material": {
+  "name": "soft spring",
+  "E_MPa": 1000,
+  "nu": 0.0,
+  "yield_MPa": 100,
+  "density_t_mm3": 1e-12
+ },
+ "loads": "100 N on the block from t = 0, no damping",
+ "expected": [
+  {
+   "name": "u_quarter",
+   "value": 0.09999069870108716,
+   "unit": "mm",
+   "tol_pct": 1,
+   "tol_reason": "time integration",
+   "at": {
+    "probe": "u_quarter"
+   },
+   "where": "ux of the block at a quarter period (4.967 ms)"
+  },
+  {
+   "name": "u_half",
+   "value": 0.19999999915237476,
+   "unit": "mm",
+   "tol_pct": 1,
+   "tol_reason": "time integration",
+   "at": {
+    "probe": "u_half"
+   },
+   "where": "ux of the block at half a period (9.935 ms), the peak"
+  }
+ ],
+ "source": {
+  "ref": "u(t) = F/k (1 - cos wn t)"
+ },
+ "independent": "Runge-Kutta integration",
+ "limits": "Time step T/100: period error below 0.1 %.",
+ "mating": {
+  "inputs/mass.step": "cad/mass.py"
+ }
+}

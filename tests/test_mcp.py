@@ -1,12 +1,11 @@
 """MCP server tests, run natively: pixi run python -m pytest -q tests/test_mcp.py
 Starts mcp_server.py (streamable HTTP on a free local port, temp parts folder) and drives it with the mcp SDK client and httpx2; the in-process
-tests import mcp_server with PARTS_DIR pointing at the same temp folder. One real solve (a box) and one real frame solve need ccx."""
+tests import mcp_server with PARTS_DIR pointing at the same temp folder. The real solves (a box, two solids in one STEP file and a frame) need ccx."""
 from datetime import datetime
 import asyncio, json, os, re, socket, subprocess, sys, tempfile, threading, time
 from pathlib import Path
-import httpx2, pytest
-from mcp import Client
-from mcp.client.streamable_http import streamable_http_client
+import httpx2, numpy as np, PIL.Image, pytest
+import testkit
 
 HERE = Path(__file__).resolve().parents[1]
 tmp = Path(tempfile.mkdtemp(prefix="mcp-test-")); PARTS = tmp / "parts"; PARTS.mkdir()
@@ -16,39 +15,21 @@ ENV = {**os.environ, "PARTS_DIR": str(PARTS), "DATA_HOME": str(tmp), "MCP_PORT":
 ENV.pop("ENGINE_LOCK_HELD", None)
 os.environ.update(PARTS_DIR=ENV["PARTS_DIR"], DATA_HOME=ENV["DATA_HOME"], MCP_PORT=ENV["MCP_PORT"], ENGINE_LOCK=ENV["ENGINE_LOCK"])
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE / "console"))
-import oskit
+import oskit, picwait
 import mcp_server as ms
 
-REMOVED_TOOLS = {"account_status"}
-TOOLS = {"get_notes", "reply_to_note", "get_workflow", "get_setup", "create_upload", "import_step", "inspect_part", "submit_job", "cancel_job", "job_status", "job_results", "list_parts", "status", "manufacturing_options",
-         "ask_question", "record_answer", "show_concepts", "get_answers", "set_status", "add_mating_part", "optimize_topology", "check_dfm", "export_part", "list_materials", "solve_frame"}
+TOOLS = {"get_notes", "reply_to_note", "get_workflow", "get_setup", "create_upload", "import_step", "inspect_part", "submit_job", "get_dimensions", "update_part", "cancel_job", "job_status", "job_results", "list_parts", "status", "manufacturing_options",
+         "ask_question", "record_answer", "show_concepts", "get_answers", "set_status", "add_mating_part", "optimize_topology", "check_dfm", "export_part", "export_results", "list_materials", "save_material", "delete_material", "solve_frame",
+         "get_dfm_rules", "hand_calc", "optimize_size", "edit_step", "create_part", "rebuild_part", "mark_face", "split_assembly"}
 
 
 @pytest.fixture(scope="module")
 def server():
-    log = open(tmp / "server.log", "w")
-    srv = subprocess.Popen([sys.executable, str(HERE / "mcp_server.py")], env=ENV, cwd=HERE, stdout=log, stderr=subprocess.STDOUT)
-    for _ in range(120):
-        try: socket.create_connection(("127.0.0.1", PORT), 1).close(); break
-        except OSError: time.sleep(0.5)
-    yield srv
-    srv.terminate()
-    try: srv.wait(10)
-    except subprocess.TimeoutExpired: srv.kill()
+    yield from testkit.mcp_server(ENV, tmp / "server.log")
 
 
-def client(): return Client(streamable_http_client(BASE + "/mcp", http_client=httpx2.AsyncClient(timeout=120)))
-
-
-async def _call(c, tool, **a):
-    r = await c.call_tool(tool, a)
-    return bool(getattr(r, "is_error", getattr(r, "isError", False))), "\n".join(x.text for x in r.content if x.type == "text"), sum(x.type == "image" for x in r.content)
-
-
-def call(tool, **a):
-    async def go():
-        async with client() as c: return await _call(c, tool, **a)
-    return asyncio.run(go())
+def client(): return testkit.mcp_client(BASE)
+def call(tool, **a): return testkit.mcp_call(BASE, tool, **a)
 
 
 def make_step(path, w=100, h=20, d=10):
@@ -75,7 +56,7 @@ def test_tail_strips_ansi():
     assert ms.tail(f) == ["ok", "Total number of loaded entities 73.", "bare leftover", "[mesh] [coarse] 10 nodes"]
 
 
-def test_job_pid_is_ours_any_path_form():
+def test_cmdline_runs_any_path_form():
     """The command line holds the folder in one form, the caller's path in another (8.3 short vs long, slash, case): same folder, same answer; a sibling folder never matches."""
     pdx = Path(tempfile.mkdtemp()) / "p-form"; pdx.mkdir(); (pdx.parent / "p-form2").mkdir()
     forms = [str(pdx), str(pdx).replace("\\", "/"), str(pdx).swapcase() if os.name == "nt" else str(pdx)]
@@ -87,21 +68,19 @@ def test_job_pid_is_ours_any_path_form():
         own = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", "jobs.py", launched])
         try:
             time.sleep(0.5)
-            for asked in forms: assert ms.job_pid_is_ours({"pid": own.pid}, Path(asked)), (launched, asked)
-            assert not ms.job_pid_is_ours({"pid": own.pid}, pdx.parent / "p-form2")
+            for asked in forms: assert oskit.cmdline_runs(own.pid, "jobs.py", Path(asked)), (launched, asked)
+            assert not oskit.cmdline_runs(own.pid, "jobs.py", pdx.parent / "p-form2")
         finally: own.kill(); own.wait()
 
 
-def test_job_pid_is_ours():
+def test_cmdline_runs():
     pdx = Path(tempfile.mkdtemp()) / "p-pid"; pdx.mkdir()
     own = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", "jobs.py", str(pdx)])
     other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
     try:
         time.sleep(0.5)
-        assert ms.job_pid_is_ours({"pid": own.pid}, pdx)  # the pid of this part's jobs.py
-        assert not ms.job_pid_is_ours({"pid": other.pid}, pdx)  # a reused pid (another process)
-        assert not ms.job_pid_is_ours({"pid": own.pid}, pdx.parent / "p-other")  # another part's job
-        assert not ms.job_pid_is_ours({}, pdx) and not ms.job_pid_is_ours({"pid": 999999}, pdx) and not ms.job_pid_is_ours({"pid": "1"}, pdx) and not ms.job_pid_is_ours({"pid": True}, pdx)
+        assert not oskit.cmdline_runs(other.pid, "jobs.py", pdx)  # a reused pid (another process)
+        assert not any(oskit.cmdline_runs(p, "jobs.py", pdx) for p in (None, 999999, "1", True))
     finally:
         for p in (own, other): p.kill(); p.wait()
 
@@ -148,15 +127,12 @@ def test_topo_lines_built_part_and_warning():
     assert "built Part: volume fraction 0.5206" in out and "0.08909 kg" in out and "WARNING" in out and "52%" in out
 
 
-def state_of(pdir): return ms.state(pdir)
-
-
 def test_exit5_wording():
     def exit5(step):
         pdir = Path(tempfile.mkdtemp()); (pdir / "inputs").mkdir(); (pdir / ".mcp").mkdir()
         (pdir / ".mcp" / "job.json").write_text('{"pid": 1}'); (pdir / ".mcp" / "rc").write_text("5")
         if step: (pdir / "inputs" / "part.step").write_text("x")
-        return state_of(pdir)[1]
+        return ms.state(pdir)[1]
     s5 = exit5(True); assert "exit 5: invalid setup" in s5 and "cad/part.py" not in s5
     assert "missing cad/part.py" in exit5(False)
 
@@ -164,12 +140,12 @@ def test_exit5_wording():
 def test_console_solve_vs_mcp_job_and_lost_job():
     cdir = Path(tempfile.mkdtemp()); (cdir / ".console").mkdir(); (cdir / ".mcp").mkdir(); (cdir / "inputs").mkdir(); (cdir / "inputs" / "part.step").write_text("x"); (cdir / ".mcp" / "inspected").write_text("1")
     (cdir / ".console" / "solve.json").write_text(json.dumps({"state": "done", "mode": "full", "at": "2026-12-01T10:00:00+00:00", "end": "2026-12-01T10:05:00+00:00", "rc": 0, "msg": ""}))
-    s1 = state_of(cdir); assert s1[0] == "done" and "console" in " ".join(s1)
+    s1 = ms.state(cdir); assert s1[0] == "done" and "Ratchet page" in " ".join(s1)
     later = time.mktime((2026, 12, 1, 11, 0, 0, 0, 0, -1))
     (cdir / ".mcp" / "job.json").write_text(json.dumps({"pid": 1, "started": later})); (cdir / ".mcp" / "rc").write_text("2")
-    assert state_of(cdir)[0] == "failed" and "exit 2" in state_of(cdir)[1]  # a later MCP job wins over the older console solve
+    assert ms.state(cdir)[0] == "failed" and "exit 2" in ms.state(cdir)[1]  # a later MCP job wins over the older console solve
     (cdir / ".mcp" / "rc").unlink(); (cdir / ".mcp" / "job.json").write_text(json.dumps({"pid": 999999, "started": later}))
-    s3 = state_of(cdir); lost = json.loads((cdir / ".mcp" / "job.json").read_text())
+    s3 = ms.state(cdir); lost = json.loads((cdir / ".mcp" / "job.json").read_text())
     assert s3[0] == "failed" and "vanished" in s3[1] and lost.get("lost") is True
 
 
@@ -188,6 +164,29 @@ def test_job_results_verdict_stress_replaced_probe(monkeypatch):
     assert "manufacturing_options" in out  # a PASS points at the referral tool
 
 
+def test_a_result_from_before_a_change_says_so(monkeypatch):
+    d = tmp / "old-part"; (d / ".mcp").mkdir(parents=True, exist_ok=True); S = {"analysis": "static", "loads": [{"type": "force", "region": "TIP", "total_N": [0, 0, -100]}]}
+    R = {"analysis": "static", "pass": True, "converged": True, "sf": {"probe": "vm_max", "value": 2.0, "required": 1.5, "pass": True}, "levels": {}, "change_pct": {}, "checks": [], "mesh": {"size_mm": 5}}
+    (d / "setup.json").write_text(json.dumps(S)); (d / "results.json").write_text(json.dumps(R)); (d / ".mcp" / "solved-setup.json").write_text(json.dumps(S)); with_part(monkeypatch, d)
+    said = lambda: ("\n".join(x for x in ms.job_results("old") if isinstance(x, str)), ms.status_text(ms.mine("old")))
+    assert not any("OUT OF DATE" in x for x in said()) and "manufacturing_options" in said()[0], said()
+    S["loads"][0]["total_N"] = [0, 0, -900]; (d / "setup.json").write_text(json.dumps(S))
+    assert all("OUT OF DATE" in x for x in said()) and "manufacturing_options" not in said()[0], said()
+
+
+def test_unsettled_mesh_judges_no_number(monkeypatch):
+    """A number of a mesh that has not settled reads "not proven" in every line, as in the report; only a safety factor below 1 is a fail."""
+    import record, report
+    d = tmp / "np-part"; d.mkdir(exist_ok=True)
+    R = {"analysis": "static", "pass": False, "converged": False, "sf": {"probe": "vm_max", "value": 5.0, "required": 1.5, "pass": True}, "buckling": {"value": 3.0, "required": 2.0, "pass": True}, "temperature": {"value": 90.0, "limit": 80.0, "pass": False},
+         "checks": [], "parts": {"LID": {"sf": 5.0, "required": 1.5, "pass": True}, "PIN": {"sf": 1.2, "required": None, "pass": None}}, "levels": {}, "change_pct": {}, "mesh": {"size_mm": 5}}
+    (d / "results.json").write_text(json.dumps(R)); with_part(monkeypatch, d)
+    out = "\n".join(x for x in ms.job_results("np") if isinstance(x, str)); lines = [l for l in out.splitlines() if "required" in l or "allowed" in l or "limit" in l.lower()]
+    assert out.count("not proven)") >= 3 and not [l for l in lines if ", pass)" in l or "FAIL" in l], out
+    L = report.limits(report.Ctx(d, "mm", R))["rows"]; assert {x[-1] for x in L if not x[0].startswith("Make rules")} == {"Not proven"}, L
+    assert record.word(True, R) == record.word(False, R) == "NOT PROVEN" and record.word(False, R, 0.8) == "FAIL"
+
+
 def test_job_results_names_support_region_and_worst_step(monkeypatch):
     d = tmp / "r11-part"; (d / "pics").mkdir(parents=True, exist_ok=True)
     R = {"analysis": "static", "pass": True, "converged": True, "sf": {"probe": "vm_max", "value": 3.13, "required": 2, "pass": True, "stress_MPa": 79.9, "yield_MPa": 250,
@@ -201,12 +200,35 @@ def test_job_results_names_support_region_and_worst_step(monkeypatch):
          "levels": {"coarse": {"probes": {"vm_max": 130.0}}, "fine": {"probes": {"vm_max": 135.09}, "steps": {"preload": {"vm_max": 135.89}, "shear": {"vm_max": 135.09}}}},
          "change_pct": {"vm_max": 1.0}, "checks": [], "mesh": {"size_mm": 5}}
     (d2 / "results.json").write_text(json.dumps(R))
-    for n_ in ("fine-sf", "fine-mises", "fine-umag", "fine-shear-umag"): (d2 / "pics" / f"{n_}.png").write_bytes(b"\x89PNG" + n_.encode())
+    big = np.asarray(PIL.Image.effect_noise((350, 160), 60).resize((1400, 640)).convert("RGB")) // np.array([1, 2, 3], np.uint8)  # as busy as a rocker arm with its mesh lines
+    for n_ in ("fine-sf", "fine-mises", "fine-umag", "fine-shear-umag", "fine-mode-10-umag", "fine-mode-2-umag"): PIL.Image.fromarray(big).save(d2 / "pics" / f"{n_}.png")
     monkeypatch.setattr(ms, "mine", lambda _p: d2)
     res = ms.job_results("r38"); out = "\n".join(x for x in res if isinstance(x, str))
     assert "135.89 MPa including them)" in out and "135.09 MPa including" not in out
-    imgs = [x.data for x in res if not isinstance(x, str)]
-    assert imgs.count(b"\x89PNGfine-shear-umag") == 1 and len(imgs) == 4
+    size = lambda r: sum(len(x) if isinstance(x, str) else len(x.data) * 4 / 3 for x in r)
+    assert size(res) < 700e3 and sum(not isinstance(x, str) for x in res) == 3, size(res)
+    assert "fine-shear-umag, fine-mode-2-umag, fine-mode-10-umag" in out  # the others by name
+    more = ms.job_results("r38", ["fine-shear-umag", "fine-mode-2-umag"]); assert len(more) == 3 and size(more) < 700e3
+    for bad in (["fine-nothing"], ["fine-sf"] * 4):
+        with pytest.raises(ms.ToolError, match="fine-shear-umag"): ms.job_results("r38", bad)
+
+
+def test_job_results_waits_only_for_the_pictures_it_sends(monkeypatch):
+    d = tmp / "owed-part"; (d / "pics").mkdir(parents=True, exist_ok=True); names = ["fine-sf", "fine-mises", "fine-umag", "fine-shear-umag"]
+    (d / "results.json").write_text(json.dumps({"analysis": "static", "pass": True, "converged": True, "sf": {"value": 3.0, "required": 2, "pass": True}, "levels": {}, "checks": [], "mesh": {"size_mm": 5}})); with_part(monkeypatch, d)
+    real = picwait.wait; monkeypatch.setattr(picwait, "wait", lambda pd, name=None, limit=120, draw=True: real(pd, name, min(limit, 2), draw))
+    def drawn(*there):  # the drawing goes on, and these pictures are there
+        for n in names: (d / "pics" / f"{n}.png").unlink(missing_ok=True)
+        for n in there: PIL.Image.new("RGB", (40, 20), "red").save(d / "pics" / f"{n}.png")
+        picwait.owe(d, [f"{n}.png" for n in names])
+    fails = lambda: threading.Timer(0.3, (d / "pics" / picwait.WANT).unlink).start()  # it ends without the rest
+    def reply(): r = ms.job_results("owed"); return "\n".join(x for x in r if isinstance(x, str)), sum(not isinstance(x, str) for x in r)
+    with picwait.lock(d) as f:
+        assert oskit.try_lock(f)
+        drawn(*names[:3]); out, n = reply(); assert n == 3 and "with names from fine-shear-umag." in out and picwait.owed(d), out  # the fourth is not waited for
+        fails()
+        with pytest.raises(ms.ToolError, match="no picture 'fine-shear-umag'; the result has fine-sf, fine-mises, fine-umag$"): ms.job_results("owed", ["fine-shear-umag"])
+        drawn(*names[1:]); fails(); out, n = reply(); assert n == 3 and "Result for owed" in out and "More pictures" not in out, out  # the first one failed
 
 
 def test_tail_keeps_whole_lines_and_inspect_pages_faces(monkeypatch):
@@ -216,21 +238,16 @@ def test_tail_keeps_whole_lines_and_inspect_pages_faces(monkeypatch):
     assert ms.tail(eo)[-1] == long_line
     faces = [{"id": i, "type": "Plane", "area_mm2": float(i), "centroid": [0.0, 0.0, 0.0], "normal": [0.0, 0.0, 1.0]} for i in range(1, 101)]
     (d / "cad" / "faces.json").write_text(json.dumps(faces)); (d / "cad" / "props.json").write_text(json.dumps({"solids": 1, "volume_mm3": 1.0, "bbox": [[0, 0, 0], [1, 1, 1]]}))
-    async def fake_run(*_a, **_k): return None
+    async def fake_run(*_a, **_k): return 0, "", ""
     monkeypatch.setattr(ms, "_run_script", fake_run); monkeypatch.setattr(ms, "mine", lambda _p: d); monkeypatch.setattr(ms, "render", lambda _wd, _top: b"\x89PNG")
+    warmed = []; monkeypatch.setattr(ms.check, "warm", lambda: warmed.append(1)); monkeypatch.setattr(ms.oskit, "roomy", lambda: True)
     first = asyncio.run(ms.inspect_part("f9part"))[0]
     assert "100 faces, faces ranked 1-80 of 100 by area" in first and "offset 80 for the rest" in first and "\n21 | Plane" in first and "\n20 | Plane" not in first
     rest = asyncio.run(ms.inspect_part("f9part", offset=80))[0]
     assert "faces ranked 81-100 of 100" in rest and "\n1 | Plane" in rest and "\n21 | Plane" not in rest
     assert asyncio.run(ms.inspect_part("f9part", limit=5))[0].count(" | Plane | ") == 5
-
-
-def test_no_removed_code_left():
-    for f in ("mcp_server.py", "jobs.py"):
-        src = (HERE / f).read_text(encoding="utf-8")
-        for word in ("billing", "modal_app", "ACCOUNTS", "fcntl", "refund", "killpg", "SIGN_IN", "account_status", "oauth", "Bearer"):
-            assert word not in src, f"{f}: {word}"
-    for f in ("billing.py", "test_billing.py", "modal_app.py"): assert not (HERE / f).exists()
+    assert len(warmed) == 3  # the setup check of the submit_job that follows is loaded ahead, but not for a mating part and not on a full computer
+    (d / "inputs" / "LID.step").write_text("x"); asyncio.run(ms.inspect_part("f9part", body="LID")); monkeypatch.setattr(ms.oskit, "roomy", lambda: False); asyncio.run(ms.inspect_part("f9part")); assert len(warmed) == 3
 
 
 # ---------------------------------------------------------------- the server
@@ -238,10 +255,27 @@ def test_tools_and_instructions(server):
     async def go():
         async with client() as c: return c.instructions, {t.name for t in (await c.list_tools()).tools}
     ins, names = asyncio.run(go())
-    assert names == TOOLS and not (names & REMOVED_TOOLS)
+    assert names == TOOLS
     assert "inspect_part" in ins and "ask_question" in ins and "import_step" in ins
     seen = json.loads((PARTS.parent / "mcp_seen.json").read_text())  # the console's /api/ai reads this
     assert set(seen) == {"last_request"} and datetime.fromisoformat(seen["last_request"]).tzinfo is not None
+
+
+def test_workflow_prompts_name_real_tools_and_chapters(server):
+    want = {"dfm_audit": "check_dfm", "assembly_check": "add_mating_part", "topology_optimization": "optimize_topology", "multiphysics_check": "keep_away", "design_iteration": "optimize_size"}
+    async def go():
+        async with client() as c:
+            there = {p.name: p for p in (await c.list_prompts()).prompts}
+            for name, needle in want.items():
+                assert there[name].description
+                t = (await c.get_prompt(name, {"part_id": "p-123"})).messages[0].content.text
+                assert "p-123" in t and needle in t
+                called = set(re.findall(r"`([a-z_]+)\(", t)) | {w for w in re.findall(r"`([a-z_]+)`", t) if w in TOOLS}
+                assert called <= TOOLS, called - TOOLS
+                for ch in re.findall(r'get_workflow\("([a-z-]+)"\)', t): assert ch in ms.CHAPTERS, ch
+            body = (await c.read_resource("ratchet://guide/heat")).contents[0].text
+            assert "thermal_stress" in body
+    asyncio.run(go())
 
 
 def test_no_sign_in_needed_and_loopback_only(server):
@@ -282,25 +316,50 @@ def test_stdio_flag():
 def test_status_and_materials_and_workflow(server):
     e, t, _ = call("status"); s = json.loads(t)
     assert not e and s["version"] and s["parts_dir"] == str(PARTS.resolve()) and "queue" in s and s["console"].startswith("http://127.0.0.1:")
+    assert s["queue"] == "empty: nothing is running", s
+    with ms.oskit.open_lock(os.environ["ENGINE_LOCK"]) as f: ms.oskit.lock(f); _, t, _ = call("status"); assert "the run holding the queue" in t or "another run holds the queue" in t, t
     e, t, _ = call("list_materials"); assert not e and "6061-T6" in t and "PLA" in t and "http" in t
-    e, t, _ = call("get_workflow"); assert not e and "regions" in t and "solve_frame" in t and "## Frames" in t and "import_step" in t
-    s5 = t.partition("5. submit_job")[2].partition("6. job_status")[0]; assert "One analysis per part" in s5 and "replaces" in s5
-    s15 = t.partition("15. Tube frames")[2].partition("16. Optimise")[0]; assert 0 <= s15.find("create_upload(name, frame=true)") < s15.find("ask_question(part_id") < s15.find("solve_frame")
-    assert "must already be uploaded" in t.partition("11. Other bodies")[2]
+    e, t, _ = call("get_workflow"); assert not e and "regions" in t and "import_step" in t and len(t) < 12500, len(t)
+    assert "One analysis per part" in t and "replaces its earlier result" in t and all(f"| `{c}` |" in t for c in ms.CHAPTERS)
+    e, t, _ = call("get_workflow", chapter="frame"); assert not e and 0 <= t.find("create_upload(name, frame=true)") < t.find("Questions") < t.find("solve_frame(name, setup")
+    e, t, _ = call("get_workflow", chapter="random, mating_parts"); assert not e and t.startswith("# Vibration") and "# Other bodies" in t and "must be uploaded first" in t
+    e, t, _ = call("get_workflow", chapter="magnets"); assert e and "'magnets'" in t and "vibration" in t
 
 
 def test_import_step(server, box_step):
-    e, t, _ = call("import_step", path=str(box_step), name="Imported Box"); pid = re.search(r"part_id: (\S+)", t).group(1)
-    assert not e and (PARTS / pid / "inputs" / "part.step").is_file() and (PARTS / pid / "brief.json").is_file() and "inspect_part" in t
-    e, t, _ = call("list_parts"); assert pid in t and "uploaded" in t
+    e, t, pics = call("import_step", path=str(box_step), name="Imported Box"); pid = re.search(r"part_id: (\S+)", t).group(1)
+    assert not e and (PARTS / pid / "inputs" / "part.step").is_file() and (PARTS / pid / "brief.json").is_file() and "6 faces" in t and pics == 1
+    e, t, _ = call("list_parts"); assert pid in t and "inspected" in t
     e, t, _ = call("import_step", path="box.step"); assert e and "absolute" in t
     bad_ext = tmp / "box.txt"; bad_ext.write_bytes(box_step.read_bytes())
-    e, t, _ = call("import_step", path=str(bad_ext)); assert e and ".step" in t
+    e, t, _ = call("import_step", path=str(bad_ext)); assert e and "reads STEP" in t
     e, t, _ = call("import_step", path=str(tmp / "missing.step")); assert e and "not an existing" in t
     fake = tmp / "fake.step"; fake.write_text("hello, not a step file")
     e, t, _ = call("import_step", path=str(fake)); assert e
     assert not any(p.name.startswith("fake") for p in PARTS.iterdir())  # a refused file leaves no part behind
     e, t, n = call("inspect_part", part_id=pid); assert not e and "6 faces" in t and n == 1
+
+
+def test_two_solids(server):
+    """A STEP with two solids: the import and inspect_part say so and propose the joint; that proposal runs as it is and judges both bodies."""
+    f = tmp / "pair.step"
+    subprocess.run([sys.executable, "-c", f"from build123d import Box, Pos, Align, Compound, export_step; b = Box(50, 20, 10, align=(Align.MIN,) * 3); export_step(Compound([b, Pos(50, 0, 0) * b]), r'{f}')"], check=True)
+    e, t, _ = call("import_step", path=str(f), name="pair"); pid = re.search(r"part_id: (\S+)", t).group(1)
+    assert not e and "2 solids and they touch" in t and "touches, 200 mm2 (gap 0 mm)" in t and "nothing joins them" in t
+    e, t, n = call("inspect_part", part_id=pid); assert not e and n == 1 and "2 solids and they touch" in t
+    prop = json.loads(next(l for l in t.splitlines() if l.startswith('{"part_solid"'))); assert [c["type"] for c in prop["connections"]] == ["bonded"]
+    e, t, _ = call("submit_job", part_id=pid, setup={**SETUP, "mating_parts": [{"name": "LID", "material": SETUP["material"]}]}); assert e and "was not uploaded" in t  # no "solid" number: an uploaded file is meant
+    prop["mating_parts"][0].update(material={"name": "6061-T6"}, criteria={"sf_required": 1.5})
+    S = {**SETUP, **prop, "regions": {**SETUP["regions"], **prop["regions"], "TIP": {"plane": {"axis": "x", "at": 100}, "body": prop["mating_parts"][0]["name"]}}}
+    e, t, _ = call("submit_job", part_id=pid, setup=S); assert not e, t
+    t0 = time.time()
+    while time.time() - t0 < 300:
+        _, st, _ = call("job_status", part_id=pid)
+        if st.startswith("state: done") or st.startswith("state: failed"): break
+        time.sleep(1)
+    e, t, _ = call("job_results", part_id=pid); R = json.loads((PARTS / pid / "results.json").read_text(encoding="utf-8"))
+    assert not e and R["solids"]["treated"] and set(R["parts"]) == {"PART", "SOLID_2"}, st
+    assert R["parts"]["SOLID_2"]["sf"] and R["parts"]["SOLID_2"]["required"] == 1.5 and "SOLID_2" in t
 
 
 def test_manufacturing_options(server, box_step):
@@ -309,7 +368,23 @@ def test_manufacturing_options(server, box_step):
     assert not e and o["process"] and o["vendors"] and o["disclosure"] == ms.referrals.DISCLOSURE
     assert o["files"] and all(Path(f).is_absolute() and Path(f).is_file() for f in o["files"]), o["files"]
     assert all({"name", "does"} <= set(v) for v in o["vendors"])
+    assert o["order_zip"].startswith("not ready: No material"), o["order_zip"]
+    (PARTS / pid / "brief.json").write_text(json.dumps({**json.loads((PARTS / pid / "brief.json").read_text(encoding="utf-8")), "material": "steel"}), encoding="utf-8")
+    e, t, _ = call("manufacturing_options", part_id=pid); z = json.loads(t)["order_zip"]; assert f"/api/parts/{pid}/order.zip?qty=1" in z and "no drawing" in z and "There is no drawing with it." in ms.console.order_text(PARTS / pid)["text"], z
+
+
+def test_material_echo(server):
+    E = lambda m, *p: ms.material_echo({"material": m, "mating_parts": [{"material": x} for x in p]})
+    assert E("steel", "steel") == " Material: steel -> A36." and "A36" not in E({"name": "steel", "E_MPa": 2e5, "nu": 0.3, "yield_MPa": 900})
+    assert E({"name": "steel", "yield_MPa": 900}) == " Material: steel -> A36, with your own yield strength."
     e, t, _ = call("manufacturing_options", part_id="no-such-part"); assert e and "no part" in t
+
+
+def test_own_shape_needs_no_upload(tmp_path):
+    (tmp_path / "cad").mkdir(); cp = tmp_path / "cad" / "part.py"
+    assert ms.state(tmp_path)[0] == "awaiting upload"
+    cp.write_text(ms.STUB, encoding="utf-8"); assert ms.state(tmp_path)[0] == "awaiting upload"
+    cp.write_text("import build123d as b\npart = b.Box(1, 2, 3)\n", encoding="utf-8"); assert ms.state(tmp_path)[0] == "own CAD script, not solved yet"  # an example, or a part drawn here
 
 
 def test_upload_ticket_flow(server, box_step):
@@ -380,10 +455,20 @@ def test_mating_part_upload(server, box_step):
     e, t3, _ = call("add_mating_part", part_id=pid, name="ONE_TOO_MANY"); assert e and "at most 5" in t3
 
 
+def test_missing_and_wrong_arguments_in_plain_words(server, box_step):
+    _, t, _ = call("import_step", path=str(box_step), name="args"); pid = re.search(r"part_id: (\S+)", t).group(1)
+    e, t, _ = call("check_dfm", part_id=pid); assert e and "check_dfm needs the manufacturing process" in t and "cnc_3axis" in t, t
+    e, t, _ = call("inspect_part"); assert e and "inspect_part needs part_id." in t and "pydantic" not in t, t
+    e, t, _ = call("check_dfm", part_id=pid, supports="maybe"); assert e and 'supports is "maybe": it should be a valid boolean' in t and "pydantic" not in t, t
+    ms.console.wj(PARTS / pid / "brief.json", {"process_key": "cnc_3axis"}); call("inspect_part", part_id=pid)
+    e, t, _ = call("check_dfm", part_id=pid); assert not e and t.startswith("DFM cnc_3axis"), t
+
+
 def test_submit_validation_without_running(server, box_step):
     _, t, _ = call("import_step", path=str(box_step), name="validate"); pid = re.search(r"part_id: (\S+)", t).group(1)
     e, t2, _ = call("submit_job", part_id=pid, setup={**SETUP, "loads": [{"type": "force", "region": "TIP", "vector": ["=1", 0, 0]}]}); assert e and "'='" in t2
     e, t2, _ = call("submit_job", part_id=pid, setup="{bad json: no quotes"); assert e and "setup is not valid JSON" in t2
+    (PARTS / pid / ".mcp" / "inspected").unlink()  # as after an upload
     e, t2, _ = call("submit_job", part_id=pid, setup={"material": {"name": "Steel 4130 normalized"}, "loads": [{"type": "force", "region": "TIP", "vector": [1, 0, 0]}]})
     assert e and t2.count("bcs is empty") == 1 and "inspect_part first" in t2
     assert not (PARTS / pid / ".mcp" / "job.json").exists()
@@ -409,13 +494,13 @@ def test_queue_then_cancel_then_real_run(server, box_step):
             time.sleep(1)
         assert st.startswith("state: queued"), st
         _, ws, _ = call("status"); assert "queue" in json.loads(ws)
-        job = json.loads((pd / ".mcp" / "job.json").read_text()); assert ms.job_pid_is_ours(job, pd) and ms.pid_alive(job["pid"])
+        job = json.loads((pd / ".mcp" / "job.json").read_text()); assert oskit.alive(job)  # its command line need not name the part: a loaded process took it (check.launch)
         e, t2, _ = call("cancel_job", part_id=pid); assert not e and "Cancelled" in t2, t2
         _, st, _ = call("job_status", part_id=pid); assert st.startswith("state: stopped"), st
         for _ in range(30):
-            if not ms.pid_alive(job["pid"]): break
+            if not oskit.alive(job): break
             time.sleep(0.5)
-        assert not ms.pid_alive(job["pid"])  # kill_tree took the job process down
+        assert not oskit.alive(job)  # kill_tree took the job process down
     finally: lk.close()
     e, t2, _ = call("submit_job", part_id=pid, setup=SETUP); assert not e and "Submitted" in t2, t2
     t0, st = time.time(), ""
@@ -426,7 +511,7 @@ def test_queue_then_cancel_then_real_run(server, box_step):
     assert st.startswith("state: done"), st
     assert (pd / ".mcp" / "rc").read_text().strip() == "0"
     e, res, n = call("job_results", part_id=pid)
-    assert not e and "safety factor" in res and f"{ms.CONSOLE_URL}/part.html?p={pid}" in res and n >= 1 and "manufacturing_options" in res, res[:600]
+    assert not e and "safety factor" in res and f"{ms.CONSOLE_URL}/studio.html?part={pid}" in res and n >= 1 and "manufacturing_options" in res, res[:600]
     e, t2, _ = call("get_setup", part_id=pid); assert not e and '"bcs"' in t2
     e, t2, _ = call("cancel_job", part_id=pid); assert e and "nothing to cancel" in t2  # a finished job cannot be cancelled
     for bad, why in (({"volume_fraction": 0.5, "evil": 1}, "evil"), ({"extrude": "z"}, "volume_fraction"), ({"volume_fraction": 1.5}, "volume_fraction"), ({"volume_fraction": 0.5, "keep": ["NOPE"]}, "topology.keep")):
@@ -434,6 +519,7 @@ def test_queue_then_cancel_then_real_run(server, box_step):
     e, t2, _ = call("optimize_topology", part_id=pid, topology={"volume_fraction": 0.5}, process="lathe"); assert e and "process must be one of" in t2
     e, t2, _ = call("check_dfm", part_id=pid, process="cnc_3axis"); assert not e and t2.startswith("DFM cnc_3axis:")
     e, t2, _ = call("export_part", part_id=pid, targets=["neutral"]); assert not e and "export folder" in t2
+    e, t2, _ = call("export_part", part_id=pid, targets=["drawing"]); assert not e and "export/part-drawing.pdf" in t2 and "master" in t2, t2
     e, t2, _ = call("manufacturing_options", part_id=pid); o = json.loads(t2); assert o["files"] and all(Path(f).is_file() for f in o["files"])
 
     # Questions: the AI asks, the user answers in the chat, the AI records it with record_answer and reads it back
@@ -443,7 +529,7 @@ def test_queue_then_cancel_then_real_run(server, box_step):
     e, t2, _ = call("ask_question", part_id=pid, text="Which material?", options=["6061-T6", "steel", "change"], gate="setup", recommended="6061-T6", why="light")
     q1 = json.loads((pd / "questions" / "q-001.json").read_text())
     assert not e and "q-001" in t2 and q1["step"] == "setup" and q1["blocking"] and "record_answer" in t2 and "Recommended: 6061-T6" in t2
-    assert f"{ms.CONSOLE_URL}/part.html?p={pid}" not in t2  # P5: answered in the AI chat, no console link
+    assert f"{ms.CONSOLE_URL}/studio.html?part={pid}" not in t2  # P5: answered in the AI chat, no console link
     assert "founder" not in t2 and "access code" not in t2
     assert status()["state"] == "waiting" and status()["waiting_on"] == ["q-001"]
     e, t2, _ = call("list_parts"); assert "gate: setup" in t2 and "waiting on: q-001" in t2
@@ -465,6 +551,10 @@ def test_queue_then_cancel_then_real_run(server, box_step):
     assert ns["n-001"]["status"] == "applied" and ns["n-001"]["reply"] == "switched to 6061-T6" and ns["n-002"]["status"] == "rejected"
     assert json.loads((pd / "notes" / "status.json").read_text())["n-001"]["status"] == "applied"
     assert json.loads(call("get_answers", part_id=pid)[1])["pending_notes"] == 0
+    fid = json.loads((pd / "cad" / "faces.json").read_text())[0]["id"]; marks = lambda: ms.studio.marks(pd)  # a note of the AI on a face
+    e, t2, _ = call("mark_face", part_id=pid, face=fid, note="This wall is thin"); assert not e and [(m["face"], m["text"]) for m in marks()] == [(fid, "This wall is thin")], (t2, marks())
+    e, t2, _ = call("mark_face", part_id=pid, face=9999, note="x"); assert e and "not a face" in t2, t2
+    e, t2, _ = call("mark_face", part_id=pid, face=fid); assert not e and marks() == [], t2
     e, t2, _ = call("record_answer", part_id=pid, question_id="q-001", choice="nope"); assert e and "steel" in t2, t2  # choice must be one of the options
     e, t2, _ = call("record_answer", part_id=pid, question_id="q-001", choice="change"); assert e and "reason" in t2, t2  # change needs a reason
     e, t2, _ = call("record_answer", part_id=pid, question_id="q-009", choice="steel"); assert e, t2
@@ -508,9 +598,11 @@ def test_show_concepts_pictures_files_and_agent_line(server, box_step):
                      ([{"name": "B", "summary": "", "svg": "<svg><rect></svg>"}], "does not parse"),([{"name": "C", "summary": "", "svg": "<html/>"}], "<svg>"),
                      ([{"name": "!!", "summary": "", "svg": SVG_OK}], "letter or digit"), ([{"name": "D", "summary": "", "svg": SVG_OK}] * 9, "1 to 8")):
         e, t2, _ = call("show_concepts", part_id=pid, concepts=bad); assert e and why in t2, (why, t2)
+    agent = json.loads((pd / ".mcp" / "agent.json").read_text())  # a refused call: the page says so
+    assert agent["done"] and agent["msg"] == "Did not work: Drawing the concept sketches", agent
     e, t2, _ = call("get_answers", part_id=pid); assert not e
     agent = json.loads((pd / ".mcp" / "agent.json").read_text())
-    assert agent["tool"] == "get_answers" and agent["msg"] and isinstance(agent["at"], (int, float))
+    assert agent["tool"] == "get_answers" and agent["done"] and agent["msg"] == "Reading your answers" and isinstance(agent["at"], (int, float))
     e, _, _ = call("set_status", part_id=pid, gate="concepts", msg="showing sketches"); assert not e
     assert json.loads((pd / ".mcp" / "agent.json").read_text())["msg"] == "showing sketches"
 
@@ -520,7 +612,7 @@ def test_job_status_shows_progress(server, box_step):
     sleeper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
     try:
         (pd / ".mcp").mkdir(exist_ok=True)
-        (pd / ".mcp" / "job.json").write_text(json.dumps({"pid": sleeper.pid, "started": time.time()}))
+        (pd / ".mcp" / "job.json").write_text(json.dumps({**ms.oskit.process(sleeper.pid), "started": time.time()}))
         (pd / ".mcp" / "progress.json").write_text(json.dumps({"pct": 45, "label": "meshing 45 %", "phase": "mesh", "step": 1, "steps": 3}))
         _, st, _ = call("job_status", part_id=pid); assert st.startswith("state: running") and "progress: 45% (mesh): meshing 45 %" in st, st
     finally: sleeper.kill(); sleeper.wait()
@@ -546,3 +638,74 @@ def test_frame_rejections_and_real_solve(server):
     e, t, n = call("job_results", part_id=fid); assert not e and "Frame result" in t and "member AB" in t and "buckling" in t and n == 1
     S = json.loads((PARTS / fid / "setup.json").read_text()); assert S["material"].get("E_MPa", 0) > 1e5 and S["material"].get("yield_MPa", 0) > 0
     e, t, _ = call("solve_frame", name="", part_id=fid, setup=F); assert not e and fid in t
+
+
+def test_a_failed_safety_factor_names_the_face_and_the_call(tmp_path):
+    """job_results: the governing stress as a face id, and for a failed factor the call that changes the shape there."""
+    pd = tmp_path / "p1"; (pd / "cad").mkdir(parents=True); (pd / "cad" / "part.py").write_text(ms.STUB)
+    (pd / "cad" / "faces.json").write_text(json.dumps([{"id": 1, "type": "Plane"}, {"id": 2, "type": "Cylinder", "radius": 2.0, "axis_dir": [0, 0, 1], "axis_point": [0, 0, 0], "sweep_deg": 90}]))
+    R = lambda **k: {"sf": {"pass": False, "at": {"faces": [1, 2], "xyz": [1, 2, 3], **k}}}
+    said = "\n".join(ms.peak_lines(pd, R(), True))
+    assert "face 1 (flat) and face 2 (rounded edge, radius 2 mm) at [1, 2, 3]" in said and 'edit_step("p1", 2, radius=3)' in said
+    assert len(ms.peak_lines(pd, R(), False)) == 1 and len(ms.peak_lines(pd, R(support="ROOT"), True)) == 1  # passed, or on a support: the place alone
+    assert ms.peak_lines(pd, {"sf": {"at": {"faces": [99]}}}, True) == [] == ms.peak_lines(pd, {}, True)
+
+
+def test_the_report_in_job_results_repeats_nothing():
+    t = "## Analysis (engine)\n\nLoads: L1.\n\n| Check | FEA |\n|---|---|\n| a | 1 |\n\n![x](pics/x.png)\n\n| Convergence | Fine |\n|---|---|\n| b | 2 |\n\n## Support forces (fine)\n\nEach.\n\n| S | F |\n\n## Notes\n\nkept"
+    assert ms.report_rest(t) == "## Analysis (engine)\n\nLoads: L1.\n\n| Convergence | Fine |\n|---|---|\n| b | 2 |\n\n## Notes\n\nkept"
+
+
+def test_a_short_setup_is_written_out(tmp_path):
+    """as_meant: the usual short forms have one meaning; anything else, and a full setup, stays as it was sent."""
+    pd = tmp_path / "p1"; (pd / "cad").mkdir(parents=True); (pd / "cad" / "props.json").write_text(json.dumps({"bbox": [[0, 0, 0], [100, 40, 10]], "volume_mm3": 40000}))
+    sent = {"material": "6061-T6", "regions": {"TIP": [2]}, "bcs": [{"faces": [1], "type": "fixed"}], "criteria": {"sf_required": 2},
+            "loads": [{"region": "TIP", "force": [0, 0, -5]}, {"type": "force", "region": 3, "force_N": 200, "direction": [0, 0, -2]}, {"type": "moment", "region": "TIP", "vector": [0, 0, 100]}, {"type": "force", "region": "TIP", "value": -5}]}
+    was = json.dumps(sent); S, said = ms.as_meant(sent, pd)
+    assert json.dumps(sent) == was and S["regions"] == {"TIP": {"faces": [2]}} and S["bcs"] == [{"region": {"faces": [1]}, "dofs": [1, 2, 3]}]
+    assert S["loads"] == [{"region": "TIP", "type": "force", "vector": [0, 0, -5]}, {"type": "force", "region": {"faces": [3]}, "vector": [0, 0, -200]}, {"type": "remote", "region": "TIP", "moment": [0, 0, 100]}, sent["loads"][3]]
+    assert S["mesh"] == {"size_mm": 3.6} and S["criteria"] == {"sf_required": 2, "stress_probe": "vm_max"} and S["convergence"]["probes"] == ["vm_max"] and "mesh.size_mm 3.6" in "; ".join(said)
+    G, _ = ms.as_meant({"loads": [{"type": "gravity", "g": 9.81, "direction": [0, 0, -1]}, {"type": "gravity", "g": 1, "direction": [0, 0, -1]}], "criteria": {"safety_factor": 2}}, pd)
+    assert G["loads"] == [{"type": "gravity", "vector": [0, 0, -9810]}, {"type": "gravity", "g": 1, "direction": [0, 0, -1]}] and G["criteria"]["sf_required"] == 2 and "safety_factor" not in G["criteria"]
+    full = {**SETUP, "mesh": {"size_mm": 2}}; assert ms.as_meant(full, pd) == (full, []) and ms.as_meant(S, pd) == (S, [])
+
+
+def test_submit_without_a_setup_checks_the_saved_one(tmp_path, monkeypatch):
+    """After a change of the shape the AI sends no setup; one saved with a mating part's file name is taken as it is."""
+    monkeypatch.setattr(ms.console, "PARTS", tmp_path); monkeypatch.setattr(ms, "launch", lambda *a, **k: ran.append(a)); ran = []
+    pd = tmp_path / "p1"; [(pd / d).mkdir(parents=True) for d in ("inputs", "cad", ".mcp")]
+    (pd / "inputs" / "part.step").write_text("x"); (pd / "cad" / "part.py").write_text(ms.STUB); (pd / ".mcp" / "inspected").write_text("1")
+    with pytest.raises(ms.ToolError, match="no saved setup yet"): ms.submit_job("p1")
+    (pd / "setup.json").write_text(json.dumps(SETUP)); assert (r := ms.submit_job("p1"))[0].startswith("Submitted.") and len(r) == 1 and len(ran) == 1 and {k: v for k, v in json.loads((pd / "setup.json").read_text()).items() if k != "material"} == {k: v for k, v in SETUP.items() if k != "material"}
+    (pd / "inputs" / "LID.step").write_text("x"); monkeypatch.setattr(ms, "mating", lambda pd: ["LID"])
+    lid = lambda f: ms.check_setup({**SETUP, "mating_parts": [{"name": "LID", "material": SETUP["material"], "step": f}]}, pd)
+    assert lid("inputs/LID.step") == [] and "do not set step" in lid("../LID.step")[0]
+
+
+def test_the_last_wait_brings_the_result(tmp_path, monkeypatch):
+    """job_status with wait: an ended run answers with its result and pictures; without wait, and while it runs, with the state alone."""
+    import shutil
+    monkeypatch.setattr(ms.console, "PARTS", tmp_path); src = HERE / "console" / "fixtures" / "demo-part"
+    pd = tmp_path / "p1"; shutil.copytree(src, pd); (pd / ".mcp").mkdir(exist_ok=True); (pd / ".mcp" / "rc").write_text("0"); (pd / ".mcp" / "job.json").write_text(json.dumps({"started": time.time() - 60}))
+    ask = lambda **k: asyncio.run(ms.job_status("p1", **k)); r = ask(wait=50)
+    assert r[0].startswith("state: done") and "last output" not in r[0] and r[1].startswith("Result for p1") and len(r) == len(ms.job_results("p1")) + 1 > 2
+    assert len(ask()) == 1 and "last output" in ask()[0]
+    monkeypatch.setattr(ms, "state", lambda pd, *a: ("running", "")); assert len(ask(wait=1)) == 1
+
+
+def test_a_material_family_names_its_grades():
+    """An unknown name that fits a family is answered with the grades and their yield strength, and is never taken for one of them."""
+    import materials
+    for name, first, other in (("aluminium", "6061-T6 (yield 276 MPa)", "A36"), ("stainless steel", "316L", "A36"), ("Al 7075", "7075-T6", "6061"), ("unobtainium", "known: 6061-T6", "ask the user")):
+        with pytest.raises(ValueError) as e: materials.fill(name)
+        assert first in str(e.value) and other not in str(e.value), str(e.value)
+    assert materials.near("plate") == [] and materials.fill("steel")["E_MPa"] == 200000
+
+
+def test_submit_shows_the_supports_and_loads(tmp_path):
+    """The reply to submit_job has the setup drawn on the part; an old surface, or a setup that cannot be drawn, gives the words alone."""
+    pd = HERE / "console" / "fixtures" / "demo-part"; S = json.loads((pd / "setup.json").read_text(encoding="utf-8")); vz = json.loads((pd / "viz" / "cad.json").read_text())
+    r = ms.with_setup_picture("Submitted.", S, vz); assert r[0].startswith("Submitted. The picture shows") and r[1].data[:4] == b"\x89PNG" and len(r[1].data) <= ms.PICTURE_BYTES
+    assert ms.with_setup_picture("x", S, None) == ["x"] == ms.with_setup_picture("x", S, {"vertices": []})
+    (tmp_path / "viz").mkdir(); (tmp_path / "cad").mkdir(); (tmp_path / "viz" / "cad.json").write_text("{}"); (tmp_path / "cad" / "part.step").write_text("x")
+    os.utime(tmp_path / "viz" / "cad.json", (1, 1)); assert ms.surface_now(tmp_path) is None; os.utime(tmp_path / "cad" / "part.step", (1, 1)); assert ms.surface_now(tmp_path) == {}

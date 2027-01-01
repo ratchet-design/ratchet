@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings – Ratchet</title>
+<script src="/studio/theme.js"></script>
+<link rel="icon" type="image/svg+xml" href="/favicon.ico">
+<link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/studio/tokens.css"><link rel="stylesheet" href="/studio/studio.css"><link rel="stylesheet" href="/studio/home.css">
+</head>
+<body class="home">
+<header id="top"><a class="logo" href="/" aria-label="Ratchet, all parts">ratchet<b>/</b></a><span class="grow"></span><a class="old" id="back" href="/">All parts</a></header>
+<main class="set">
+  <nav aria-label="Settings"><a href="#look">Display</a><a href="#ai">Your AI</a><a href="#onreport">Reports</a><a href="#runs">Checks</a><a href="#space">Disk space</a><a href="#report">Report a problem</a><a href="#about">About</a></nav>
+  <div>
+    <div class="lead"><h1>Settings</h1><span class="grow"></span><label for="find">Find</label><input id="find" type="search" placeholder="Find a setting" autocomplete="off"></div>
+    <div id="off" class="none" role="alert" hidden></div>
+    <div id="all"><section id="look"></section><section id="ai"></section><section id="onreport"></section><section id="runs"></section><section id="space"></section><section id="report"></section><section id="about"></section>
+      <div id="nohit" class="none" hidden><p>No setting has this name.</p><button type="button" class="btn" data-do="clear">Clear search</button></div></div>
+  </div>
+</main>
+<div id="say" role="status"></div>
+<script type="module" src="/studio/settings.js"></script>
+</body>
+</html>

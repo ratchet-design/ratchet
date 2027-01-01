@@ -1,0 +1,92 @@
+{
+ "name": "static-beam-on-spring-support",
+ "type": "static",
+ "title": "Cantilever whose tip rests on a spring",
+ "tests": "support with a stiffness (stiffness_N_per_mm) and the force it carries",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "200 x 10 x 10 beam, clamped at x=0, a 100 N/mm spring in z under the end face",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "100 N down on the end face",
+ "expected": [
+  {
+   "name": "uz_tip",
+   "value": -0.6158367459835732,
+   "unit": "mm",
+   "tol_pct": 1,
+   "tol_reason": "global",
+   "at": {
+    "probe": "uz_tip"
+   },
+   "where": "mean uz over the end face"
+  },
+  {
+   "name": "spring_N",
+   "value": 61.58367459835732,
+   "unit": "N",
+   "tol_pct": 1,
+   "tol_reason": "global",
+   "at": {
+    "result": [
+     "levels",
+     "fine",
+     "reactions",
+     "spring",
+     "static",
+     "force"
+    ],
+    "index": 2
+   },
+   "where": "force of the spring"
+  },
+  {
+   "name": "root_N",
+   "value": 38.41632540164268,
+   "unit": "N",
+   "tol_pct": 1,
+   "tol_reason": "statics",
+   "at": {
+    "result": [
+     "levels",
+     "fine",
+     "reactions",
+     "root",
+     "static",
+     "force"
+    ],
+    "index": 2
+   },
+   "where": "force of the clamp"
+  },
+  {
+   "name": "root_Nmm",
+   "value": 7683.265080328536,
+   "unit": "N mm",
+   "tol_pct": 1,
+   "tol_reason": "statics",
+   "at": {
+    "result": [
+     "levels",
+     "fine",
+     "reactions",
+     "root",
+     "static",
+     "moment"
+    ],
+    "index": 1
+   },
+   "where": "moment of the clamp about its centre"
+  }
+ ],
+ "source": {
+  "ref": "stiffnesses add up: d = F / (k + 3EI/L^3), with Timoshenko shear (kappa from Cowper 1966)"
+ },
+ "independent": "beam FE with a spring on the end node",
+ "limits": "beam theory; the clamp's Poisson restraint is local."
+}

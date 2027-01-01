@@ -1,0 +1,103 @@
+{
+ "analysis": "modal",
+ "material": {
+  "name": "carbon epoxy ply",
+  "density_t_mm3": 1.6e-09,
+  "orthotropic": {
+   "E_MPa": [
+    135000,
+    10000,
+    10000
+   ],
+   "nu": [
+    0.3,
+    0.3,
+    0.45
+   ],
+   "G_MPa": [
+    5000,
+    5000,
+    3500
+   ]
+  },
+  "direction": {
+   "x": [
+    0,
+    1,
+    0
+   ],
+   "y": [
+    -1,
+    0,
+    0
+   ]
+  }
+ },
+ "mesh": {
+  "size_mm": 8,
+  "curvature_pts": 24
+ },
+ "shell": {
+  "faces": [
+   6
+  ],
+  "thickness_mm": 2
+ },
+ "regions": {
+  "X0": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "X1": {
+   "plane": {
+    "axis": "x",
+    "at": 150
+   }
+  },
+  "Y0": {
+   "plane": {
+    "axis": "y",
+    "at": 0
+   }
+  },
+  "Y1": {
+   "plane": {
+    "axis": "y",
+    "at": 200
+   }
+  },
+  "EDGE": {
+   "or": [
+    "X0",
+    "X1",
+    "Y0",
+    "Y1"
+   ]
+  }
+ },
+ "bcs": [
+  {
+   "region": "EDGE",
+   "dofs": [
+    3
+   ]
+  },
+  {
+   "region": "X0",
+   "dofs": [
+    1
+   ]
+  },
+  {
+   "region": "Y0",
+   "dofs": [
+    2
+   ]
+  }
+ ],
+ "loads": [],
+ "probes": {},
+ "modes": 6
+}

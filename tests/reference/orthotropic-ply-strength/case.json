@@ -1,0 +1,122 @@
+{
+ "name": "orthotropic-ply-strength",
+ "type": "orthotropic",
+ "title": "Strength of a ply pulled at 30 degrees to its fibres",
+ "tests": "safety factor of a fibre material: maximum stress and Tsai-Wu in the material's own directions",
+ "analysis": "static",
+ "needs": [
+  "orthotropic material"
+ ],
+ "geometry": "10 mm cube, homogeneous uniaxial stress",
+ "material": {
+  "name": "AS4/8552 ply",
+  "density_t_mm3": 1.58e-09,
+  "orthotropic": {
+   "E_MPa": [
+    127278,
+    9239,
+    9239
+   ],
+   "nu": [
+    0.302,
+    0.302,
+    0.49
+   ],
+   "G_MPa": [
+    4826,
+    4826,
+    3190
+   ]
+  },
+  "strength_MPa": {
+   "1_tension": 1995.8,
+   "1_compression": 1397.6,
+   "2_tension": 63.9,
+   "2_compression": 267.9,
+   "12_shear": 91.6,
+   "3_tension": 63.9,
+   "3_compression": 267.9,
+   "13_shear": 91.6,
+   "23_shear": 63.9
+  },
+  "direction": {
+   "x": [
+    0.866025404,
+    0.5,
+    0
+   ],
+   "y": [
+    -0.5,
+    0.866025404,
+    0
+   ]
+  }
+ },
+ "loads": "100 MPa tension on both x faces",
+ "expected": [
+  {
+   "name": "sf",
+   "value": 1.5067782818256543,
+   "unit": "-",
+   "tol_pct": 1.0,
+   "tol_reason": "exact",
+   "at": {
+    "result": [
+     "sf",
+     "value"
+    ]
+   },
+   "where": "the safety factor: the lower of both rules, here Tsai-Wu"
+  },
+  {
+   "name": "sf_max_stress",
+   "value": 2.1154113863107886,
+   "unit": "-",
+   "tol_pct": 1.0,
+   "tol_reason": "exact",
+   "at": {
+    "result": [
+     "sf",
+     "sf_max_stress"
+    ]
+   },
+   "where": "each stress against its own strength: the shear 12 is nearest"
+  },
+  {
+   "name": "s2",
+   "value": 24.999999999999993,
+   "unit": "MPa",
+   "tol_pct": 1.0,
+   "tol_reason": "exact",
+   "at": {
+    "result": [
+     "sf",
+     "ply_stresses_MPa",
+     "2"
+    ]
+   },
+   "where": "the stress across the fibres"
+  },
+  {
+   "name": "t12",
+   "value": -43.30127018922193,
+   "unit": "MPa",
+   "tol_pct": 1.0,
+   "tol_reason": "exact",
+   "at": {
+    "result": [
+     "sf",
+     "ply_stresses_MPa",
+     "12"
+    ]
+   },
+   "where": "the shear between the directions 1 and 2"
+  }
+ ],
+ "source": {
+  "ref": "Abaqus Analysis User's Manual, Plane stress orthotropic failure measures; ply strengths: NCAMP CAM-RP-2010-002",
+  "url": "http://abaqusdocs.eait.uq.edu.au/v6.9ef/books/usb/pt05ch19s02abm04.html"
+ },
+ "independent": "the load raised by bisection until the ply breaks, the stress turned as a tensor",
+ "limits": "Homogeneous: exact on any mesh. Only rigid body points are held, so the coupled shear is free."
+}

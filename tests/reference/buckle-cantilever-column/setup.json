@@ -1,0 +1,51 @@
+{
+ "analysis": "buckle",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 250,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 4,
+  "curvature_pts": 0
+ },
+ "regions": {
+  "ROOT": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "END": {
+   "plane": {
+    "axis": "x",
+    "at": 200
+   }
+  }
+ },
+ "bcs": [
+  {
+   "region": "ROOT",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "distributed",
+   "region": "END",
+   "vector": [
+    -1000,
+    0,
+    0
+   ]
+  }
+ ],
+ "buckle": 3,
+ "probes": {}
+}

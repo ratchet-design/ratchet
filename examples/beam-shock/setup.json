@@ -1,0 +1,136 @@
+{
+ "analysis": "shock",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 250,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 4,
+  "curvature_pts": 0,
+  "split_planes": [
+   {
+    "axis": "x",
+    "at": 100
+   }
+  ]
+ },
+ "regions": {
+  "E0": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "E1": {
+   "plane": {
+    "axis": "x",
+    "at": 200
+   }
+  },
+  "HOLD": {
+   "point": [
+    0,
+    0,
+    0
+   ]
+  },
+  "BOT": {
+   "and": [
+    {
+     "plane": {
+      "axis": "z",
+      "at": -2.5
+     }
+    },
+    {
+     "plane": {
+      "axis": "x",
+      "at": 100
+     }
+    }
+   ]
+  },
+  "TOP": {
+   "and": [
+    {
+     "plane": {
+      "axis": "z",
+      "at": 2.5
+     }
+    },
+    {
+     "plane": {
+      "axis": "x",
+      "at": 100
+     }
+    }
+   ]
+  }
+ },
+ "bcs": [
+  {
+   "region": "E0",
+   "dofs": [
+    2,
+    3
+   ]
+  },
+  {
+   "region": "E1",
+   "dofs": [
+    2,
+    3
+   ]
+  },
+  {
+   "region": "HOLD",
+   "dofs": [
+    1
+   ]
+  }
+ ],
+ "loads": [],
+ "probes": {
+  "uz_mid": {
+   "region": "BOT",
+   "field": "U",
+   "comp": "uz",
+   "reduce": "mean"
+  },
+  "sxx_mid": {
+   "region": "TOP",
+   "field": "S",
+   "comp": "sxx",
+   "reduce": "mean"
+  }
+ },
+ "modes": 15,
+ "shock": {
+  "direction": [
+   0,
+   0,
+   1
+  ],
+  "spectrum_g": [
+   [
+    100,
+    10
+   ],
+   [
+    1000,
+    100
+   ],
+   [
+    10000,
+    100
+   ]
+  ],
+  "combine": "srss"
+ },
+ "damping": {
+  "ratio": 0.02
+ }
+}

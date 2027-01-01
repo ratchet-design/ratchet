@@ -3,15 +3,12 @@ F4 a CAD cylinder face carries its axis point and arc, and a hole split in two h
 precise (adaptive) integral; F8 the frame result line is labelled and rounded; F11 inspect_part(body) logs the mating part's own faces."""
 import asyncio, json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
+from testkit import FAIL, ok as check
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE / "console"))
 import server as console  # noqa: E402
 
-fails = 0
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
 
 
 def faces_of(step_writer):
@@ -24,7 +21,7 @@ def faces_of(step_writer):
 
 
 try:
-    from build123d import Box, Cylinder, Pos, export_step, Rot
+    from build123d import Box, Cylinder, Pos, export_step
     # a 40 x 20 x 10 block with a dia-8 hole whose axis (z) lies on the block's +Y face: the hole is a 180 deg half cylinder
     def notch(p):
         export_step(Box(40, 20, 10) - Pos(0, 10, 0) * Cylinder(4, 10), p)
@@ -80,4 +77,4 @@ check("F8: labelled frame result line", len(res) == 1 and "yield SF" in res[0] a
 import re
 check("F8: numbers have at most 3 significant figures", res and not re.search(r"\d\.\d{3,}", res[0]), res)
 
-print("test_r49_findings:", "OK" if not fails else f"{fails} FAIL"); sys.exit(1 if fails else 0)
+print("test_r49_findings:", "OK" if not FAIL else f"{len(FAIL)} FAIL"); sys.exit(1 if FAIL else 0)

@@ -1,0 +1,50 @@
+{
+ "name": "thermal-transient-lumped-cube",
+ "type": "thermal-transient",
+ "title": "Small aluminum cube cooling in air",
+ "tests": "transient heat with a film; lumped capacity",
+ "analysis": "thermal",
+ "needs": [
+  "thermal analysis over time"
+ ],
+ "geometry": "10 mm cube",
+ "material": {
+  "name": "aluminum",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 2.7e-09,
+  "conductivity_W_mK": 200,
+  "specific_heat_J_kgK": 900
+ },
+ "loads": "starts at 200 C; film h=100 W/m2K to 20 C on all faces; dt 0.25 s: the solver steps are first order, so 1 s alone (time constant 40.5 s) gives 0.6 % at 40.5 s",
+ "expected": [
+  {
+   "name": "T_tau",
+   "value": 86.21829941085961,
+   "unit": "C",
+   "tol_pct": 0.5,
+   "tol_reason": "time integration",
+   "at": {
+    "probe": "T_tau"
+   },
+   "where": "centre temperature at 40.5 s"
+  },
+  {
+   "name": "T_2tau",
+   "value": 44.36035098259029,
+   "unit": "C",
+   "tol_pct": 0.8,
+   "tol_reason": "time integration",
+   "at": {
+    "probe": "T_2tau"
+   },
+   "where": "centre temperature at 81 s"
+  }
+ ],
+ "source": {
+  "ref": "Lumped capacity, Bi = 0.0025: tau = rho c V / (h A) = 40.5 s"
+ },
+ "independent": "product of three plane-wall series",
+ "limits": "Biot number 0.0025. Time step 1 s (tau/40)."
+}

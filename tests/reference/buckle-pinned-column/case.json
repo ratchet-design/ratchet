@@ -1,0 +1,35 @@
+{
+ "name": "buckle-pinned-column",
+ "type": "buckling",
+ "title": "Euler column, pinned-pinned",
+ "tests": "buckling with end supports that let the ends rotate",
+ "analysis": "buckle",
+ "needs": [],
+ "geometry": "200 x 10 x 5 mm, uy=uz=0 on both end faces, ux at one mid-height point",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "1000 N compression on each end face",
+ "expected": [
+  {
+   "name": "bf1",
+   "value": 5.140418958900708,
+   "unit": "-",
+   "tol_pct": 3,
+   "tol_reason": "end-face support against an ideal pin",
+   "at": {
+    "probe": "bf1"
+   },
+   "where": "first buckling load factor (engine probe bf1)"
+  }
+ ],
+ "source": {
+  "ref": "Euler: P = pi^2 E I / L^2"
+ },
+ "independent": "beam FE eigenvalue",
+ "limits": "Holding uz over the whole end face adds a little restraint. 4 mm tets."
+}

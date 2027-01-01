@@ -1,0 +1,116 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 5,
+  "curvature_pts": 0
+ },
+ "mating_parts": [
+  {
+   "name": "LOWER",
+   "step": "inputs/lower.step",
+   "material": {
+    "name": "aluminium",
+    "E_MPa": 70000,
+    "nu": 0.33,
+    "yield_MPa": 250,
+    "density_t_mm3": 2.7e-09
+   }
+  }
+ ],
+ "regions": {
+  "TOP": {
+   "plane": {
+    "axis": "z",
+    "at": 400
+   }
+  },
+  "UP_A": {
+   "plane": {
+    "axis": "z",
+    "at": 200
+   }
+  },
+  "LO_A": {
+   "plane": {
+    "axis": "z",
+    "at": 200
+   },
+   "body": "LOWER"
+  },
+  "END": {
+   "plane": {
+    "axis": "z",
+    "at": 0
+   },
+   "body": "LOWER"
+  },
+  "BAND": {
+   "and": [
+    {
+     "plane": {
+      "axis": "x",
+      "at": 5
+     }
+    },
+    {
+     "box": {
+      "z": [
+       290,
+       310
+      ]
+     }
+    }
+   ]
+  }
+ },
+ "bcs": [
+  {
+   "name": "ceiling",
+   "region": "TOP",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "name": "GLUE",
+   "type": "bonded",
+   "a": "UP_A",
+   "b": "LO_A"
+  }
+ ],
+ "loads": [
+  {
+   "type": "gravity",
+   "vector": [
+    0,
+    0,
+    -9810
+   ]
+  }
+ ],
+ "probes": {
+  "szz_300": {
+   "region": "BAND",
+   "field": "S",
+   "comp": "szz",
+   "reduce": "mean"
+  },
+  "uz_end": {
+   "region": "END",
+   "field": "U",
+   "comp": "uz",
+   "reduce": "mean"
+  }
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "name": "orthotropic-plate-pressure",
+ "type": "orthotropic",
+ "title": "Simply supported orthotropic plate under pressure",
+ "tests": "bending stiffness of an orthotropic plate (fibres along x)",
+ "analysis": "static",
+ "needs": [
+  "orthotropic material"
+ ],
+ "geometry": "200 x 150 x 2 mm plate, all four edges held in z",
+ "material": {
+  "name": "carbon epoxy ply",
+  "density_t_mm3": 1.6e-09,
+  "orthotropic": {
+   "E_MPa": [
+    135000,
+    10000,
+    10000
+   ],
+   "nu": [
+    0.3,
+    0.3,
+    0.45
+   ],
+   "G_MPa": [
+    5000,
+    5000,
+    3500
+   ]
+  }
+ },
+ "loads": "0.001 MPa on the top face",
+ "expected": [
+  {
+   "name": "uz_mid",
+   "value": -0.18180307689207642,
+   "unit": "mm",
+   "tol_pct": 3.0,
+   "tol_reason": "plate theory against solid, mesh, edge support over the whole edge face",
+   "at": {
+    "probe": "uz_mid"
+   },
+   "where": "uz at the plate centre (mean through the thickness)"
+  }
+ ],
+ "source": {
+  "ref": "Navier's double series for the specially orthotropic plate (Timoshenko and Woinowsky-Krieger, ch. 11)"
+ },
+ "independent": "Rayleigh-Ritz with polynomials",
+ "limits": "Kirchhoff theory; a/h = 100, G13/E1 = 0.04, so shear adds about 0.3 %. Solid tets one through the thickness, 8 mm."
+}

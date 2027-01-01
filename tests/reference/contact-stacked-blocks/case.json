@@ -1,0 +1,51 @@
+{
+ "name": "contact-stacked-blocks",
+ "type": "contact",
+ "title": "Two blocks pressed together",
+ "tests": "frictionless contact passes a uniform pressure",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "two 10 mm cubes, the lower one on a smooth floor",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.0,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "100 MPa on the top face",
+ "expected": [
+  {
+   "name": "uz_top",
+   "value": -0.01,
+   "unit": "mm",
+   "tol_pct": 1.5,
+   "tol_reason": "contact penalty overclosure",
+   "at": {
+    "probe": "uz_top"
+   },
+   "where": "mean uz of the top face"
+  },
+  {
+   "name": "normal_N",
+   "value": 10000.0,
+   "unit": "N",
+   "tol_pct": 0.5,
+   "tol_reason": "equilibrium",
+   "at": {
+    "connection": "C1",
+    "step": "static",
+    "key": "normal_N"
+   },
+   "where": "contact force between the blocks"
+  }
+ ],
+ "source": {
+  "ref": "uniaxial compression: uz = p * 2H / E, contact force = p * A"
+ },
+ "independent": "force balance and two springs in series",
+ "limits": "Exact for nu=0. The penalty overclosure p/k (k = 30 E / h) adds under 1 % to the shortening.",
+ "mating": {
+  "inputs/top.step": "cad/top.py"
+ }
+}

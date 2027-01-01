@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parts – Ratchet</title>
+<script src="/studio/theme.js"></script><script src="/studio/early.js"></script>
+<link rel="icon" type="image/svg+xml" href="/favicon.ico">
+<link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/studio/tokens.css"><link rel="stylesheet" href="/studio/studio.css"><link rel="stylesheet" href="/studio/home.css">
+</head>
+<body class="home">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.500l3.200 3.200L13 5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+</svg>
+<header id="top"><span class="logo">ratchet<b>/</b></span><span class="grow"></span><a class="old" href="/settings.html">Settings</a></header>
+<main>
+  <div class="lead"><h1>Parts</h1><label for="find" id="findl">Find a part</label><input id="find" type="search" placeholder="Find a part" title="Key /" autocomplete="off"><span class="grow"></span>
+    <button type="button" class="btn" data-do="block" title="100 × 30 × 10 mm to start">New block</button><button type="button" class="btn" data-do="cad" aria-expanded="false" aria-controls="cads" title="SOLIDWORKS or Onshape">From CAD</button><button type="button" class="btn go" data-do="open" title="STEP, IGES, BREP or a part zip. Or drop files here. Key O"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Open file…</button></div>
+  <div id="cads" hidden></div>
+  <div id="list" aria-live="off"></div>
+  <details class="how"><summary>How to export STEP</summary>
+    <p>Export the part or assembly as .step or .stp. Ratchet also opens IGES (.igs, .iges) and BREP (.brep, .brp), but not native CAD files.</p>
+    <table><tr><th>SOLIDWORKS</th><td>File, Save As, type STEP AP214</td></tr><tr><th>Fusion</th><td>File, Export, type STEP</td></tr><tr><th>Inventor</th><td>File, Export, CAD Format, type STEP</td></tr><tr><th>Onshape</th><td>Right-click the Part Studio tab, Export, STEP</td></tr><tr><th>FreeCAD</th><td>Select the body, then File, Export, type STEP</td></tr></table></details>
+</main>
+<div id="say" role="status"></div>
+<script type="module" src="/studio/home.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+{
+ "name": "thermal-nafems-t4",
+ "type": "thermal",
+ "title": "NAFEMS T4: two-dimensional conduction with convection",
+ "tests": "2D temperature field with a corner singularity",
+ "analysis": "thermal",
+ "needs": [
+  "thermal analysis"
+ ],
+ "geometry": "600 x 1000 x 10 mm plate (the NAFEMS 2D plane, extruded)",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09,
+  "conductivity_W_mK": 52,
+  "specific_heat_J_kgK": 480
+ },
+ "loads": "bottom edge 100 C; right and top film h=750 W/m2K to 0 C; left insulated",
+ "expected": [
+  {
+   "name": "T_E",
+   "value": 18.3,
+   "unit": "C",
+   "tol_pct": 1.5,
+   "tol_reason": "published target to 3 digits; mesh near the singular corner",
+   "at": {
+    "probe": "T_E"
+   },
+   "where": "temperature at (600, 200, mid thickness)"
+  }
+ ],
+ "source": {
+  "ref": "NAFEMS T4, target 18.3 C at point E",
+  "url": "https://docs.software.vt.edu/abaqusv2025/English/SIMACAEBMKRefMap/simabmk-c-t4.htm"
+ },
+ "independent": "2D finite volumes, 1 mm to 5 mm grid (it also confirms the dimensions, which the page gives only as a figure)",
+ "limits": "The corner where 100 C meets convection is singular; E is 200 mm above it. Refine there.",
+ "independent_tol_pct": 1.0
+}

@@ -1,0 +1,50 @@
+{
+ "name": "thermal-hollow-cylinder",
+ "type": "thermal",
+ "title": "Pipe wall with a film inside and outside",
+ "tests": "steady radial conduction with two films",
+ "analysis": "thermal",
+ "needs": [
+  "thermal analysis"
+ ],
+ "geometry": "quarter ring a=20, b=40, 10 mm long, cut faces insulated",
+ "material": {
+  "name": "stainless",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09,
+  "conductivity_W_mK": 15,
+  "specific_heat_J_kgK": 480
+ },
+ "loads": "inside h=500 W/m2K to 200 C; outside h=50 W/m2K to 20 C",
+ "expected": [
+  {
+   "name": "T_in",
+   "value": 172.14526974876668,
+   "unit": "C",
+   "tol_pct": 0.3,
+   "tol_reason": "mesh of the curved faces",
+   "at": {
+    "probe": "T_in"
+   },
+   "where": "mean temperature of the bore"
+  },
+  {
+   "name": "T_out",
+   "value": 159.27365125616657,
+   "unit": "C",
+   "tol_pct": 0.3,
+   "tol_reason": "mesh",
+   "at": {
+    "probe": "T_out"
+   },
+   "where": "mean temperature of the outer face"
+  }
+ ],
+ "source": {
+  "ref": "Carslaw & Jaeger / Incropera, one-dimensional conduction: film and wall resistances in series"
+ },
+ "independent": "1D finite elements in cylinder coordinates",
+ "limits": "Faceted circles: 2.5 mm, curvature_pts 16."
+}

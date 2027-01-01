@@ -1,0 +1,128 @@
+{
+ "analysis": "thermal_stress",
+ "material": {
+  "name": "steel, constant",
+  "E_MPa": 200000,
+  "nu": 0.0,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09,
+  "conductivity_W_mK": 50,
+  "specific_heat_J_kgK": 480,
+  "expansion_per_K": 1.2e-05
+ },
+ "mesh": {
+  "size_mm": 1.5,
+  "curvature_pts": 0
+ },
+ "mating_parts": [
+  {
+   "name": "TOP",
+   "step": "inputs/top.step",
+   "material": {
+    "name": "layer2",
+    "E_MPa": 100000,
+    "nu": 0.0,
+    "density_t_mm3": 7.85e-09,
+    "conductivity_W_mK": 50,
+    "expansion_per_K": 2.3e-05
+   }
+  }
+ ],
+ "regions": {
+  "F1": {
+   "plane": {
+    "axis": "z",
+    "at": 0
+   },
+   "body": "PART"
+  },
+  "F2": {
+   "plane": {
+    "axis": "z",
+    "at": 0
+   },
+   "body": "TOP"
+  },
+  "R1": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "R2": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   },
+   "body": "TOP"
+  },
+  "END": {
+   "plane": {
+    "axis": "x",
+    "at": 100
+   }
+  },
+  "A": {
+   "point": [
+    0,
+    -5,
+    0
+   ]
+  },
+  "B": {
+   "point": [
+    0,
+    5,
+    0
+   ]
+  }
+ },
+ "connections": [
+  {
+   "name": "glue",
+   "type": "bonded",
+   "a": "F1",
+   "b": "F2"
+  }
+ ],
+ "bcs": [
+  {
+   "region": "R1",
+   "dofs": [
+    1
+   ]
+  },
+  {
+   "region": "R2",
+   "dofs": [
+    1
+   ]
+  },
+  {
+   "region": "A",
+   "dofs": [
+    2,
+    3
+   ]
+  },
+  {
+   "region": "B",
+   "dofs": [
+    3
+   ]
+  },
+  {
+   "region": "ALL",
+   "temperature_C": 40
+  }
+ ],
+ "loads": [],
+ "probes": {
+  "uz_tip": {
+   "region": "END",
+   "field": "U",
+   "comp": "uz",
+   "reduce": "mean"
+  }
+ }
+}

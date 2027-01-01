@@ -1,14 +1,9 @@
 """Regression checks for the round-31 e2e findings, engine side. Run: pixi run python tests/test_r31_findings.py
 F5 criteria.exclude naming a region on a mating part is refused at submit (criteria cover the Part only, so it changed nothing)."""
 import json, os, subprocess, sys
+from testkit import FAIL, ok as check
 
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-fails = 0
-
-
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
 
 
 def check_mode(setup):  # engine.py <part> check: setup JSON on stdin, ERROR lines on stdout, no CAD or solve
@@ -24,4 +19,4 @@ check("F5: NUT_SEAT (on the Part) is not refused", not any("NUT_SEAT" in e for e
 S["criteria"]["exclude"] = ["NUT_SEAT", {"plane": {"axis": "z", "at": 20}, "body": "*"}]
 rc, errs = check_mode(S)
 check("F5: Part-only and all-bodies regions pass", rc == 0 and not errs, (rc, errs))
-sys.exit(1 if fails else 0)
+sys.exit(1 if FAIL else 0)

@@ -1,0 +1,147 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "A36"
+ },
+ "mesh": {
+  "size_mm": 10
+ },
+ "regions": {
+  "BOT": {
+   "plane": {
+    "axis": "z",
+    "at": 0
+   }
+  },
+  "TOP": {
+   "plane": {
+    "axis": "z",
+    "at": 100
+   }
+  },
+  "MID": {
+   "box": {
+    "x": [
+     -21,
+     21
+    ],
+    "y": [
+     -21,
+     21
+    ],
+    "z": [
+     45,
+     55
+    ]
+   }
+  }
+ },
+ "bcs": [
+  {
+   "name": "foot",
+   "region": "BOT",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "force",
+   "region": "TOP",
+   "vector": [
+    2000,
+    0,
+    5000
+   ]
+  }
+ ],
+ "bolts": [
+  {
+   "name": "foot bolts",
+   "support": "foot",
+   "at": [
+    [
+     -15,
+     -15,
+     0
+    ],
+    [
+     15,
+     -15,
+     0
+    ],
+    [
+     15,
+     15,
+     0
+    ],
+    [
+     -15,
+     15,
+     0
+    ]
+   ],
+   "size": "M8",
+   "class": "8.8",
+   "grip_mm": 20
+  }
+ ],
+ "welds": [
+  {
+   "name": "foot weld",
+   "support": "foot",
+   "throat_mm": 3,
+   "electrode_MPa": 483,
+   "lines": [
+    [
+     [
+      20,
+      20,
+      0
+     ],
+     [
+      -20,
+      20,
+      0
+     ],
+     [
+      -20,
+      -20,
+      0
+     ],
+     [
+      20,
+      -20,
+      0
+     ],
+     [
+      20,
+      20,
+      0
+     ]
+    ]
+   ]
+  }
+ ],
+ "probes": {
+  "vm": {
+   "region": "MID",
+   "field": "S",
+   "comp": "mises",
+   "reduce": "max"
+  }
+ },
+ "convergence": {
+  "probes": [
+   "vm"
+  ],
+  "tol_pct": 5
+ },
+ "criteria": {
+  "stress_probe": "vm",
+  "sf_required": 2
+ }
+}

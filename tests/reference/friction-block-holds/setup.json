@@ -1,0 +1,122 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 5
+ },
+ "mating_parts": [
+  {
+   "name": "FLOOR",
+   "step": "inputs/floor.step",
+   "material": {
+    "name": "steel",
+    "E_MPa": 200000,
+    "nu": 0.3,
+    "yield_MPa": 350,
+    "density_t_mm3": 7.85e-09
+   }
+  }
+ ],
+ "regions": {
+  "Y0": {
+   "plane": {
+    "axis": "y",
+    "at": 0
+   },
+   "body": "*"
+  },
+  "BASE": {
+   "plane": {
+    "axis": "z",
+    "at": -5
+   },
+   "body": "FLOOR"
+  },
+  "SOLE": {
+   "plane": {
+    "axis": "z",
+    "at": 0
+   }
+  },
+  "TOPF": {
+   "plane": {
+    "axis": "z",
+    "at": 0
+   },
+   "body": "FLOOR"
+  },
+  "LID": {
+   "plane": {
+    "axis": "z",
+    "at": 10
+   }
+  },
+  "BACK": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "FRONT": {
+   "plane": {
+    "axis": "x",
+    "at": 20
+   }
+  }
+ },
+ "connections": [
+  {
+   "name": "C1",
+   "type": "contact",
+   "a": "SOLE",
+   "b": "TOPF",
+   "friction": 0.25
+  }
+ ],
+ "bcs": [
+  {
+   "region": "BASE",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "region": "Y0",
+   "dofs": [
+    2
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "pressure",
+   "region": "LID",
+   "p_MPa": 1.0
+  },
+  {
+   "type": "distributed",
+   "region": "FRONT",
+   "vector": [
+    30,
+    0,
+    0
+   ]
+  }
+ ],
+ "probes": {
+  "ux_front": {
+   "region": "FRONT",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "mean"
+  }
+ }
+}

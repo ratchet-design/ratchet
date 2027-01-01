@@ -28,11 +28,11 @@ def fake_run(outcomes, calls):
 
 def test_setup_check_timeout_is_retried_once_then_plain(monkeypatch):
     calls = []
-    monkeypatch.setattr(server.subprocess, "run", fake_run(["timeout", "ok"], calls))
+    monkeypatch.setattr(server.check, "run", fake_run(["timeout", "ok"], calls))
     code, body = server.save_setup("p1", {"setup": {"analysis": "static"}, "check_only": True})
     assert len(calls) == 2 and code != 500, (code, body)  # one timeout is no fault of the user: the console tried again
     calls.clear()
-    monkeypatch.setattr(server.subprocess, "run", fake_run(["timeout", "timeout"], calls))
+    monkeypatch.setattr(server.check, "run", fake_run(["timeout", "timeout"], calls))
     code, body = server.save_setup("p1", {"setup": {"analysis": "static"}, "check_only": True})
     assert len(calls) == 2 and code == 500  # told only after the second try
     assert body["error"][0].isupper() and "PC is busy" in body["error"] and "60 s" not in body["error"], body

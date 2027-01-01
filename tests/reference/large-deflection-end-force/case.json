@@ -1,0 +1,48 @@
+{
+ "name": "large-deflection-end-force",
+ "type": "large-deflection",
+ "title": "Cantilever with a large end force (elastica)",
+ "tests": "large displacement under a dead load",
+ "analysis": "static",
+ "needs": [
+  "large deflection"
+ ],
+ "geometry": "strip 100 x 4 x 2 mm, root clamped, nu=0",
+ "material": {
+  "name": "elastic strip",
+  "E_MPa": 200000,
+  "nu": 0.0,
+  "yield_MPa": 1000000,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "end force 266.67 N downwards (F L^2 / E I = 5)",
+ "expected": [
+  {
+   "name": "uz_tip",
+   "value": -71.37915236119127,
+   "unit": "mm",
+   "tol_pct": 1.0,
+   "tol_reason": "solid against beam, mesh",
+   "at": {
+    "probe": "uz_tip"
+   },
+   "where": "mean uz of the end face"
+  },
+  {
+   "name": "ux_tip",
+   "value": -38.76283607244299,
+   "unit": "mm",
+   "tol_pct": 1.5,
+   "tol_reason": "solid against beam, mesh",
+   "at": {
+    "probe": "ux_tip"
+   },
+   "where": "mean ux of the end face"
+  }
+ ],
+ "source": {
+  "ref": "Bisshopp and Drucker, Quart. Appl. Math. 3 (1945) 272; Mattiasson (1981) tables: dv/L = 0.714, dh/L = 0.388 at F L^2/EI = 5"
+ },
+ "independent": "Runge-Kutta shooting of the elastica equation",
+ "limits": "Shear and axial stretch are below 0.2 %."
+}

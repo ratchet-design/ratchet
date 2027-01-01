@@ -1,7 +1,7 @@
 """DFM check: dfm.limits/sym_cut/write_block on host (stdlib only), then dfm.py on the parts/dfm-* and synthetic benchmarks natively, each in a temp copy.
 Every benchmark has one known defect (or none) and must report exactly that rule with the right exit code.
-Usage (from the repository folder): pixi run python tests/test_dfm.py"""
-import json, os, shutil, subprocess, sys, tempfile, time
+Usage (from the repository folder): pixi run python tests/test_dfm.py [limits|reuse|plate|cnc|print|flat|other ...] (default: all)"""
+import contextlib, io, json, os, shutil, subprocess, sys, tempfile, time, types
 import testkit  # puts the app folder on sys.path
 import dfm
 
@@ -17,6 +17,8 @@ BENCH = {  # part: (exit code, {rule: count or None})
     "dfm-am-knife": (1, {"knife_edge": None}), "dfm-sla-clean": (0, {}), "dfm-metal-am-clean": (0, {}),
     "dfm-turn-flat": (1, {"revolution": 1}), "dfm-mill-turn": (0, {}),
     "dfm-sheet-bend": (1, {"bend_r": 1, "min_hole_d": 1}), "dfm-sheet-step": (1, {"uniform_thickness": None}), "dfm-sheet-compact-clean": (0, {}),
+    "dfm-bar-as-sheet": (1, {"flat_stock": 1}), "dfm-bar-as-plate": (1, {"flat_stock": 1}), "dfm-block-as-sheet": (1, {"flat_stock": 1}), "dfm-block-as-plate": (1, {"flat_stock": 1}),
+    "dfm-tube-as-sheet": (1, {"flat_stock": 1}), "dfm-ball-as-plate": (1, {"flat_stock": 1}), "dfm-flat-as-sheet": (0, {}), "dfm-bend-as-sheet": (0, {}), "dfm-arch-as-sheet": (0, {}), "dfm-thick-as-sheet": (1, {"max_thickness": 1}), "dfm-thick-laser": (1, {"max_thickness": 1}),
 }
 
 SPLINE = ("from build123d import *\n# 12 mm thick plate, periodic B-spline through-cutout with tight tips (radius ~ 1 mm, limit max(1, 6/3) = 2 mm): extruded B-spline walls, not cylinders\n"
@@ -62,6 +64,18 @@ SYNTH = {
                                 "from build123d import *\n# Compact 20x20x3 sheet: each 20x3 side edge is 5.8% of total area (>5%), must NOT false-fail uniform_thickness\n"
                                 "part = Box(20, 20, 3)\n"),
 }
+def _stock(name, process, py, material="steel A36"): SYNTH[name] = ({"part": name, "objective": "min mass", "material": material, "process": process}, "from build123d import *\n" + py + "\n")
+for _k, _p in (("sheet", "Sheet metal"), ("plate", "Flat cutting")):  # what is no flat stock at all, and what is
+    _stock(f"dfm-bar-as-{_k}", _p, "part = Cylinder(10, 210)"); _stock(f"dfm-block-as-{_k}", _p, "part = Box(40, 40, 40)")
+_stock("dfm-tube-as-sheet", "Sheet metal", "part = Cylinder(20, 100) - Cylinder(18, 100)"); _stock("dfm-ball-as-plate", "Flat cutting", "part = Sphere(10)")
+_stock("dfm-flat-as-sheet", "Sheet metal", "part = Box(80, 50, 3) - Pos(20, 0, 0) * Cylinder(4, 3)")
+_L = lambda t, r: f"part = Pos(25, 0, {t} / 2) * Box(50, 40, {t}) + Pos({-r} - {t} / 2, 0, {r + t} + 25) * Box({t}, 40, 50) + ((Pos(0, 0, {r + t}) * Rot(90, 0, 0) * (Cylinder({r + t}, 40) - Cylinder({r}, 40))) & (Pos(-50, 0, 0) * Box(100, 40, {2 * (r + t)})))"  # an L of thickness t with the inside radius r
+_stock("dfm-arch-as-sheet", "Sheet metal", "part = (Rot(90, 0, 0) * (Cylinder(42, 30) - Cylinder(40, 30))) & (Pos(0, 0, 50) * Box(200, 200, 100))")  # half a ring: nearly all of it is the bend
+_stock("dfm-bend-as-sheet", "Sheet metal", _L(3, 4)); _stock("dfm-thick-as-sheet", "Sheet metal", _L(5, 12), "6061-T6"); _stock("dfm-thick-laser", "laser cut plate", "part = Box(300, 200, 30)")
+
+CASES = {"limits": [], "reuse": [], "plate": [], "cnc": [], "print": [], "flat": [], "other": []}  # the benchmarks of each case; limits and reuse have none
+for _b in BENCH:
+    CASES["flat" if "-as-" in _b or "-thick-" in _b else {"plate": "plate", "cnc": "cnc", "fdm": "print", "sla": "print", "am": "print", "metal": "print"}.get(_b.split("-")[1], "other")].append(_b)
 
 def limits_checks():
     L = dfm.limits({"part": "plate-topo", "material": "7075-T6", "objective": "min mass",
@@ -134,10 +148,10 @@ def limits_checks():
     res["_validate_limits rejects invalid overrides"] = bad_ok
     return res
 
-def bench_checks():
+def bench_checks(names):
     tmp = tempfile.mkdtemp(prefix="dfm-"); res = {}
     try:
-        for b in BENCH:
+        for b in names:
             os.makedirs(os.path.join(tmp, b, "cad"), exist_ok=True)
             if b in SYNTH:
                 with open(os.path.join(tmp, b, "brief.json"), "w", encoding="utf-8") as f: json.dump(SYNTH[b][0], f)
@@ -149,13 +163,13 @@ def bench_checks():
         with open(os.path.join(tmp, "dfm-bad-input", "brief.json"), "w", encoding="utf-8") as f: json.dump({"process": "CNC", "dfm": {"setup_dirs": []}}, f)
         with open(os.path.join(tmp, "dfm-bad-input", "cad", "part.step"), "w", encoding="utf-8") as f: f.write("stub")
         t0 = time.time(); rc = {}
-        for b in BENCH:  # engine faces, then dfm only when faces succeeded (the old `engine && dfm; echo $?`)
+        for b in names:  # engine faces, then dfm only when faces succeeded
             e = testkit.run("engine.py", os.path.join(tmp, b), "faces")
             rc[b] = e.returncode if e.returncode else testkit.run("dfm.py", os.path.join(tmp, b)).returncode
         rc["dfm-bad-input"] = testkit.run("dfm.py", os.path.join(tmp, "dfm-bad-input")).returncode
         print(f"benchmarks: {time.time() - t0:.0f} s")
         res["invalid dfm override exits 5"] = int(rc.get("dfm-bad-input", -1)) == 5
-        for b, (code, want) in BENCH.items():
+        for b, (code, want) in ((b, BENCH[b]) for b in names):
             try:
                 with open(os.path.join(tmp, b, "dfm.json"), encoding="utf-8") as f: D = json.load(f)
             except OSError: res[b] = False; print(f"  {b}: no dfm.json (exit {rc.get(b)})"); continue
@@ -177,7 +191,68 @@ def bench_checks():
     finally: shutil.rmtree(tmp, ignore_errors=True)
     return res
 
+def reuse_checks():
+    """The last answer is used again only while nothing it came from has changed: every input alone, then what may change, then a damaged file and a failed run."""
+    tmp = tempfile.mkdtemp(prefix="dfm-reuse-"); res = {}; looks = []; real, old_p = dfm.check_part, dfm.P
+    read = lambda *a: open(os.path.join(pd, *a), "rb").read()
+    def put(name, x):
+        with open(os.path.join(pd, name), "wb") as f: f.write(x if isinstance(x, bytes) else json.dumps(x).encode())
+    def look():  # (exit code, what it printed, how often it measured)
+        looks.clear(); out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8"); argv, sys.argv = sys.argv, ["dfm.py", pd]
+        try:
+            with contextlib.redirect_stdout(out): dfm.main()
+        except SystemExit as e: rc = e.code
+        finally: sys.argv = argv
+        out.flush(); return rc, out.buffer.getvalue().decode(), len(looks)
+    try:
+        pd = os.path.join(tmp, "part"); os.makedirs(os.path.join(pd, "cad"))
+        from build123d import Box, Cylinder, export_step
+        export_step(Box(30, 20, 10) - Cylinder(0.3, 20), os.path.join(pd, "cad", "part.step")); export_step(Box(30, 20, 12), os.path.join(tmp, "other.step"))
+        dfm.check_part = lambda *a: (looks.append(1), real(*a))[1]
+        brief = {"part": "part", "material": "PLA", "process": "FDM"}
+        setup = {"material": {"name": "PLA"}, "fdm": {"build_dir": [0, 0, 1]}, "regions": {"A": {"plane": {"axis": "x", "at": -15}}}, "bcs": [{"region": "A", "dofs": [1, 2, 3]}], "loads": [{"type": "force", "vector": [0, 0, -1]}], "mesh": {"size_mm": 3}}
+        put("brief.json", brief); put("setup.json", setup); first = look(); J, R = read("dfm.json"), read("report.md")
+        res["reuse: the first check measures and finds the small hole"] = first[0] == 1 and first[2] == 1
+        put("report.md", b"a new report\n"); os.utime(os.path.join(pd, "dfm.json"), (1, 1))
+        put("setup.json", {**setup, "loads": [{"type": "force", "vector": [0, 0, -9]}], "steps": [{"name": "s", "loads": []}], "mesh": {"size_mm": 1}}); again = look()
+        res["reuse: another load, load case and mesh size give the same answer without measuring"] = again == (*first[:2], 0) and read("dfm.json") == J and read("report.md").split() == b"a new report".split() + R.split() and os.path.getmtime(os.path.join(pd, "dfm.json")) > 1
+        def reruns(what, name, x):  # one input alone, then back
+            was = read(name); put(name, x); n = look(); put(name, was); back = look(); res[f"reuse: {what} measures again"] = n[2] == 1 and back[2] == 1 and look()[2] == 0
+        reruns("a key of the brief", "brief.json", {**brief, "objective": "x"})
+        reruns("the material", "setup.json", {**setup, "material": {"name": "PETG"}})
+        reruns("the print direction", "setup.json", {**setup, "fdm": {"build_dir": [1, 0, 0]}})
+        reruns("a region", "setup.json", {**setup, "regions": {"A": {"plane": {"axis": "x", "at": 15}}}})
+        reruns("a support", "setup.json", {**setup, "bcs": [{"region": "A", "dofs": [1]}]})
+        reruns("a setup key nobody knows", "setup.json", {**setup, "later": 1})
+        reruns("the shape", os.path.join("cad", "part.step"), open(os.path.join(tmp, "other.step"), "rb").read())
+        f = os.path.join(tmp, "native.dll"); load, keys = dfm._load_native, []
+        try:
+            for lib in (None, b"one", b"two"):  # the fallback, a native library, another build of it
+                if lib: open(f, "wb").write(lib)
+                dfm._load_native = lambda: lib and types.SimpleNamespace(_name=f); keys.append(dfm._inputs(b"", None, b""))
+        finally: dfm._load_native = load
+        res["reuse: the native library, its absence and another build of it are three inputs"] = None not in keys and len(set(keys)) == 3
+        look(); good = read("dfm.json"); D = json.loads(good)
+        for what, x in (("cut short", good[:len(good) // 2]), ("empty", b""), ("without its key", {k: v for k, v in D.items() if k != "key"}), ("with a verdict changed by hand", {**D, "pass": True, "violations": []}), ("no object", [1])):
+            put("dfm.json", x); n = look(); res[f"reuse: a dfm.json {what} is measured again"] = n[0] == 1 and n[2] == 1 and read("dfm.json") == good
+        step = read("cad", "part.step"); put(os.path.join("cad", "part.step"), b"no step file"); bad = look(), look(); put(os.path.join("cad", "part.step"), step)
+        res["reuse: a failed run is never an answer"] = all(b[0] == 5 for b in bad) and read("dfm.json") == good and look()[0] == 1
+        # the code: a copy of just the files of dfm.CODE runs, so no other file of the app has a part in the answer
+        app = os.path.join(tmp, "app"); os.makedirs(app); os.remove(os.path.join(pd, "dfm.json"))
+        for f in dfm.CODE: shutil.copy(os.path.join(APP, f), app)
+        go = "import runpy, sys\nsys.argv = ['dfm.py', sys.argv[1]]\ntry: runpy.run_path('dfm.py', run_name='__main__')\nexcept SystemExit as e: print('rc', e.code, 'measured', 'numpy' in sys.modules)"
+        run = lambda: subprocess.run([sys.executable, "-c", go, pd], cwd=app, capture_output=True, text=True, encoding="utf-8").stdout.strip().splitlines()[-1]
+        runs = [run(), run()]
+        for f in dfm.CODE:
+            with open(os.path.join(app, f), "a", encoding="utf-8") as h: h.write("\n" if f.endswith((".c", ".toml")) else "\n# changed\n")
+            runs += [run()]
+        res["reuse: a change of any code file measures again, and an answer used again loads no numpy"] = runs == ["rc 1 measured " + str(i != 1) for i in range(2 + len(dfm.CODE))]
+    finally: dfm.check_part, dfm.P = real, old_p; shutil.rmtree(tmp, ignore_errors=True)
+    return res
+
 if __name__ == "__main__":
-    res = {**limits_checks(), **bench_checks()}
+    chosen = sys.argv[1:] or list(CASES)
+    names = [b for c in chosen for b in CASES[c]]
+    res = {**(limits_checks() if "limits" in chosen else {}), **(reuse_checks() if "reuse" in chosen else {}), **(bench_checks(names) if names else {})}
     for k, v in res.items(): print(f"{'PASS' if v else 'FAIL'}  {k}")
     sys.exit(0 if all(res.values()) else 1)

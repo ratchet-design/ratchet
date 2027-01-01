@@ -1,17 +1,11 @@
 """Regression checks for the round-41 e2e findings. Run from the repository folder: pixi run python tests/test_r41_findings.py
 F1-F3 a run is stopped at the run time limit (exit 2) so one slow ccx solve cannot hold the one-run queue for hours;
 F4/F6/F7 the queued wait names how long the run holding the queue has run and the limit that bounds it (MCP job_status and the console API)."""
-import importlib.util, json, os, shutil, stat, subprocess, sys, tempfile, time
+import importlib.util, json, os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
+from testkit import FAIL, ok as check
 
 HERE = Path(__file__).resolve().parents[1]
-fails = 0
-
-
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:800]}", flush=True); fails += not ok
-
 
 tmp = Path(tempfile.mkdtemp(prefix="r41-"))
 os.environ.update(PARTS_DIR=str(tmp / "parts"), ENGINE_LOCK=str(tmp / "engine.lock"), RUN_TIME_LIMIT_MIN="60")
@@ -32,7 +26,7 @@ check("F6: no 'a few minutes' estimate", "few minutes" not in w, w)
 
 # the console API carries it on a queued agent job (the header badge and Solution Information read it)
 pd = tmp / "parts" / "qpart"; (pd / ".mcp").mkdir(parents=True)
-(pd / ".mcp" / "job.json").write_text(json.dumps({"pid": 1, "started": time.time()}))
+(pd / ".mcp" / "job.json").write_text(json.dumps({**srv.oskit.process(), "started": time.time()}))
 srv.mcp_job = lambda p: ("queued", "")
 st = srv.job_status(pd, {"state": "running", "gate": "analysis"})
 check("F7: the console status of a queued job carries the queue", st.get("state") == "queued" and st.get("queue", {}).get("head_min") == 25, st)
@@ -49,7 +43,7 @@ if have_mcp:
     import mcp_server as ms
     qp = ms.console.PARTS / "queued-part"; (qp / ".mcp").mkdir(parents=True); (qp / "inputs").mkdir()
     (qp / "brief.json").write_text(json.dumps({"title": "Q"})); (qp / "inputs" / "part.step").write_text("x")
-    (qp / ".mcp" / "job.json").write_text(json.dumps({"pid": os.getpid(), "started": time.time()}))
+    (qp / ".mcp" / "job.json").write_text(json.dumps({**srv.oskit.process(), "started": time.time()}))
     (qp / ".mcp" / "engine.out").write_text("[queue] waiting for another part's run to finish\n")
     (tmp / "engine.lock.run").write_text(str(time.time() - 25 * 60)); s_, d_ = ms.state(qp)
     check("F4: job_status of a queued part names the head run's minutes", s_ == "queued" and "has run 25 min" in d_ and "few minutes" not in d_, d_)
@@ -78,8 +72,8 @@ if os.name == "nt" or shutil.which("ccx"):  # POSIX: a fake ccx that never ends 
     out = r.stdout + r.stderr
     check("F1: the job stops at the run time limit with exit 2", r.returncode == 2 and "run time limit" in out, (r.returncode, out[-1500:]))
     check("F1: it stops within a minute of the limit, not after ccx's 600 s", time.time() - t0 < 300, time.time() - t0)
-    check("F3: the cause names the limit and what makes the run faster", "run time limit" in srv.fail_cause(out) and "mesh.size_mm" in srv.fail_cause(out), srv.fail_cause(out))
+    check("F3: the cause names the limit and what makes the run faster", "time limit" in srv.fail_cause(out) and "element size" in srv.fail_cause(out), srv.fail_cause(out))
     check("F4: the run that got the queue wrote its start time", (tmp / "e2.lock.run").is_file())
 
-print("FAILS:", fails)
-sys.exit(1 if fails else 0)
+print("FAILS:", len(FAIL))
+sys.exit(1 if FAIL else 0)

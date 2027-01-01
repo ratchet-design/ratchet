@@ -1,0 +1,97 @@
+{
+ "analysis": "shock",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 4,
+  "curvature_pts": 0,
+  "split_planes": [
+   {
+    "axis": "x",
+    "at": 20
+   }
+  ]
+ },
+ "regions": {
+  "ROOT": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "TIP": {
+   "plane": {
+    "axis": "x",
+    "at": 200
+   }
+  },
+  "S20": {
+   "and": [
+    {
+     "plane": {
+      "axis": "z",
+      "at": 2.5
+     }
+    },
+    {
+     "plane": {
+      "axis": "x",
+      "at": 20
+     }
+    }
+   ]
+  }
+ },
+ "bcs": [
+  {
+   "region": "ROOT",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "loads": [],
+ "probes": {
+  "uz_tip": {
+   "region": "TIP",
+   "field": "U",
+   "comp": "uz",
+   "reduce": "mean"
+  },
+  "sxx_20": {
+   "region": "S20",
+   "field": "S",
+   "comp": "sxx",
+   "reduce": "mean"
+  }
+ },
+ "modes": 12,
+ "shock": {
+  "direction": [
+   0,
+   0,
+   1
+  ],
+  "spectrum_g": [
+   [
+    20,
+    10
+   ],
+   [
+    5000,
+    10
+   ]
+  ],
+  "combine": "srss"
+ },
+ "damping": {
+  "ratio": 0.02
+ }
+}

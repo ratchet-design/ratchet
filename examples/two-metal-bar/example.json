@@ -1,0 +1,54 @@
+{
+ "name": "two-metal-bar",
+ "order": 5,
+ "title": "Steel and aluminium in one file",
+ "text": [
+  "A steel and an aluminium bar, 20 x 10 mm and each 100 mm long, glued end to end, pulled with 10,000 N. One STEP file holds both.",
+  "How far does it stretch, and how safe is each half on its own yield strength?"
+ ],
+ "analysis": "static",
+ "material": "A36 steel and 6061-T6 aluminium",
+ "answers": [
+  {
+   "what": "Stretch",
+   "value": 0.0975689,
+   "kind": "len",
+   "at": {
+    "probe": "stretch"
+   }
+  },
+  {
+   "what": "Stress in the aluminium",
+   "value": 50.0,
+   "kind": "stress",
+   "at": {
+    "probe": "s_alu"
+   }
+  },
+  {
+   "what": "Safety factor of the steel",
+   "value": 5.0,
+   "kind": "ratio",
+   "at": {
+    "result": [
+     "parts",
+     "PART",
+     "sf"
+    ]
+   }
+  },
+  {
+   "what": "Safety factor of the aluminium",
+   "value": 5.52,
+   "kind": "ratio",
+   "at": {
+    "result": [
+     "parts",
+     "ALU",
+     "sf"
+    ]
+   }
+  }
+ ],
+ "source": "F/A (L1/E1 + L2/E2), F/A against each metal's yield strength"
+}

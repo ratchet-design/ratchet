@@ -1,0 +1,35 @@
+{
+ "name": "buckle-plate-uniaxial",
+ "type": "buckling",
+ "title": "Simply supported square plate in compression",
+ "tests": "plate buckling (k = 4)",
+ "analysis": "buckle",
+ "needs": [],
+ "geometry": "100 x 100 x 1 mm, uz=0 on the four side faces",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "1000 N spread over each of the two x faces, opposing",
+ "expected": [
+  {
+   "name": "bf1",
+   "value": 7.230479414717479,
+   "unit": "-",
+   "tol_pct": 3,
+   "tol_reason": "tets on a thin plate",
+   "at": {
+    "probe": "bf1"
+   },
+   "where": "first buckling load factor (engine probe bf1)"
+  }
+ ],
+ "source": {
+  "ref": "Timoshenko & Gere, Theory of Elastic Stability: sigma_cr = 4 pi^2 D / (b^2 t)"
+ },
+ "independent": "Rayleigh-Ritz plate with geometric stiffness",
+ "limits": "Thin plate in solid tets: 4 mm on 1 mm converges from above."
+}

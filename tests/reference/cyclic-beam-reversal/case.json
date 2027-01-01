@@ -1,0 +1,59 @@
+{
+ "name": "cyclic-beam-reversal",
+ "type": "cyclic",
+ "title": "Beam bent past yield and back (kinematic)",
+ "tests": "kinematic hardening through a whole section, moment reversal",
+ "analysis": "static",
+ "needs": [
+  "plasticity"
+ ],
+ "geometry": "10 x 10 mm beam, 50 mm half length (symmetry at x=0)",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.0,
+  "yield_MPa": 250,
+  "density_t_mm3": 7.85e-09,
+  "plastic_curve": [
+   [
+    250,
+    0
+   ],
+   [
+    350,
+    0.02
+   ]
+  ],
+  "hardening": "kinematic"
+ },
+ "loads": "moment +1.3 My, then -0.9 My",
+ "expected": [
+  {
+   "name": "uz1",
+   "value": -0.4863733758961104,
+   "unit": "mm",
+   "tol_pct": 3.0,
+   "tol_reason": "end effect and mesh across the height",
+   "at": {
+    "probe": "uz1"
+   },
+   "where": "mean uz of the end face after the first moment"
+  },
+  {
+   "name": "uz2",
+   "value": 0.21201766045721654,
+   "unit": "mm",
+   "tol_pct": 6.0,
+   "tol_reason": "small difference after reversal",
+   "at": {
+    "probe": "uz2"
+   },
+   "where": "mean uz of the end face after the reversal"
+  }
+ ],
+ "source": {
+  "ref": "bilinear moment-curvature with Masing's rule for the reversal (Masing 1926; Simo and Hughes ch. 1)"
+ },
+ "independent": "fibre model of the section with return mapping",
+ "limits": "Monotonic curve M/My = (1-r)/2 (3 - (ky/k)^2) + r k/ky with r = Et/E; the reversal branch is that curve doubled."
+}

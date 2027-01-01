@@ -1,0 +1,42 @@
+{
+ "name": "rubber-neo-hookean-uniaxial",
+ "type": "rubber",
+ "title": "neo-hookean rubber, uniaxial stretch to about 2",
+ "tests": "the neo-hookean strain energy in uniaxial stretch",
+ "analysis": "static",
+ "needs": [
+  "hyperelastic material"
+ ],
+ "geometry": "10 mm cube, one eighth of a block with symmetry on three faces; pulled in x, both other faces free",
+ "material": {
+  "name": "rubber neo-hookean",
+  "density_t_mm3": 1.1e-09,
+  "hyperelastic": {
+   "model": "neo_hookean",
+   "constants": {
+    "C10_MPa": 0.2,
+    "D1_per_MPa": 0.005
+   }
+  }
+ },
+ "loads": "dead load 70 N on each loaded 100 mm2 face (nominal stress 0.7 MPa)",
+ "expected": [
+  {
+   "name": "ux",
+   "value": 10.013212969006986,
+   "unit": "mm",
+   "tol_pct": 1.0,
+   "tol_reason": "bulk compliance and solver increments",
+   "at": {
+    "probe": "ux"
+   },
+   "where": "mean ux of the stretched face; stretch = 1 + ux / 10"
+  }
+ ],
+ "source": {
+  "ref": "Treloar (1943); Rivlin (1948)"
+ },
+ "independent": "incompressible closed form of the same energy at the same nominal stress",
+ "limits": "Homogeneous state: any mesh gives it exactly. Nearly incompressible with K = 1000 mu, which moves the stretch by under 0.3 %.",
+ "independent_tol_pct": 1.0
+}

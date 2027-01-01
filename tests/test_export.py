@@ -86,8 +86,7 @@ try:
         if validate is not None: assert validate(g) == [], validate(g)
         types = [n["type"] for n in g["nodes"]]
         assert types[:2] == (["sketch", "revolve"] if name == "export-turned-01" else ["sketch", "extrude"]), g["nodes"][:2]
-        for t in ("base.step",):
-            assert not any(os.path.exists(os.path.join(out, d, t)) for d in ("fusion", "onshape", "solidworks", "freecad")), "per-tool base.step copy"
+        assert not any(os.path.exists(os.path.join(out, d, "base.step")) for d in ("fusion", "onshape", "solidworks", "freecad")), "per-tool base.step copy"
         if name == "export-turned-01":
             assert types.count("fillet") == 1 and types.count("chamfer") == 1 and "revolve" in types, types
             for f in ("fusion/build_part.py", "freecad/build_part.py"):

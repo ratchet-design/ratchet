@@ -52,7 +52,7 @@ def test_newer_than_is_numeric_and_strict():
 def test_not_a_checkout_refuses_before_any_fetch(world):
     world.git.answers["rev-parse"] = (128, "", "fatal: not a git repository")
     code, body = srv.update_now()
-    assert code == 409 and "not a git checkout" in body["error"], body
+    assert code == 409 and "cannot update itself" in body["error"], body
     assert world.git.calls == [("rev-parse", "--is-inside-work-tree")] and not world.restarts
 
 
@@ -133,7 +133,7 @@ def test_job_running_sees_a_live_mcp_job_and_ignores_a_finished_one(tmp_path, mo
     part = tmp_path / "p1"
     (part / ".mcp").mkdir(parents=True)
     monkeypatch.setattr(srv, "part_dirs", lambda: [part])
-    (part / ".mcp" / "job.json").write_text(json.dumps({"pid": os.getpid()}))
+    (part / ".mcp" / "job.json").write_text(json.dumps(srv.oskit.process()))
     assert srv.job_running() is True
     (part / ".mcp" / "rc").write_text("0")
     assert srv.job_running() is False
@@ -146,14 +146,16 @@ def test_restart_exit_is_scheduled_one_second_out_with_code_75(monkeypatch):
     calls = []
 
     class FakeTimer:
-        def __init__(self, secs, fn, args):
-            calls.append((secs, fn, args))
+        def __init__(self, secs, fn):
+            calls.append(secs); self.fn = fn
 
         def start(self):
-            calls.append("started")
+            calls.append("started"); self.fn()
     monkeypatch.setattr(srv.threading, "Timer", FakeTimer)
+    monkeypatch.setattr(srv, "stop_children", lambda: calls.append("children stopped"))
+    monkeypatch.setattr(srv.os, "_exit", lambda code: calls.append(("exit", code)))
     srv.schedule_restart_exit()
-    assert calls == [(1.0, os._exit, [75]), "started"] and srv.UPDATE_EXIT == 75
+    assert calls == [1.0, "started", "children stopped", ("exit", 75)] and srv.UPDATE_EXIT == 75
 
 
 def test_route_is_post_only_and_guarded(world):
@@ -174,7 +176,7 @@ def test_route_is_post_only_and_guarded(world):
 
         world.git.answers["rev-parse"] = (128, "", "fatal: not a git repository")
         status, data = req("POST")
-        assert status == 409 and b"not a git checkout" in data, (status, data)
+        assert status == 409 and b"cannot update itself" in data, (status, data)
         n = len(world.git.calls)
         assert req("POST", origin="http://evil.example")[0] == 403, "a page on another site is refused"
         assert len(world.git.calls) == n, "a refused request runs no git"
@@ -182,3 +184,12 @@ def test_route_is_post_only_and_guarded(world):
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_installed_copy_points_to_the_installer_and_runs_no_git(world, tmp_path):
+    mark = tmp_path / "install.json"
+    mark.write_text("{}")
+    world.mp.setattr(srv, "INSTALL_MARK", mark)
+    code, body = srv.update_now()
+    assert code == 409 and "newest installer" in body["error"], body
+    assert world.git.calls == [] and not world.restarts

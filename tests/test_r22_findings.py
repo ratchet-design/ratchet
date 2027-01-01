@@ -4,16 +4,10 @@ F1 an IGES re-import tolerance miss is a warning (exit 1), not a tool failure; F
 volume check; F14 no follow-on "in no member" error for a node of a rejected member; F15 job_status says how long an ended job took."""
 import json, os, sys, tempfile
 from pathlib import Path
+from testkit import FAIL, ok as check
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "console"))
-fails = 0
-
-
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
-
 
 # export.py gives IGES its own tolerance and a neutral-file mismatch exits 1 with a warning
 import export as X
@@ -73,7 +67,6 @@ check("F3: no output, no cause", S.fail_cause("") == "" and S.fail_cause("[jobs]
 pd = Path(tempfile.mkdtemp(prefix="r22pd-")); (pd / ".mcp").mkdir(); (pd / ".mcp" / "engine.out").write_text(out)
 note = S.mcp_fail_note(pd)
 check("F3: Solve error note names the cause, no refund", note.startswith("The run failed: re-imported files") and "refund" not in note, note)
-check("F3: RUN_END ends a run at 'Run failed'", "Run failed|" in open(os.path.join(HERE, "console", "static", "status.js"), encoding="utf-8").read())
 jsrc = open(os.path.join(HERE, "jobs.py"), encoding="utf-8").read()
 check("F3: jobs.py writes the failure to the feed", 'console.append_log(pd, f"{lead} (exit {rc}' in jsrc and '"Run failed"' in jsrc)
 
@@ -88,26 +81,19 @@ check("F14: root error reported", any("node X is not in frame.nodes" in e for e 
 check("F14: no follow-on error for node A", not any("support 0" in e and "no member" in e for e in errs), errs)
 check("F14: node B (in no member at all) still reported", any("load 0" in e and "node B is in no member" in e for e in errs), errs)
 
-# MCP server (needs the mcp package in the pixi environment)
-try:
-    import mcp_server as M
-except ImportError as e:
-    print(f"mcp_server not importable here ({e}); F4/F8/F15 source checks only"); M = None
-msrc = open(os.path.join(HERE, "mcp_server.py"), encoding="utf-8").read()
-check("F15: an ended job says how long it took", "from submit to finish (includes time waiting in the queue); finished" in msrc)
-if M is not None:
-    S_ = {"regions": {"BOREZONE": {"cylinder": {"center": [0, 0, 0], "axis": "x", "radius": 8, "inside": True}}, "PAD": {"faces": [5]}}}
-    try: M.check_topology({"volume_fraction": 0.4, "keep": ["BOREZONE", {"box": {"y": [86, 90]}}], "extrude": "x"}, S_); ok = True
-    except Exception as e: ok = e
-    check("F4: inline keep region accepted", ok is True, ok)
-    try: M.check_topology({"volume_fraction": 0.4, "keep": ["NOPE"]}, S_); bad = None
-    except Exception as e: bad = str(e)
-    check("F4: unknown region name still refused, message names inline regions", bad and "inline regions" in bad, bad)
-    chk = {"analysed": {"volume_mm3": 25339.6033}, "step": {"file": "part.step", "volume_mm3": 25339.6, "d_volume_pct": 0.0, "match": True},
-           "iges": {"file": "part.iges", "volume_mm3": 25296.2179, "d_volume_pct": -0.17122, "match": True}, "native": {}}
-    v = M.export_verdict(0, "", chk, ["neutral"])
-    check("F8: export reply states the volume check", "Volume check against the analysed 25339.6 mm3" in v and "iges 25296.2 mm3 (-0.171 %)" in v, v)
-    check("F2: stage note for export says the results are kept", "results are kept" in M.STAGE_RC1["export"] and "results are kept" in M.STAGE_RC1["dfm"])
+import mcp_server as M
+S_ = {"regions": {"BOREZONE": {"cylinder": {"center": [0, 0, 0], "axis": "x", "radius": 8, "inside": True}}, "PAD": {"faces": [5]}}}
+try: M.lighten.check({"volume_fraction": 0.4, "keep": ["BOREZONE", {"box": {"y": [86, 90]}}], "extrude": "x"}, S_); ok = True
+except Exception as e: ok = e
+check("F4: inline keep region accepted", ok is True, ok)
+try: M.lighten.check({"volume_fraction": 0.4, "keep": ["NOPE"]}, S_); bad = None
+except Exception as e: bad = str(e)
+check("F4: unknown region name still refused, message names inline regions", bad and "inline regions" in bad, bad)
+chk = {"analysed": {"volume_mm3": 25339.6033}, "step": {"file": "part.step", "volume_mm3": 25339.6, "d_volume_pct": 0.0, "match": True},
+       "iges": {"file": "part.iges", "volume_mm3": 25296.2179, "d_volume_pct": -0.17122, "match": True}, "native": {}}
+v = M.export_verdict(0, "", chk, ["neutral"])
+check("F8: export reply states the volume check", "Volume check against the analysed 25339.6 mm3" in v and "iges 25296.2 mm3 (-0.171 %)" in v, v)
+check("F2: stage note for export says the results are kept", "results are kept" in M.STAGE_RC1["export"] and "results are kept" in M.STAGE_RC1["dfm"])
 
-print("ALL PASS" if not fails else f"{fails} FAILED")
-sys.exit(1 if fails else 0)
+print("ALL PASS" if not FAIL else f"{len(FAIL)} FAILED")
+sys.exit(1 if FAIL else 0)

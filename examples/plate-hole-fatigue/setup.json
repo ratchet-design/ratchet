@@ -1,0 +1,141 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 250,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 3,
+  "refine": 1.5,
+  "curvature_pts": 24
+ },
+ "regions": {
+  "ROOT": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "TIP": {
+   "plane": {
+    "axis": "x",
+    "at": 120
+   }
+  },
+  "HOLE": {
+   "cylinder": {
+    "center": [
+     60,
+     20,
+     0
+    ],
+    "axis": "z",
+    "radius": 5
+   }
+  },
+  "BAND": {
+   "box": {
+    "x": [
+     59.5,
+     60.5
+    ]
+   }
+  },
+  "HOLEMID": {
+   "and": [
+    "HOLE",
+    "BAND"
+   ]
+  }
+ },
+ "bcs": [
+  {
+   "region": "ROOT",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "probes": {
+  "tip_ux": {
+   "region": "TIP",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "mean",
+   "step": "push"
+  },
+  "sig_hole": {
+   "region": "HOLEMID",
+   "field": "S",
+   "comp": "sxx",
+   "reduce": "mean",
+   "step": "push"
+  },
+  "vm_max": {
+   "region": "ALL",
+   "field": "S",
+   "comp": "mises",
+   "reduce": "max",
+   "step": "push"
+  }
+ },
+ "convergence": {
+  "probes": [
+   "tip_ux",
+   "sig_hole"
+  ],
+  "tol_pct": 2
+ },
+ "steps": [
+  {
+   "name": "push",
+   "loads": [
+    {
+     "type": "force",
+     "region": "TIP",
+     "vector": [
+      10000,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pull",
+   "loads": [
+    {
+     "type": "force",
+     "region": "TIP",
+     "vector": [
+      -10000,
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ ],
+ "criteria": {
+  "stress_probe": "vm_max",
+  "sf_required": 1.0,
+  "exclude": [
+   "ROOT",
+   "TIP"
+  ]
+ },
+ "fatigue": {
+  "steps": [
+   "push",
+   "pull"
+  ],
+  "Sf_MPa": 200,
+  "Sut_MPa": 400,
+  "sf_required": 1.2
+ }
+}

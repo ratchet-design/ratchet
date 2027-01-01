@@ -1,0 +1,1047 @@
+{
+ "metadata": {
+  "timestamp": "2026-12-29T13:13:27-06:00",
+  "git_head": "f1979b9ab4ccfc550a87c469702d9daaaddcb3fb",
+  "git_head_date": "2026-12-29T13:03:34-06:00",
+  "git_changed_sources": "",
+  "os": "Microsoft Windows 11 Home 10.0.26300",
+  "python": "3.11.4",
+  "cpu": "AMD Ryzen 9 6900HS with Radeon Graphics",
+  "physical_cores": 8,
+  "logical_cores": 16,
+  "ram_gb": 15.2,
+  "free_ram_at_start_gb": 2.9,
+  "cpu_load_at_start_pct": 13.0,
+  "power_plan": "Balanced",
+  "gpu": "AMD Radeon RX 6700S",
+  "gpu_vram_gb": 4,
+  "gpu_api": "OpenCL",
+  "gpu_driver": "32.0.21045.35002",
+  "ccx_version": "2.24",
+  "fastsolve_native": {
+   "cpu": "OFF",
+   "ocl": "OFF"
+  },
+  "threads": 8,
+  "timeout_s": 180,
+  "fastsolve_tol": "1e-6 (default)",
+  "ccx_env": {
+   "OMP_NUM_THREADS": 8,
+   "CCX_NPROC_EQUATION_SOLVER": 8,
+   "CCX_NPROC_STIFFNESS": 8
+  },
+  "solvers": {
+   "ccx": {
+    "path": "ccx-mkl/ccx.exe",
+    "flags": "-i job",
+    "env": {},
+    "built": "2026-12-20T12:00:45-06:00"
+   },
+   "cpu": {
+    "path": "fastsolve/build/fastsolve.exe",
+    "flags": "--backend cpu",
+    "env": {},
+    "built": "2026-12-29T11:30:00-06:00"
+   },
+   "gpu": {
+    "path": "fastsolve/ocl/build/fastsolve_ocl.exe",
+    "flags": "--backend ocl",
+    "env": {
+     "FS_NL_GPU": "1",
+     "FS_NL_GPU_MIN": "0",
+     "FS_NL_GPU_MIN_CONTACT": "0",
+     "FS_NL_GPU_WAIT": "60",
+     "FS_NL_DIRECT": "0",
+     "FS_DIRECT_MAX": "0",
+     "FS_OCL_MIN": "0",
+     "FS_MODAL_OCL": "1",
+     "FS_BUCKLE_OCL": "1",
+     "FS_THERMAL_OCL": "1"
+    },
+    "built": "2026-12-29T11:31:09-06:00"
+   },
+   "gpu_auto": {
+    "path": "fastsolve/ocl/build/fastsolve_ocl.exe",
+    "flags": "--backend ocl",
+    "env": {
+     "FS_NL_GPU": "1"
+    },
+    "built": "2026-12-29T11:31:09-06:00"
+   },
+   "old": {
+    "path": "build/fastsolve.exe",
+    "flags": "--backend cpu",
+    "env": {},
+    "built": "2026-12-29T09:42:41-06:00"
+   }
+  }
+ },
+ "repetitions": 3,
+ "cases": [
+  {
+   "name": "lin_small",
+   "category": "linear",
+   "what": "block under pressure, linear",
+   "dof": 37875,
+   "nodes": 12625,
+   "elements": 7680,
+   "ccx_s": 0.927,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 0.84,
+   "cpu_all_s": [
+    0.1287,
+    0.0732,
+    0.0705
+   ],
+   "cpu_s": 0.0732,
+   "load_pct": 15.0,
+   "free_mb": 2941,
+   "gpu_vs_cpu": 1.6452145948163047e-07,
+   "cpu_vs_old": 1.4284579244991688e-12,
+   "cpu_vs_ccx": {
+    "main": 1.844077095933148e-06,
+    "vm_max": 9.140843422332117e-06
+   },
+   "forced_open_all_s": [
+    0.0319,
+    0.0343,
+    0.0331
+   ],
+   "forced_open_s": 0.0331,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.0184,
+    0.0183,
+    0.0181,
+    0.0176
+   ],
+   "card": "yes",
+   "open_s": 0.0182
+  },
+  {
+   "name": "lin_medium",
+   "category": "linear",
+   "what": "block under pressure, linear",
+   "dof": 145179,
+   "nodes": 48393,
+   "elements": 31360,
+   "ccx_s": 5.785,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 0.8251,
+   "cpu_all_s": [
+    0.1066,
+    0.1019,
+    0.1055
+   ],
+   "cpu_s": 0.1055,
+   "load_pct": 5.800000000000001,
+   "free_mb": 2932,
+   "gpu_vs_cpu": 1.360144457692539e-07,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 1.931428473384947e-06,
+    "vm_max": 9.649185474975107e-06
+   },
+   "forced_open_all_s": [
+    0.0541,
+    0.0543,
+    0.0524
+   ],
+   "forced_open_s": 0.0541,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.0352,
+    0.0346,
+    0.0339,
+    0.0341
+   ],
+   "card": "yes",
+   "open_s": 0.0343
+  },
+  {
+   "name": "lin_large",
+   "category": "linear",
+   "what": "block under pressure, linear",
+   "dof": 494097,
+   "nodes": 164699,
+   "elements": 110250,
+   "ccx_s": 57.675,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 1.0117,
+   "cpu_all_s": [
+    0.3261,
+    0.3268,
+    0.3077
+   ],
+   "cpu_s": 0.3261,
+   "load_pct": 14.5,
+   "free_mb": 2860,
+   "gpu_vs_cpu": 1.4173523012692604e-07,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 1.8694715318845404e-06,
+    "vm_max": 1.1342562813974076e-05
+   },
+   "forced_open_all_s": [
+    0.1333,
+    0.1365,
+    0.1336
+   ],
+   "forced_open_s": 0.1336,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.0995,
+    0.0999,
+    0.0991,
+    0.0999
+   ],
+   "card": "yes",
+   "open_s": 0.0997
+  },
+  {
+   "name": "modal_small",
+   "category": "modal",
+   "what": "cantilever, 10 modes",
+   "dof": 37875,
+   "nodes": 12625,
+   "elements": 7680,
+   "ccx_s": 1.6236,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 0.9082,
+   "cpu_all_s": [
+    0.1347,
+    0.1327,
+    0.1352
+   ],
+   "cpu_s": 0.1347,
+   "load_pct": 12.25,
+   "free_mb": 2807,
+   "gpu_vs_cpu": 6.186162918848739e-08,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 1.3067152872699287e-07
+   },
+   "forced_open_all_s": [
+    0.1087,
+    0.1125,
+    0.1095
+   ],
+   "forced_open_s": 0.1095,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.0858,
+    0.0831,
+    0.0833,
+    0.0807
+   ],
+   "card": "no",
+   "open_s": 0.0832
+  },
+  {
+   "name": "modal_medium",
+   "category": "modal",
+   "what": "cantilever, 10 modes",
+   "dof": 127959,
+   "nodes": 42653,
+   "elements": 27360,
+   "ccx_s": 7.1577,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 1.1025,
+   "cpu_all_s": [
+    0.3875,
+    0.3791,
+    0.4086
+   ],
+   "cpu_s": 0.3875,
+   "load_pct": 11.55,
+   "free_mb": 3113,
+   "gpu_vs_cpu": 1.50860636961821e-08,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 3.767219653436448e-07
+   },
+   "forced_open_all_s": [
+    0.3031,
+    0.27,
+    0.2727
+   ],
+   "forced_open_s": 0.2727,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.2012,
+    0.1906,
+    0.193,
+    0.1896
+   ],
+   "card": "yes",
+   "open_s": 0.1918
+  },
+  {
+   "name": "modal_large",
+   "category": "modal",
+   "what": "cantilever, 10 modes",
+   "dof": 366723,
+   "nodes": 122241,
+   "elements": 80920,
+   "ccx_s": 36.9402,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 1.5776,
+   "cpu_all_s": [
+    1.1633,
+    1.2652,
+    1.2944
+   ],
+   "cpu_s": 1.2652,
+   "load_pct": 9.55,
+   "free_mb": 2469,
+   "gpu_vs_cpu": 7.739167242595737e-08,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 2.3772676166316658e-07
+   },
+   "forced_open_all_s": [
+    0.7052,
+    0.711,
+    0.7197
+   ],
+   "forced_open_s": 0.711,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.5477,
+    0.5729,
+    0.5191,
+    0.5174
+   ],
+   "card": "yes",
+   "open_s": 0.5334
+  },
+  {
+   "name": "buckle_small",
+   "category": "buckling",
+   "what": "column, 5 modes",
+   "dof": 43995,
+   "nodes": 14665,
+   "elements": 8640,
+   "ccx_s": 1.4167,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 1.3665,
+   "cpu_all_s": [
+    0.2196,
+    0.1999,
+    0.183
+   ],
+   "cpu_s": 0.1999,
+   "load_pct": 19.549999999999997,
+   "free_mb": 1784,
+   "gpu_vs_cpu": 1.8569160140027967e-08,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 1.3974591594225398e-07
+   },
+   "forced_open_all_s": [
+    0.2411,
+    0.2381,
+    0.2502
+   ],
+   "forced_open_s": 0.2411,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.1214,
+    0.1388,
+    0.1337,
+    0.1382
+   ],
+   "card": "no",
+   "open_s": 0.136
+  },
+  {
+   "name": "buckle_medium",
+   "category": "buckling",
+   "what": "column, 5 modes",
+   "dof": 162615,
+   "nodes": 54205,
+   "elements": 34020,
+   "ccx_s": 7.3788,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 2.1976,
+   "cpu_all_s": [
+    1.2521,
+    1.2524,
+    1.1734
+   ],
+   "cpu_s": 1.2521,
+   "load_pct": 22.1,
+   "free_mb": 3081,
+   "gpu_vs_cpu": 6.964834884318143e-08,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 1.7689552206157669e-07
+   },
+   "forced_open_all_s": [
+    0.7166,
+    0.6941,
+    0.6855
+   ],
+   "forced_open_s": 0.6941,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.5867,
+    0.5694,
+    0.6305,
+    0.6463
+   ],
+   "card": "yes",
+   "open_s": 0.6086
+  },
+  {
+   "name": "buckle_large",
+   "category": "buckling",
+   "what": "column, 5 modes",
+   "dof": 404355,
+   "nodes": 134785,
+   "elements": 87880,
+   "ccx_s": 37.3543,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 3.0282,
+   "cpu_all_s": [
+    2.0934,
+    2.0269,
+    2.3068
+   ],
+   "cpu_s": 2.0934,
+   "load_pct": 15.8,
+   "free_mb": 3211,
+   "gpu_vs_cpu": 2.2673391691461095e-08,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 1.7305442597449768e-07
+   },
+   "forced_open_all_s": [
+    1.982,
+    1.8989,
+    2.3
+   ],
+   "forced_open_s": 1.982,
+   "forced_card": "yes",
+   "open_all_s": [
+    1.6945,
+    1.7015,
+    1.5746,
+    1.5206
+   ],
+   "card": "yes",
+   "open_s": 1.6345
+  },
+  {
+   "name": "heat_steady_small",
+   "category": "thermal",
+   "what": "steady, linear, film and flux",
+   "dof": 47217,
+   "nodes": 47217,
+   "elements": 30720,
+   "ccx_s": 2.1946,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 0.8404,
+   "cpu_all_s": [
+    0.0846,
+    0.0647,
+    0.0681
+   ],
+   "cpu_s": 0.0681,
+   "load_pct": 16.2,
+   "free_mb": 3369,
+   "gpu_vs_cpu": 3.9367959454509464e-08,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 3.3340386490376867e-06
+   },
+   "forced_open_all_s": [
+    0.051,
+    0.05,
+    0.0505
+   ],
+   "forced_open_s": 0.0505,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.0268,
+    0.0272,
+    0.0265,
+    0.0275
+   ],
+   "card": "no",
+   "open_s": 0.027
+  },
+  {
+   "name": "heat_steady_large",
+   "category": "thermal",
+   "what": "steady, linear, orthotropic, film and flux",
+   "dof": 215865,
+   "nodes": 215865,
+   "elements": 145800,
+   "ccx_s": 15.5029,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 0.9638,
+   "cpu_all_s": [
+    0.1876,
+    0.1842,
+    0.2255
+   ],
+   "cpu_s": 0.1876,
+   "load_pct": 9.05,
+   "free_mb": 3037,
+   "gpu_vs_cpu": 5.718146815207562e-09,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 2.2289589573482727e-06
+   },
+   "forced_open_all_s": [
+    0.1891,
+    0.1753,
+    0.1787
+   ],
+   "forced_open_s": 0.1787,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.1317,
+    0.1314,
+    0.1229,
+    0.1284
+   ],
+   "card": "yes",
+   "open_s": 0.1299
+  },
+  {
+   "name": "heat_radiation",
+   "category": "thermal",
+   "what": "steady, radiation, conductivity by temperature",
+   "dof": 54143,
+   "nodes": 54143,
+   "elements": 35360,
+   "ccx_s": 3.7545,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 0.1106,
+   "cpu_all_s": [
+    0.0943,
+    0.1043,
+    0.0988
+   ],
+   "cpu_s": 0.0988,
+   "load_pct": 11.2,
+   "free_mb": 2933,
+   "gpu_vs_cpu": 0.0,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 4.0417249375145225e-06
+   },
+   "forced_open_all_s": [
+    0.0678,
+    0.0722,
+    0.0701
+   ],
+   "forced_open_s": 0.0701,
+   "forced_card": "no",
+   "open_all_s": [
+    0.0448,
+    0.0452,
+    0.0484,
+    0.0522
+   ],
+   "card": "no",
+   "open_s": 0.0468
+  },
+  {
+   "name": "heat_transient",
+   "category": "thermal",
+   "what": "60 fixed time steps, film and flux",
+   "dof": 47217,
+   "nodes": 47217,
+   "elements": 30720,
+   "ccx_s": 43.7361,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 0.9229,
+   "cpu_all_s": [
+    0.1519,
+    0.1268,
+    0.1215
+   ],
+   "cpu_s": 0.1268,
+   "load_pct": 8.5,
+   "free_mb": 3201,
+   "gpu_vs_cpu": 7.768759050205434e-10,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 2.213930335027602e-06
+   },
+   "forced_open_all_s": [
+    0.1577,
+    0.1506,
+    0.1456
+   ],
+   "forced_open_s": 0.1506,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.0767,
+    0.0771,
+    0.0744,
+    0.0743
+   ],
+   "card": "no",
+   "open_s": 0.0756
+  },
+  {
+   "name": "bend_small",
+   "category": "nonlinear",
+   "what": "cantilever bent by a third of its length (NLGEOM)",
+   "dof": 25875,
+   "nodes": 8625,
+   "elements": 5040,
+   "ccx_s": 3.137,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 0.9004,
+   "cpu_all_s": [
+    0.094,
+    0.0901,
+    0.0878
+   ],
+   "cpu_s": 0.0901,
+   "load_pct": 12.55,
+   "free_mb": 3117,
+   "gpu_vs_cpu": 4.314067576141683e-09,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 1.789228933692796e-06,
+    "vm_max": 9.156313402158997e-06
+   },
+   "forced_open_all_s": [
+    0.0953,
+    0.0953,
+    0.1126
+   ],
+   "forced_open_s": 0.0953,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.0425,
+    0.0474,
+    0.0433,
+    0.0452
+   ],
+   "card": "no",
+   "open_s": 0.0442
+  },
+  {
+   "name": "bend_large",
+   "category": "nonlinear",
+   "what": "cantilever bent by a third of its length (NLGEOM)",
+   "dof": 93387,
+   "nodes": 31129,
+   "elements": 19440,
+   "ccx_s": 16.1822,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 1.0057,
+   "cpu_all_s": [
+    0.2584,
+    0.2031,
+    0.1796
+   ],
+   "cpu_s": 0.2031,
+   "load_pct": 13.25,
+   "free_mb": 2839,
+   "gpu_vs_cpu": 4.560317155665003e-09,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 1.7928924492041617e-06,
+    "vm_max": 7.926001243124693e-06
+   },
+   "forced_open_all_s": [
+    0.1841,
+    0.1838,
+    0.1913
+   ],
+   "forced_open_s": 0.1841,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.1373,
+    0.1416,
+    0.1342,
+    0.1332
+   ],
+   "card": "yes",
+   "open_s": 0.1358
+  },
+  {
+   "name": "rubber",
+   "category": "nonlinear",
+   "what": "two Neo-Hooke rubbers stretched by 25 % (NLGEOM)",
+   "dof": 37875,
+   "nodes": 12625,
+   "elements": 7680,
+   "ccx_s": 3.9135,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 0.9028,
+   "cpu_all_s": [
+    0.1001,
+    0.0896,
+    0.0939
+   ],
+   "cpu_s": 0.0939,
+   "load_pct": 10.1,
+   "free_mb": 2856,
+   "gpu_vs_cpu": 7.871427343264514e-09,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 5.262932635252682e-07,
+    "vm_max": 9.54120030850844e-06
+   },
+   "forced_open_all_s": [
+    0.0956,
+    0.094,
+    0.0971
+   ],
+   "forced_open_s": 0.0956,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.0489,
+    0.0526,
+    0.0497,
+    0.0527
+   ],
+   "card": "no",
+   "open_s": 0.0512
+  },
+  {
+   "name": "yield_small",
+   "category": "nonlinear",
+   "what": "cantilever, J2 plasticity, load and part unload (NLGEOM)",
+   "dof": 25875,
+   "nodes": 8625,
+   "elements": 5040,
+   "ccx_s": 8.9751,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 1.0783,
+   "cpu_all_s": [
+    0.2689,
+    0.2456,
+    0.2273
+   ],
+   "cpu_s": 0.2456,
+   "load_pct": 4.0,
+   "free_mb": 2803,
+   "gpu_vs_cpu": 1.2329571610148498e-08,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 9.743432474871285e-06,
+    "vm_max": 1.6247538309458077e-05
+   },
+   "forced_open_all_s": [
+    0.2116,
+    0.2089,
+    0.2142
+   ],
+   "forced_open_s": 0.2116,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.1788,
+    0.1781,
+    0.1766,
+    0.1764
+   ],
+   "card": "yes",
+   "open_s": 0.1774
+  },
+  {
+   "name": "yield_large",
+   "category": "nonlinear",
+   "what": "cantilever, J2 plasticity, load and part unload (NLGEOM)",
+   "dof": 93387,
+   "nodes": 31129,
+   "elements": 19440,
+   "ccx_s": 68.0396,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 1.2189,
+   "cpu_all_s": [
+    0.8085,
+    0.8104,
+    0.8114
+   ],
+   "cpu_s": 0.8104,
+   "load_pct": 7.35,
+   "free_mb": 2720,
+   "gpu_vs_cpu": 6.274684663946712e-07,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 0.0005258489083357907,
+    "vm_max": 0.024964717903696088
+   },
+   "forced_open_all_s": [
+    0.4018,
+    0.3945,
+    0.4033
+   ],
+   "forced_open_s": 0.4018,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.3523,
+    0.3513,
+    0.349,
+    0.348
+   ],
+   "card": "yes",
+   "open_s": 0.3501
+  },
+  {
+   "name": "contact_friction",
+   "category": "nonlinear",
+   "what": "two blocks, contact with friction",
+   "dof": 23298,
+   "nodes": 7766,
+   "elements": 4400,
+   "ccx_s": 8.5166,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 1.0195,
+   "cpu_all_s": [
+    0.3093,
+    0.3319,
+    0.3218
+   ],
+   "cpu_s": 0.3218,
+   "load_pct": 11.399999999999999,
+   "free_mb": 2820,
+   "gpu_vs_cpu": 5.821019802360128e-08,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 0.020035670728383862,
+    "vm_max": 0.08561575918652692
+   },
+   "forced_open_all_s": [
+    0.1887,
+    0.204,
+    0.1635
+   ],
+   "forced_open_s": 0.1887,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.1335,
+    0.1277,
+    0.1306,
+    0.1292
+   ],
+   "card": "yes",
+   "open_s": 0.1299
+  },
+  {
+   "name": "bolt_joint",
+   "category": "coupled",
+   "what": "one preloaded bolt, contact, friction, heat, J2, NLGEOM, 3 steps",
+   "dof": 5376,
+   "nodes": 1792,
+   "elements": 840,
+   "ccx_s": 10.103,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 1.1645,
+   "cpu_all_s": [
+    0.4302,
+    0.4416,
+    0.3836,
+    0.4129,
+    0.442,
+    0.3977
+   ],
+   "cpu_s": 0.4215,
+   "load_pct": 16.8,
+   "free_mb": 2849,
+   "gpu_vs_cpu": 3.766032923677628e-05,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 0.006755625452950274,
+    "vm_max": 0.02576391587255557
+   },
+   "forced_open_all_s": [
+    0.5494,
+    0.6098,
+    0.5709
+   ],
+   "forced_open_s": 0.5709,
+   "forced_card": "no",
+   "open_all_s": [
+    0.5503,
+    0.5352,
+    0.5353,
+    0.5222,
+    0.534,
+    0.5349
+   ],
+   "card": "no",
+   "open_s": 0.5351,
+   "in_turns": true
+  },
+  {
+   "name": "two_bolts",
+   "category": "coupled",
+   "what": "two preloaded bolts, one oblique, contact, friction, heat, J2, NLGEOM, 3 steps",
+   "dof": 10512,
+   "nodes": 3504,
+   "elements": 1680,
+   "ccx_s": 27.6075,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 2.4705,
+   "cpu_all_s": [
+    1.512,
+    1.3975,
+    1.3501,
+    1.5109,
+    1.6119,
+    1.5232
+   ],
+   "cpu_s": 1.5114,
+   "load_pct": 12.0,
+   "free_mb": 2960,
+   "gpu_vs_cpu": 0.0005041051505874426,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 0.015087867277960668,
+    "vm_max": 0.02320222209790332
+   },
+   "forced_open_all_s": [
+    1.905,
+    1.7324,
+    1.7523
+   ],
+   "forced_open_s": 1.7523,
+   "forced_card": "no",
+   "open_all_s": [
+    1.6205,
+    1.4924,
+    1.5003,
+    1.5157,
+    1.5714,
+    1.4432
+   ],
+   "card": "no",
+   "open_s": 1.508,
+   "in_turns": true
+  },
+  {
+   "name": "hot_pad",
+   "category": "coupled",
+   "what": "pad pressed on a block, friction, heat, J2, NLGEOM, 3 steps",
+   "dof": 3360,
+   "nodes": 1120,
+   "elements": 552,
+   "ccx_s": 4.0129,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 1.3495,
+   "cpu_all_s": [
+    0.1776,
+    0.19,
+    0.192
+   ],
+   "cpu_s": 0.19,
+   "load_pct": 6.3,
+   "free_mb": 2949,
+   "gpu_vs_cpu": 8.281400849206022e-06,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 0.0048192019490041855,
+    "vm_max": 0.00476360841907346
+   },
+   "forced_open_all_s": [
+    0.7,
+    0.6846,
+    0.6981
+   ],
+   "forced_open_s": 0.6981,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.1343,
+    0.1258,
+    0.1333,
+    0.1351
+   ],
+   "card": "no",
+   "open_s": 0.1338
+  },
+  {
+   "name": "heat_stress_time",
+   "category": "coupled",
+   "what": "uncoupled temperature-displacement over time, J2",
+   "dof": 28623,
+   "nodes": 9541,
+   "elements": 5760,
+   "ccx_s": 47.3603,
+   "ccx_status": "ok",
+   "gpu_new_run_s": 1.4091,
+   "cpu_all_s": [
+    0.4528,
+    0.4624,
+    0.4602,
+    0.4132,
+    0.4662,
+    0.4926
+   ],
+   "cpu_s": 0.4613,
+   "load_pct": 5.1,
+   "free_mb": 2863,
+   "gpu_vs_cpu": 8.989873733452923e-07,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {
+    "main": 0.013919123454138331,
+    "vm_max": 0.017176150903643893
+   },
+   "forced_open_all_s": [
+    0.671,
+    0.667,
+    0.6932
+   ],
+   "forced_open_s": 0.671,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.4673,
+    0.4683,
+    0.4369,
+    0.4413,
+    0.4435,
+    0.471
+   ],
+   "card": "no",
+   "open_s": 0.4554,
+   "in_turns": true
+  },
+  {
+   "name": "heat_stress_contact",
+   "category": "coupled",
+   "what": "uncoupled temperature-displacement, steady, heat through a contact with friction, J2",
+   "dof": 3360,
+   "nodes": 1120,
+   "elements": 552,
+   "ccx_s": null,
+   "ccx_status": "error",
+   "gpu_new_run_s": 1.3259,
+   "cpu_all_s": [
+    0.1619,
+    0.159,
+    0.1651
+   ],
+   "cpu_s": 0.1619,
+   "load_pct": 8.8,
+   "free_mb": 2862,
+   "gpu_vs_cpu": 6.221181098529228e-06,
+   "cpu_vs_old": 0.0,
+   "cpu_vs_ccx": {},
+   "forced_open_all_s": [
+    0.6027,
+    0.6267,
+    0.6194
+   ],
+   "forced_open_s": 0.6194,
+   "forced_card": "yes",
+   "open_all_s": [
+    0.1467,
+    0.1395,
+    0.15,
+    0.1451
+   ],
+   "card": "no",
+   "open_s": 0.1459
+  }
+ ]
+}

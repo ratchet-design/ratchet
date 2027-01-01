@@ -1,4 +1,4 @@
-"""R19h (UX-1004): a hand-calc check target belongs to the setup values it was computed from. When those change it is recomputed
+"""A hand-calc check target belongs to the setup values it was computed from. When those change it is recomputed
 (the check says it scales with the load and the loads changed by one factor) or not compared; never a Fail from a stale target."""
 import contract
 

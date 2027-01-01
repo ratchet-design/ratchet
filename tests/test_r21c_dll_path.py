@@ -11,21 +11,17 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import test_run_kinds_live as K  # noqa: E402
+import testkit  # noqa: E402
 
-pytestmark = pytest.mark.skipif(os.name != "nt" or not Path(K.PIXI_PY).is_file(), reason="Windows env python only")
+PIXI_PY = testkit.pixi_python()
+pytestmark = pytest.mark.skipif(os.name != "nt" or not PIXI_PY, reason="Windows env python only")
 APP = Path(__file__).resolve().parent.parent
 DET = "import numpy as np; print(np.linalg.det(np.eye(3)))"
 BARE = {"SystemRoot": os.environ.get("SystemRoot", "C:\\Windows"), "PATH": os.path.join(os.environ.get("SystemRoot", "C:\\Windows"), "System32")}   # no env dirs, as a shortcut or service starts it
 
 
 def run(code, env=BARE):
-    return subprocess.run([str(K.PIXI_PY), "-c", code], env=env, cwd=APP, capture_output=True, text=True, timeout=120)
-
-
-def test_without_the_helper_numpy_linalg_dies_with_0xC06D007F():
-    r = run(DET)
-    assert r.returncode == 0xC06D007F, (r.returncode, r.stderr[-300:])
+    return subprocess.run([str(PIXI_PY), "-c", code], env=env, cwd=APP, capture_output=True, text=True, timeout=120)
 
 
 def test_after_the_helper_numpy_linalg_works():

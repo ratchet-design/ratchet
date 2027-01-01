@@ -1,0 +1,72 @@
+{
+ "analysis": "harmonic",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 250,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 4,
+  "curvature_pts": 0
+ },
+ "regions": {
+  "ROOT": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "TIP": {
+   "plane": {
+    "axis": "x",
+    "at": 200
+   }
+  }
+ },
+ "bcs": [
+  {
+   "region": "ROOT",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "base_accel",
+   "accel_g": 1,
+   "direction": [
+    0,
+    0,
+    1
+   ]
+  }
+ ],
+ "probes": {
+  "uz_peak": {
+   "region": "TIP",
+   "field": "U",
+   "comp": "uz",
+   "reduce": "mean"
+  },
+  "az_peak": {
+   "region": "TIP",
+   "field": "A",
+   "comp": "az",
+   "reduce": "mean"
+  }
+ },
+ "modes": 12,
+ "harmonic": {
+  "f_min_Hz": 50,
+  "f_max_Hz": 150,
+  "points": 30
+ },
+ "damping": {
+  "ratio": 0.02
+ }
+}

@@ -4,22 +4,16 @@ connection names the connection's region (what criteria.exclude takes), not the 
 claim; F9 a governing point hidden from both top views gets a view from below."""
 import json, os, sys, tempfile, threading
 from pathlib import Path
+from testkit import FAIL, ok as check
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "console"))
-fails = 0
-
-
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
-
 
 eng = open(os.path.join(HERE, "engine.py"), encoding="utf-8").read()
 mcp = open(os.path.join(HERE, "mcp_server.py"), encoding="utf-8").read()
 
 # the engine records the region of the connection that holds the peak; its warning names it and claims no growth
-check("F2: engine records stress_at.connection_region", 'out["stress_at"]["connection_region"] = sreg_' in eng)
+check("F2: engine records stress_at.connection_region", '"connection_region": sreg_' in eng)
 check("F2: engine warning names the region for criteria.exclude", "add region {sreg_ if isinstance(sreg_, str) else json.dumps(sreg_)} to criteria.exclude" in eng)
 check("F7: no 'it grows with mesh refinement' claim in the connection warning", "likely singular (it grows with mesh refinement)" not in eng)
 check("F2: job_results says the connection name is not a region", "(the connection name {at['connection']} is not a region)" in mcp
@@ -52,12 +46,12 @@ try:
           "fields": {"mises": [1, 1, 1, 1, 1, 1, 1, 1]}, "extremes": {"mises": {"min": {"value": 1, "node": 1, "xyz": [0, 0, 10]}, "max": {"value": 9, "node": 309, "xyz": list(p)}}}}
     sh = pics.shared(vz); Va = np.asarray(V, float); Ta = np.asarray(T)
     top = [pics._hidden(Va, Ta, v[3], v[5], p) for v in sh["views"]]
-    bel = sh["under"]()
+    bel = sh["alt"](130, -35.264)
     check("F9: bottom point hidden from both top views, visible from below", all(top) and not pics._hidden(Va, Ta, bel[3], bel[5], p), (top,))
     out = tmp / "m.png"; pics.render(vz, "mises", str(out), sh)
     check("F9: render with the view from below writes the picture", out.is_file() and out.stat().st_size > 1000)
 except ImportError as x:
     print(f"F9 pics: skipped on this host ({x})")
 
-print("ALL PASS" if not fails else f"{fails} FAILED")
-sys.exit(1 if fails else 0)
+print("ALL PASS" if not FAIL else f"{len(FAIL)} FAILED")
+sys.exit(1 if FAIL else 0)

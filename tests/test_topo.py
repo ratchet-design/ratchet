@@ -1,7 +1,7 @@
 """Topology check: parts/topo-cantilever-01 (80 x 40 x 4 mm cantilever plate, vf 0.5) through topo.py natively, in a temp copy.
 Checks: vf within 1% of target, kept elements solid, compliance ratio < 1.7, mirror symmetry about mid-height >= 85%, viz/topo.json and cad/topo.stl non-empty.
-Usage (from the repository folder): pixi run python tests/test_topo.py   (the `--check <part_dir>` mode is called by the test itself)"""
-import json, os, re, shutil, subprocess, sys, tempfile, time
+Usage (from the repository folder): pixi run python tests/test_topo.py"""
+import json, os, re, shutil, sys, tempfile, time
 import testkit
 
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -10,7 +10,7 @@ APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # whose result is representative (symmetric, converges); it does not change the part.
 MESH_MM = 2.1
 def check(d):
-    import re, numpy as np, viz
+    import numpy as np, viz
     from scipy.spatial import cKDTree
     ids, xyz, tets, *_ = viz.read_inp(f"{d}/mesh/part-coarse.inp"); x = np.array(json.load(open(f"{d}/fea/topo/density.json"))) > 0
     txt = open(f"{d}/mesh/part-coarse.inp").read()
@@ -22,12 +22,6 @@ def check(d):
     m = c[x].copy(); m[:, 1] = 2 * mid - m[:, 1]
     sym = float(x[cKDTree(c).query(m)[1]].mean())
     return {"kept_solid": bool(x[kept].all()), "symmetry": sym, "kept": int(kept.sum())}
-
-if len(sys.argv) > 2 and sys.argv[1] == "--check":  # subprocess side
-    print("CHECK " + json.dumps(check(sys.argv[2]))); sys.exit(0)
-
-def dock(tmp, *a):  # app script run natively; "/verify/x" arguments mean <tmp>/x
-    return testkit.run(a[0], *[os.path.join(tmp, x[len("/verify/"):]) if str(x).startswith("/verify/") else x for x in a[1:]])
 
 def make_part(tmp, name, topo):  # temp copy of the cantilever part with these topology keys
     dst = os.path.join(tmp, name); src = os.path.join(APP, "parts", "topo-cantilever-01")
@@ -45,16 +39,17 @@ def regression_checks(tmp):  # check mode, the default max_iter, and the referen
     # checks that it converges and never in fewer iterations than the minimum (the check never refuses a cap that would have converged).
     out = {}
     d = make_part(tmp, "chk-default", {})
-    c = dock(tmp, "topo.py", "/verify/chk-default", "check"); req = needed(c.stdout)
+    c = testkit.run("topo.py", d, "check"); req = needed(c.stdout)
     out["check: default max_iter passes"] = c.returncode == 0 and req is not None and req <= 120
     lg = os.path.join(d, "log.jsonl"); out["check: logs no topo step"] = not os.path.exists(lg) or '"step": "topo"' not in open(lg).read()
-    make_part(tmp, "chk-low", {"max_iter": 5}); c = dock(tmp, "topo.py", "/verify/chk-low", "check")
+    c = testkit.run("topo.py", make_part(tmp, "chk-low", {"max_iter": 5}), "check")
     out["check: max_iter 5 refused (exit 5, minimum printed)"] = c.returncode == 5 and needed(c.stdout) is not None and f"use topology.max_iter >= {needed(c.stdout)}" in c.stdout
-    make_part(tmp, "ref", {"volume_fraction": 0.4, "er": 0.02})
-    c = dock(tmp, "topo.py", "/verify/ref", "check"); req = needed(c.stdout)
+    d = make_part(tmp, "extrude", {"extrude": "z", "er": 0.08}); r = testkit.run("topo.py", d); f = os.path.join(d, "fea", "topo", "topo.json"); T = json.load(open(f)) if os.path.exists(f) else {}
+    out["extrude z on a plate: runs, no warning about its slabs"] = r.returncode == 0 and abs(T.get("volume_fraction", 0) / 0.5 - 1) < 0.01 and "non-prismatic" not in r.stdout
+    c = testkit.run("topo.py", make_part(tmp, "ref", {"volume_fraction": 0.4, "er": 0.02}), "check"); req = needed(c.stdout)
     out[f"reference 0.4/0.02: default max_iter 120 covers the minimum {req}"] = c.returncode == 0 and req is not None and req <= 120
     if req is None: return out
-    d = make_part(tmp, "ref-run", {"volume_fraction": 0.4, "er": 0.02}); r = dock(tmp, "topo.py", "/verify/ref-run")
+    d = make_part(tmp, "ref-run", {"volume_fraction": 0.4, "er": 0.02}); r = testkit.run("topo.py", d)
     T = json.load(open(os.path.join(d, "fea", "topo", "topo.json"))) if r.returncode in (0, 1) and os.path.exists(os.path.join(d, "fea", "topo", "topo.json")) else {}
     out[f"reference 0.4/0.02 at the default max_iter: converged, in >= the minimum {req} iterations"] = r.returncode == 0 and T.get("converged") is True \
         and T.get("iterations", 0) >= req and abs(T.get("volume_fraction", 0) / 0.4 - 1) < 0.01
@@ -62,7 +57,7 @@ def regression_checks(tmp):  # check mode, the default max_iter, and the referen
     return out
 
 def bad_input_check(tmp):  # a non-numeric max_iter is an invalid topology block (exit 5, nothing written), not a crash (exit 2)
-    d = make_part(tmp, "bad-type", {"max_iter": "120"}); c = dock(tmp, "topo.py", "/verify/bad-type", "check")
+    d = make_part(tmp, "bad-type", {"max_iter": "120"}); c = testkit.run("topo.py", d, "check")
     return c.returncode == 5 and "unexpected failure" not in c.stdout and not os.path.exists(os.path.join(d, "log.jsonl"))
 
 def malformed_setup_checks(tmp):  # a malformed setup (mesh not an object, material missing) is an invalid setup: exit 5 with a message, not an unexpected failure (exit 2)
@@ -70,7 +65,7 @@ def malformed_setup_checks(tmp):  # a malformed setup (mesh not an object, mater
     for name, edit in (("mesh null", lambda S: S.update(mesh=None)), ("material missing", lambda S: S.pop("material"))):
         slug = name.replace(" ", "-"); d = make_part(tmp, slug, {})
         p = os.path.join(d, "setup.json"); S = json.load(open(p)); edit(S); json.dump(S, open(p, "w"))
-        c = dock(tmp, "topo.py", "/verify/" + slug)
+        c = testkit.run("topo.py", d)
         out[f"malformed setup ({name}) refused as invalid setup (exit 5, message)"] = c.returncode == 5 and "unexpected failure" not in c.stdout + c.stderr
     return out
 
@@ -85,16 +80,15 @@ finally: shutil.rmtree(tmp0, ignore_errors=True)
 tmp = tempfile.mkdtemp(prefix="topo-")
 try:
     dst = make_part(tmp, "part", {})
-    dk = lambda *a: dock(tmp, *a)
-    t0 = time.time(); r = dk("topo.py", "/verify/part"); wall = time.time() - t0
+    t0 = time.time(); r = testkit.run("topo.py", dst); wall = time.time() - t0
     print(f"topo.py exit {r.returncode}, {wall:.0f} s")
     if r.returncode not in (0, 1): print(r.stdout[-1500:], r.stderr[-800:]); sys.exit(1)
     T = json.load(open(os.path.join(dst, "fea", "topo", "topo.json")))
-    c = dk("tests/test_topo.py", "--check", "/verify/part"); line = [l for l in c.stdout.splitlines() if l.startswith("CHECK ")]
-    if not line: print(c.stdout[-1500:], c.stderr[-800:]); sys.exit(1)
-    K = json.loads(line[0][6:])
+    K = check(dst)
     size = lambda *a: os.path.exists(os.path.join(dst, *a)) and os.path.getsize(os.path.join(dst, *a)) > 0
     res = {"vf": abs(T["volume_fraction"] / 0.5 - 1) < 0.01, "kept solid": K["kept_solid"], "ratio < 1.7": T["compliance_ratio"] < 1.7, "symmetry >= 0.85": K["symmetry"] >= 0.85,
+           "the stiffest shape at the target volume": T["compliance"] <= 1.002 * min(h["compliance"] for h in T["history"] if "corner_nodes" not in h and h["vf"] <= 0.5 * 1.001),
+           "full elements in between while the volume shrinks": T["solver"]["ran"] == "external" and not any("corner_nodes" in h for h in T["history"]) or any("corner_nodes" not in h and "corner_nodes" in T["history"][i + 2] for i, h in enumerate(T["history"][1:-2])),
            "viz/topo.json": size("viz", "topo.json"), "cad/topo.stl": size("cad", "topo.stl"), "exit 0": r.returncode == 0}
     print(f"vf {T['volume_fraction']:.4f}  compliance ratio {T['compliance_ratio']:.3f}  symmetry {K['symmetry']:.3f}  iterations {T['iterations']}  converged {T['converged']}  "
           f"elements {T['elements']} ({T['solid_elements']} solid, {T['kept_elements']} kept)  wall {wall:.0f} s")

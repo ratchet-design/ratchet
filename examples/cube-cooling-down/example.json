@@ -1,0 +1,31 @@
+{
+ "name": "cube-cooling-down",
+ "order": 16,
+ "title": "Hot cube cooling down",
+ "text": [
+  "A 10 mm aluminum cube of 200 °C put into air of 20 °C.",
+  "Temperature over time: how long a part needs to warm up or cool down."
+ ],
+ "analysis": "thermal",
+ "material": "Aluminum 6061-T6 (yield 276 MPa; 200 W/mK and 900 J/kgK as in the textbook)",
+ "reference": "thermal-transient-lumped-cube",
+ "answers": [
+  {
+   "what": "After 40.5 s",
+   "value": 86.2183,
+   "kind": "temp",
+   "at": {
+    "probe": "T_tau"
+   }
+  },
+  {
+   "what": "After 81 s",
+   "value": 44.3604,
+   "kind": "temp",
+   "at": {
+    "probe": "T_2tau"
+   }
+  }
+ ],
+ "source": "Lumped capacity, Bi = 0.0025: tau = rho c V / (h A) = 40.5 s"
+}

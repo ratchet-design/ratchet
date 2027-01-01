@@ -4,149 +4,149 @@
   "group": "beam",
   "title": "Cantilever, uniform load",
   "exit": 0,
-  "seconds": 84,
+  "seconds": 22,
   "checks": [
    {
     "probe": "tip_uz",
-    "fea": -0.5963182544987147,
+    "fea": -0.596318642673522,
     "target": -0.60153,
-    "err_pct": -0.8664148922390091,
+    "err_pct": -0.8663503609924739,
     "tol_pct": 3,
     "pass": true,
     "source": "w L^4/(8EI) + w L^2/(2 kGA), Roark 8th ed. Table 8.1 case 2a + Timoshenko shear"
    },
    {
     "probe": "sig_x50",
-    "fea": 33.74290052910053,
+    "fea": 33.74415714285714,
     "target": 33.75,
-    "err_pct": -0.021035469331764922,
+    "err_pct": -0.01731216931217805,
     "tol_pct": 5,
     "pass": true,
     "source": "M c/I, M = w (L-x)^2/2 at x = 50 (tension at the top), Roark Table 8.1 case 2a"
    }
   ],
   "converged": true,
-  "nodes": 67004
+  "nodes": 67155
  },
  {
   "name": "bench-beam-simple-udl",
   "group": "beam",
   "title": "Simply supported beam, uniform load",
   "exit": 0,
-  "seconds": 43,
+  "seconds": 25,
   "checks": [
    {
     "probe": "mid_uz",
-    "fea": -0.6294161540680899,
+    "fea": -0.6294212394282311,
     "target": -0.628825,
-    "err_pct": 0.09400931389336176,
+    "err_pct": 0.09481802222099933,
     "tol_pct": 3,
     "pass": true,
     "source": "5 w L^4/(384 EI) + w L^2/(8 kGA), Roark Table 8.1 case 2e + Timoshenko shear"
    },
    {
     "probe": "sig_mid",
-    "fea": 150.06175135135135,
+    "fea": 150.06172972972973,
     "target": 150.0,
-    "err_pct": 0.04116756756755713,
+    "err_pct": 0.0411531531531617,
     "tol_pct": 5,
     "pass": true,
     "source": "w L^2 c/(8 I) tension at the bottom fibre, Roark Table 8.1 case 2e"
    }
   ],
   "converged": true,
-  "nodes": 67004
+  "nodes": 67155
  },
  {
   "name": "bench-beam-fixed-center",
   "group": "beam",
   "title": "Fixed-fixed beam, central load",
   "exit": 0,
-  "seconds": 77,
+  "seconds": 30,
   "checks": [
    {
     "probe": "mid_uz",
-    "fea": -0.2534279480669359,
+    "fea": -0.2533831012507445,
     "target": -0.25765,
-    "err_pct": -1.6386772493941715,
+    "err_pct": -1.6560833492161864,
     "tol_pct": 3,
     "pass": true,
     "source": "P L^3/(192 EI) + P L/(4 kGA), Roark Table 8.1 case 1d + Timoshenko shear"
    },
    {
     "probe": "sig_mid",
-    "fea": 144.80405405405406,
+    "fea": 144.51897837837836,
     "target": 146.25,
-    "err_pct": -0.9886809886809789,
+    "err_pct": -1.1836045276045426,
     "tol_pct": 5,
     "pass": true,
     "source": "M = P (L - c)/8 for a load spread over c = 5 mm, sigma = 6M/(b h^2) at mid-span bottom, Roark Table 8.1 case 1d"
    }
   ],
   "converged": true,
-  "nodes": 67004
+  "nodes": 67155
  },
  {
   "name": "bench-beam-propped-udl",
   "group": "beam",
   "title": "Propped cantilever, uniform load",
   "exit": 0,
-  "seconds": 90,
+  "seconds": 46,
   "checks": [
    {
     "probe": "max_uz",
-    "fea": -0.5272777688139675,
+    "fea": -0.527283673964497,
     "target": -0.5265032399999999,
-    "err_pct": 0.1471080812280645,
+    "err_pct": 0.14822966037153495,
     "tol_pct": 3,
     "pass": true,
     "source": "delta_max = w L^4/(184.6 EI) at 0.4215 L from the roller, Roark Table 8.1 case 2c"
    }
   ],
   "converged": true,
-  "nodes": 99883
+  "nodes": 99561
  },
  {
   "name": "bench-beam-cantilever-moment",
   "group": "beam",
   "title": "Cantilever, end moment",
   "exit": 0,
-  "seconds": 76,
+  "seconds": 14,
   "checks": [
    {
     "probe": "tip_uz",
-    "fea": -0.7432850976863753,
+    "fea": -0.7432822827763497,
     "target": -0.7499999999999999,
-    "err_pct": -0.8953203084832828,
+    "err_pct": -0.8956956298200258,
     "tol_pct": 3,
     "pass": true,
     "source": "M L^2/(2 EI), Roark Table 8.1 case 3a"
    },
    {
     "probe": "sig_top",
-    "fea": 149.99879894179895,
+    "fea": 149.99878835978836,
     "target": 150.0,
-    "err_pct": -0.0008007054673631053,
+    "err_pct": -0.000807760141086078,
     "tol_pct": 3,
     "pass": true,
     "source": "M c/I, uniform along the beam"
    }
   ],
   "converged": true,
-  "nodes": 33714
+  "nodes": 33659
  },
  {
   "name": "bench-bar-axial",
   "group": "beam",
   "title": "Axial bar",
   "exit": 0,
-  "seconds": 55,
+  "seconds": 30,
   "checks": [
    {
     "probe": "tip_ux",
-    "fea": 0.09954916606683806,
+    "fea": 0.09954910128534704,
     "target": 0.1,
-    "err_pct": -0.45083393316194265,
+    "err_pct": -0.4508987146529697,
     "tol_pct": 3,
     "pass": true,
     "source": "F L/(A E)"
@@ -162,43 +162,43 @@
    }
   ],
   "converged": true,
-  "nodes": 67004
+  "nodes": 67155
  },
  {
   "name": "bench-beam-rod-cantilever",
   "group": "beam",
   "title": "Round rod cantilever",
   "exit": 0,
-  "seconds": 77,
+  "seconds": 36,
   "checks": [
    {
     "probe": "tip_ux",
-    "fea": -0.16381500000000002,
+    "fea": -0.16381600000000002,
     "target": -0.16503647144154646,
-    "err_pct": -0.7401221262653301,
+    "err_pct": -0.7395161995927158,
     "tol_pct": 3,
     "pass": true,
     "source": "P L^3/(3EI) + P L/(kGA), k = 6(1+nu)/(7+6nu)"
    },
    {
     "probe": "sig_z50",
-    "fea": 30.7933,
+    "fea": 30.7619,
     "target": 30.946794490090763,
-    "err_pct": -0.49599479564810256,
+    "err_pct": -0.5974592623800401,
     "tol_pct": 5,
     "pass": true,
     "source": "M r/I, M = P (L - z); the max over the band 47.5 < z < 52.5 sits at its root-side edge z = 47.5"
    }
   ],
   "converged": true,
-  "nodes": 70533
+  "nodes": 70326
  },
  {
   "name": "bench-beam-tube-cantilever",
   "group": "beam",
   "title": "Tube cantilever",
   "exit": 0,
-  "seconds": 94,
+  "seconds": 42,
   "checks": [
    {
     "probe": "tip_ux",
@@ -211,121 +211,121 @@
    },
    {
     "probe": "sig_z75",
-    "fea": 25.879,
+    "fea": 25.8755,
     "target": 25.97080266271223,
-    "err_pct": -0.35348411793231227,
+    "err_pct": -0.3669607903534766,
     "tol_pct": 5,
     "pass": true,
     "source": "M Ro/I, M = P (L - z); the max over the band 72.5 < z < 77.5 sits at its root-side edge z = 72.5"
    }
   ],
   "converged": true,
-  "nodes": 100568
+  "nodes": 100490
  },
  {
   "name": "bench-shaft-solid-torsion",
   "group": "torsion",
   "title": "Solid shaft, torque",
   "exit": 0,
-  "seconds": 92,
+  "seconds": 21,
   "checks": [
    {
     "probe": "tau",
-    "fea": 127.359,
+    "fea": 127.39,
     "target": 127.32395447351627,
-    "err_pct": 0.027524692135627582,
+    "err_pct": 0.051872035200939415,
     "tol_pct": 5,
     "pass": true,
     "source": "tau = T r/J, Roark Table 10.1"
    },
    {
     "probe": "tip_rim_u",
-    "fea": 0.1654764793305249,
+    "fea": 0.1654765083512353,
     "target": 0.16552114081557115,
-    "err_pct": -0.02698234486917528,
+    "err_pct": -0.02696481193635858,
     "tol_pct": 4,
     "pass": true,
     "source": "twist T L/(G J) times the outer radius = rim displacement at the tip"
    }
   ],
   "converged": true,
-  "nodes": 43008
+  "nodes": 42703
  },
  {
   "name": "bench-shaft-tube-torsion",
   "group": "torsion",
   "title": "Tube shaft, torque",
   "exit": 0,
-  "seconds": 40,
+  "seconds": 16,
   "checks": [
    {
     "probe": "tau",
-    "fea": 91.9053,
+    "fea": 91.9223,
     "target": 91.82015947609347,
-    "err_pct": 0.09272530606820872,
+    "err_pct": 0.11123975877338488,
     "tol_pct": 5,
     "pass": true,
     "source": "tau = T r/J, Roark Table 10.1"
    },
    {
     "probe": "tip_rim_u",
-    "fea": 0.11932969941403399,
+    "fea": 0.11933019255960738,
     "target": 0.1193662073189215,
-    "err_pct": -0.030584790878018797,
+    "err_pct": -0.030171654208555054,
     "tol_pct": 4,
     "pass": true,
     "source": "twist T L/(G J) times the outer radius = rim displacement at the tip"
    }
   ],
   "converged": true,
-  "nodes": 47334
+  "nodes": 47097
  },
  {
   "name": "bench-hole-dw10",
   "group": "stress concentration",
   "title": "Plate with a central hole, d/w = 0.1",
   "exit": 0,
-  "seconds": 68,
+  "seconds": 11,
   "checks": [
    {
     "probe": "sig_hole",
-    "fea": 305.65482758620686,
+    "fea": 305.64093103448266,
     "target": 302.4522222222222,
-    "err_pct": 1.0588797597365973,
+    "err_pct": 1.0542851326506675,
     "tol_pct": 3,
     "pass": true,
     "source": "Kt(net) = 3.00 - 3.13 d/w + 3.66 (d/w)^2 - 1.53 (d/w)^3 = 2.722 on sigma_net = sigma_gross/(1 - d/w) (Howland/Heywood, Roark Table 17.1 case 4)"
    }
   ],
   "converged": true,
-  "nodes": 36939
+  "nodes": 37002
  },
  {
   "name": "bench-hole-dw20",
   "group": "stress concentration",
   "title": "Plate with a central hole, d/w = 0.2",
   "exit": 0,
-  "seconds": 33,
+  "seconds": 12,
   "checks": [
    {
     "probe": "sig_hole",
-    "fea": 315.3553333333333,
+    "fea": 315.3568888888889,
     "target": 313.52000000000004,
-    "err_pct": 0.5853959343369741,
+    "err_pct": 0.5858920926540057,
     "tol_pct": 3,
     "pass": true,
     "source": "Kt(net) = 3.00 - 3.13 d/w + 3.66 (d/w)^2 - 1.53 (d/w)^3 = 2.508 on sigma_net = sigma_gross/(1 - d/w) (Howland/Heywood, Roark Table 17.1 case 4)"
    }
   ],
   "converged": true,
-  "nodes": 36398
+  "nodes": 36405
  },
  {
   "name": "bench-hole-dw30",
   "group": "stress concentration",
   "title": "Plate with a central hole, d/w = 0.3",
   "exit": 0,
-  "seconds": 34,
+  "seconds": 10,
   "checks": [
    {
     "probe": "sig_hole",
@@ -345,138 +345,138 @@
   "group": "stress concentration",
   "title": "Plate with a central hole, d/w = 0.4",
   "exit": 0,
-  "seconds": 35,
+  "seconds": 11,
   "checks": [
    {
     "probe": "sig_hole",
-    "fea": 374.86499999999995,
+    "fea": 374.86299999999994,
     "target": 372.61333333333334,
-    "err_pct": 0.604290417233222,
+    "err_pct": 0.6037536677878652,
     "tol_pct": 3,
     "pass": true,
     "source": "Kt(net) = 3.00 - 3.13 d/w + 3.66 (d/w)^2 - 1.53 (d/w)^3 = 2.236 on sigma_net = sigma_gross/(1 - d/w) (Howland/Heywood, Roark Table 17.1 case 4)"
    }
   ],
   "converged": true,
-  "nodes": 34203
+  "nodes": 34192
  },
  {
   "name": "bench-hole-ellipse",
   "group": "stress concentration",
   "title": "Elliptical hole, a/b = 0.5",
   "exit": 0,
-  "seconds": 101,
+  "seconds": 80,
   "checks": [
    {
     "probe": "sig_tip",
-    "fea": 202.565,
+    "fea": 202.51,
     "target": 200.0,
-    "err_pct": 1.2825000000000086,
+    "err_pct": 1.255000000000006,
     "tol_pct": 4,
     "pass": true,
     "source": "Inglis: sigma_max = sigma (1 + 2a/b) = 2 sigma, a = semi-axis across the load; plate 400 mm wide, 2a/W = 0.05, finite-width effect about +1%"
    }
   ],
   "converged": true,
-  "nodes": 199292
+  "nodes": 199530
  },
  {
   "name": "bench-cylinder-lame-b30",
   "group": "cylinder",
   "title": "Thick cylinder b/a = 1.5, internal pressure",
   "exit": 0,
-  "seconds": 95,
+  "seconds": 6,
   "checks": [
    {
     "probe": "hoop_bore",
-    "fea": 260.0965384615385,
+    "fea": 260.0913076923076,
     "target": 260.0,
-    "err_pct": 0.03713017751481029,
+    "err_pct": 0.035118343195250645,
     "tol_pct": 5,
     "pass": true,
     "source": "Lame, internal pressure: sigma_t(a) = p (b^2+a^2)/(b^2-a^2); sigma_t(b) = 2 p a^2/(b^2-a^2); u_r(a) plane strain, Roark Table 13.5 case 1"
    },
    {
     "probe": "hoop_out",
-    "fea": 160.00861538461538,
+    "fea": 160.00484615384613,
     "target": 160.0,
-    "err_pct": 0.005384615384618208,
+    "err_pct": 0.003028846153840803,
     "tol_pct": 5,
     "pass": true,
     "source": "Lame, internal pressure: sigma_t(a) = p (b^2+a^2)/(b^2-a^2); sigma_t(b) = 2 p a^2/(b^2-a^2); u_r(a) plane strain, Roark Table 13.5 case 1"
    },
    {
     "probe": "ur_bore",
-    "fea": 0.027560323076923077,
+    "fea": 0.027560307692307686,
     "target": 0.027560000000000005,
-    "err_pct": 0.001172267500271218,
+    "err_pct": 0.0011164452383249923,
     "tol_pct": 5,
     "pass": true,
     "source": "Lame, internal pressure: sigma_t(a) = p (b^2+a^2)/(b^2-a^2); sigma_t(b) = 2 p a^2/(b^2-a^2); u_r(a) plane strain, Roark Table 13.5 case 1"
    }
   ],
   "converged": true,
-  "nodes": 7659
+  "nodes": 7685
  },
  {
   "name": "bench-cylinder-lame-b60",
   "group": "cylinder",
   "title": "Thick cylinder b/a = 3, internal pressure",
   "exit": 0,
-  "seconds": 24,
+  "seconds": 7,
   "checks": [
    {
     "probe": "hoop_bore",
-    "fea": 125.216,
+    "fea": 125.21733333333333,
     "target": 125.0,
-    "err_pct": 0.17279999999999518,
+    "err_pct": 0.1738666666666555,
     "tol_pct": 5,
     "pass": true,
     "source": "Lame, internal pressure: sigma_t(a) = p (b^2+a^2)/(b^2-a^2); sigma_t(b) = 2 p a^2/(b^2-a^2); u_r(a) plane strain, Roark Table 13.5 case 1"
    },
    {
     "probe": "hoop_out",
-    "fea": 24.99898888888889,
+    "fea": 24.999033333333333,
     "target": 25.0,
-    "err_pct": -0.004044444444450956,
+    "err_pct": -0.003866666666663132,
     "tol_pct": 5,
     "pass": true,
     "source": "Lame, internal pressure: sigma_t(a) = p (b^2+a^2)/(b^2-a^2); sigma_t(b) = 2 p a^2/(b^2-a^2); u_r(a) plane strain, Roark Table 13.5 case 1"
    },
    {
     "probe": "ur_bore",
-    "fea": 0.015275366666666667,
+    "fea": 0.015275455555555555,
     "target": 0.015274999999999999,
-    "err_pct": 0.0024004364429952574,
+    "err_pct": 0.002982360429171216,
     "tol_pct": 5,
     "pass": true,
     "source": "Lame, internal pressure: sigma_t(a) = p (b^2+a^2)/(b^2-a^2); sigma_t(b) = 2 p a^2/(b^2-a^2); u_r(a) plane strain, Roark Table 13.5 case 1"
    }
   ],
   "converged": true,
-  "nodes": 11764
+  "nodes": 11844
  },
  {
   "name": "bench-cylinder-lame-ext-b40",
   "group": "cylinder",
   "title": "Thick cylinder b/a = 2, external pressure",
   "exit": 0,
-  "seconds": 23,
+  "seconds": 9,
   "checks": [
    {
     "probe": "hoop_bore",
-    "fea": -266.6533636363637,
+    "fea": -266.75472727272734,
     "target": -266.6666666666667,
-    "err_pct": -0.004988636363623122,
+    "err_pct": 0.0330227272727468,
     "tol_pct": 5,
     "pass": true,
     "source": "Lame, external pressure: sigma_t(a) = -2 p b^2/(b^2-a^2); sigma_t(b) = -p (b^2+a^2)/(b^2-a^2); u_r(b) plane strain, Roark Table 13.5 case 2"
    },
    {
     "probe": "hoop_out",
-    "fea": -166.6722727272727,
+    "fea": -166.67145454545454,
     "target": -166.66666666666666,
-    "err_pct": 0.0033636363636402322,
+    "err_pct": 0.0028727272727291364,
     "tol_pct": 5,
     "pass": true,
     "source": "Lame, external pressure: sigma_t(a) = -2 p b^2/(b^2-a^2); sigma_t(b) = -p (b^2+a^2)/(b^2-a^2); u_r(b) plane strain, Roark Table 13.5 case 2"
@@ -492,20 +492,20 @@
    }
   ],
   "converged": true,
-  "nodes": 10138
+  "nodes": 10127
  },
  {
   "name": "bench-plate-circular-simple",
   "group": "plate",
   "title": "Circular plate, simply supported, uniform pressure",
   "exit": 0,
-  "seconds": 31,
+  "seconds": 16,
   "checks": [
    {
     "probe": "center_uz",
-    "fea": -0.35010787755102046,
+    "fea": -0.35010794557823127,
     "target": -0.3517125,
-    "err_pct": -0.4562312823625847,
+    "err_pct": -0.45621194065286197,
     "tol_pct": 4,
     "pass": true,
     "source": "w0 = (5+nu)/(1+nu) q a^4/(64D) + q a^2/(4 k G h), Roark Table 11.2 case 10a + shear (k = 5/6)"
@@ -521,43 +521,43 @@
    }
   ],
   "converged": true,
-  "nodes": 34421
+  "nodes": 34456
  },
  {
   "name": "bench-plate-rect-ss-a1",
   "group": "plate",
   "title": "Rectangular plate a/b = 1, simply supported, uniform pressure",
   "exit": 0,
-  "seconds": 54,
+  "seconds": 33,
   "checks": [
    {
     "probe": "center_uz",
-    "fea": -1.1284468103448277,
+    "fea": -1.1284324137931037,
     "target": -1.11,
-    "err_pct": 1.6618748058403243,
+    "err_pct": 1.6605778191985276,
     "tol_pct": 4,
     "pass": true,
     "source": "w = alpha q b^4/(E t^3), alpha = 0.0444, Roark Table 11.4 case 1 (nu = 0.3)"
    },
    {
     "probe": "sig_center",
-    "fea": 290.8071463414634,
+    "fea": 290.8042195121951,
     "target": 287.40000000000003,
-    "err_pct": 1.1855067298063293,
+    "err_pct": 1.1844883480149893,
     "tol_pct": 3,
     "pass": true,
     "source": "sigma = beta q b^2/t^2 across the short span, beta = 0.2874, Roark Table 11.4 case 1. FEA models a hard simple support on the whole edge face; the 3D answer exceeds Kirchhoff by about 0.7% per mm of thickness at b = 100, so t = 2 mm"
    }
   ],
   "converged": true,
-  "nodes": 84578
+  "nodes": 83990
  },
  {
   "name": "bench-plate-rect-ss-a14",
   "group": "plate",
   "title": "Rectangular plate a/b = 1.4, simply supported, uniform pressure",
   "exit": 0,
-  "seconds": 86,
+  "seconds": 51,
   "checks": [
    {
     "probe": "center_uz",
@@ -586,13 +586,13 @@
   "group": "plate",
   "title": "Rectangular plate a/b = 2, simply supported, uniform pressure",
   "exit": 0,
-  "seconds": 118,
+  "seconds": 68,
   "checks": [
    {
     "probe": "center_uz",
-    "fea": -2.7875298648648656,
+    "fea": -2.7875296846846846,
     "target": -2.775,
-    "err_pct": 0.45152666179695267,
+    "err_pct": 0.45152016881746526,
     "tol_pct": 4,
     "pass": true,
     "source": "w = alpha q b^4/(E t^3), alpha = 0.111, Roark Table 11.4 case 1 (nu = 0.3)"
@@ -608,34 +608,34 @@
    }
   ],
   "converged": true,
-  "nodes": 164157
+  "nodes": 164164
  },
  {
   "name": "bench-plate-rect-clamped-a1",
   "group": "plate",
   "title": "Rectangular plate a/b = 1, clamped edges, uniform pressure",
   "exit": 0,
-  "seconds": 95,
+  "seconds": 30,
   "checks": [
    {
     "probe": "center_uz",
-    "fea": -0.34653709482758616,
+    "fea": -0.34653332327586206,
     "target": -0.34398,
-    "err_pct": 0.7433847396901339,
+    "err_pct": 0.7422882946281906,
     "tol_pct": 3,
     "pass": true,
     "source": "w = 0.00126 q b^4/D, Timoshenko & Woinowsky-Krieger Table 35 (clamped, a/b = 1); thin-plate theory, corner-support effect grows with thickness (about 0.4% per mm here)"
    }
   ],
   "converged": true,
-  "nodes": 84578
+  "nodes": 83990
  },
  {
   "name": "bench-plate-rect-clamped-a2",
   "group": "plate",
   "title": "Rectangular plate a/b = 2, clamped edges, uniform pressure",
   "exit": 0,
-  "seconds": 90,
+  "seconds": 70,
   "checks": [
    {
     "probe": "center_uz",
@@ -648,34 +648,34 @@
    }
   ],
   "converged": true,
-  "nodes": 164157
+  "nodes": 164164
  },
  {
   "name": "bench-ring-diametral",
   "group": "ring",
   "title": "Thin ring, diametral compression",
   "exit": 0,
-  "seconds": 70,
+  "seconds": 6,
   "checks": [
    {
     "probe": "top_uy",
-    "fea": -0.2257759792746114,
+    "fea": -0.22554039896373057,
     "target": -0.22319999999999993,
-    "err_pct": 1.154112578230948,
+    "err_pct": 1.0485658439653323,
     "tol_pct": 5,
     "pass": true,
     "source": "vertical diameter closes by 0.1488 P R^3/(EI) (half at the top), Roark Table 9.2 case 1; thin-ring theory (h/R = 0.1), axial/shear terms about 1-2%"
    }
   ],
   "converged": true,
-  "nodes": 14767
+  "nodes": 14847
  },
  {
   "name": "bench-modal-cantilever-slender",
   "group": "modal",
   "title": "Slender cantilever, 5 bending modes",
   "exit": 0,
-  "seconds": 26,
+  "seconds": 16,
   "checks": [
    {
     "probe": "f1",
@@ -724,67 +724,67 @@
    }
   ],
   "converged": true,
-  "nodes": 36781
+  "nodes": 36807
  },
  {
   "name": "bench-modal-tube-aluminium",
   "group": "modal",
   "title": "Aluminium tube cantilever, 4 bending modes",
   "exit": 0,
-  "seconds": 100,
+  "seconds": 91,
   "checks": [
    {
     "probe": "f1",
-    "fea": 192.6678,
+    "fea": 192.6675,
     "target": 192.41282986556158,
-    "err_pct": 0.13251202355715197,
+    "err_pct": 0.1323561087981151,
     "tol_pct": 3,
     "pass": true,
     "source": "Euler-Bernoulli cantilever mode 1 (pair), Roark Table 16.1 case 1, Timoshenko-corrected"
    },
    {
     "probe": "f2",
-    "fea": 192.6694,
+    "fea": 192.6692,
     "target": 192.41282986556158,
-    "err_pct": 0.1333435689385709,
+    "err_pct": 0.13323962576587967,
     "tol_pct": 3,
     "pass": true,
     "source": "mode 1, second of the degenerate pair"
    },
    {
     "probe": "f3",
-    "fea": 1170.412,
+    "fea": 1170.411,
     "target": 1179.128774519295,
-    "err_pct": -0.7392555170955384,
+    "err_pct": -0.7393403254745357,
     "tol_pct": 3,
     "pass": true,
     "source": "mode 2 (pair), Timoshenko-corrected"
    },
    {
     "probe": "f4",
-    "fea": 1170.423,
+    "fea": 1170.421,
     "target": 1179.128774519295,
-    "err_pct": -0.7383226249265351,
+    "err_pct": -0.7384922416845296,
     "tol_pct": 3,
     "pass": true,
     "source": "mode 2, second of the pair"
    }
   ],
   "converged": true,
-  "nodes": 161245
+  "nodes": 161239
  },
  {
   "name": "bench-modal-fixed-fixed",
   "group": "modal",
   "title": "Fixed-fixed beam, 4 bending modes",
   "exit": 0,
-  "seconds": 103,
+  "seconds": 17,
   "checks": [
    {
     "probe": "f1",
-    "fea": 575.6786,
+    "fea": 575.6785,
     "target": 574.0626226774107,
-    "err_pct": 0.2814984391515285,
+    "err_pct": 0.28148101944922566,
     "tol_pct": 3,
     "pass": true,
     "source": "Euler-Bernoulli fixed-fixed, weak-axis bending 1, Roark Table 16.1 case 3, with the first-order Timoshenko correction"
@@ -818,176 +818,176 @@
    }
   ],
   "converged": true,
-  "nodes": 40154
+  "nodes": 40159
  },
  {
   "name": "bench-modal-circular-plate",
   "group": "modal",
   "title": "Clamped circular plate, quarter model, 3 symmetric modes",
   "exit": 0,
-  "seconds": 29,
+  "seconds": 7,
   "checks": [
    {
     "probe": "f1",
-    "fea": 3918.461,
+    "fea": 3918.466,
     "target": 3926.562099605124,
-    "err_pct": -0.2063153313158761,
+    "err_pct": -0.2061879934596722,
     "tol_pct": 4,
     "pass": true,
     "source": "f = (lambda^2/2pi a^2) sqrt(D/(rho h)), lambda^2 = 10.216 (0 nodal diameters), Leissa, times a first-order Mindlin shear + rotary-inertia factor"
    },
    {
     "probe": "f2",
-    "fea": 12940.42,
+    "fea": 12940.43,
     "target": 13039.441143553478,
-    "err_pct": -0.759397143354057,
+    "err_pct": -0.7593204529507624,
     "tol_pct": 4,
     "pass": true,
     "source": "lambda^2 = 34.877 (2 nodal diameters), Leissa, Mindlin-corrected"
    },
    {
     "probe": "f3",
-    "fea": 14693.73,
+    "fea": 14693.76,
     "target": 14790.390972101985,
-    "err_pct": -0.6535389922031731,
+    "err_pct": -0.6533361578084818,
     "tol_pct": 4,
     "pass": true,
     "source": "lambda^2 = 39.771 (0 diameters, 2nd radial mode), Leissa, Mindlin-corrected"
    }
   ],
   "converged": true,
-  "nodes": 15779
+  "nodes": 15815
  },
  {
   "name": "bench-buckle-rod-fixed-free",
   "group": "buckling",
   "title": "Round rod, fixed-free",
   "exit": 0,
-  "seconds": 336,
+  "seconds": 195,
   "checks": [
    {
     "probe": "bf1",
-    "fea": 8.008357024999,
+    "fea": 8.008361990906334,
     "target": 8.02845941247581,
-    "err_pct": -0.25038910261626635,
+    "err_pct": -0.25032724881495216,
     "tol_pct": 3,
     "pass": true,
     "source": "Euler pi^2 EI/(4L^2) with Engesser shear correction, over 1000 N, Roark Table 15.1 case 1a"
    },
    {
     "probe": "bf2",
-    "fea": 8.008375711109334,
+    "fea": 8.008391353716,
     "target": 8.02845941247581,
-    "err_pct": -0.25015635422240834,
+    "err_pct": -0.24996151476613937,
     "tol_pct": 3,
     "pass": true,
     "source": "second of the degenerate pair (round section)"
    }
   ],
   "converged": true,
-  "nodes": 174373
+  "nodes": 173248
  },
  {
   "name": "bench-buckle-tube-fixed-free",
   "group": "buckling",
   "title": "Tube, fixed-free",
   "exit": 0,
-  "seconds": 454,
+  "seconds": 86,
   "checks": [
    {
     "probe": "bf1",
-    "fea": 7.253061582312,
+    "fea": 7.253046768757999,
     "target": 7.284857903159832,
-    "err_pct": -0.4364713940959608,
+    "err_pct": -0.43667474128815664,
     "tol_pct": 3,
     "pass": true,
     "source": "Euler pi^2 EI/(4L^2) with Engesser shear correction (thick-tube Cowper k) over 10 kN"
    },
    {
     "probe": "bf2",
-    "fea": 7.253114771448,
+    "fea": 7.253114455332666,
     "target": 7.284857903159832,
-    "err_pct": -0.43574126130948576,
+    "err_pct": -0.4357456006574556,
     "tol_pct": 3,
     "pass": true,
     "source": "second of the degenerate pair"
    }
   ],
   "converged": true,
-  "nodes": 112018
+  "nodes": 112098
  },
  {
   "name": "bench-buckle-rect-aluminium",
   "group": "buckling",
   "title": "Aluminium bar, fixed-free",
   "exit": 0,
-  "seconds": 164,
+  "seconds": 43,
   "checks": [
    {
     "probe": "bf1",
-    "fea": 7.178534883834,
+    "fea": 7.17855995292,
     "target": 7.185040936345903,
-    "err_pct": -0.09054997138557841,
+    "err_pct": -0.0902010647304552,
     "tol_pct": 3,
     "pass": true,
     "source": "Euler pi^2 E I_weak/(4L^2) with Engesser shear correction, over 1000 N"
    }
   ],
   "converged": true,
-  "nodes": 40470
+  "nodes": 40504
  },
  {
   "name": "bench-buckle-rect-fixed-pinned",
   "group": "buckling",
   "title": "Bar, fixed-pinned",
   "exit": 0,
-  "seconds": 88,
+  "seconds": 52,
   "checks": [
    {
     "probe": "bf1",
-    "fea": 74.12715030049999,
+    "fea": 74.12726618812667,
     "target": 74.3524446183386,
-    "err_pct": -0.3030086219694139,
+    "err_pct": -0.3028527594052921,
     "tol_pct": 3,
     "pass": true,
     "source": "Pcr = 20.19 EI/L^2 (K = 0.699) with Engesser shear correction, over 1000 N, Roark Table 15.1 case 1c"
    }
   ],
   "converged": true,
-  "nodes": 60064
+  "nodes": 60210
  },
  {
   "name": "bench-buckle-plate-a1",
   "group": "buckling",
   "title": "Simply supported plate a/b = 1, uniaxial compression",
   "exit": 0,
-  "seconds": 131,
+  "seconds": 79,
   "checks": [
    {
     "probe": "bf1",
-    "fea": 281.89052193096666,
+    "fea": 281.8864776544,
     "target": 288.5681928387436,
-    "err_pct": -2.314070321502315,
+    "err_pct": -2.315471819195769,
     "tol_pct": 4,
     "pass": true,
     "source": "sigma_cr = k pi^2 E/(12 (1-nu^2)) (t/b)^2, k = 4.000, with the Mindlin shear correction 1/(1 + sigma_cr b^2/((a^2+b^2) 5/6 G)); the 3D hard-support model sits about 1.1% per mm of thickness below it; over 1 MPa, Roark Table 15.1 case 5a"
    }
   ],
   "converged": true,
-  "nodes": 84578
+  "nodes": 83990
  },
  {
   "name": "bench-buckle-plate-a15",
   "group": "buckling",
   "title": "Simply supported plate a/b = 1.5, uniaxial compression",
   "exit": 0,
-  "seconds": 219,
+  "seconds": 127,
   "checks": [
    {
     "probe": "bf1",
-    "fea": 331.82299546599995,
+    "fea": 331.82305328293336,
     "target": 338.8787149352507,
-    "err_pct": -2.0820780882029877,
+    "err_pct": -2.082061026956339,
     "tol_pct": 4,
     "pass": true,
     "source": "sigma_cr = k pi^2 E/(12 (1-nu^2)) (t/b)^2, k = 4.694, with the Mindlin shear correction 1/(1 + sigma_cr b^2/((a^2+b^2) 5/6 G)); the 3D hard-support model sits about 1.1% per mm of thickness below it; over 1 MPa, Roark Table 15.1 case 5a"
@@ -1001,27 +1001,27 @@
   "group": "nafems",
   "title": "NAFEMS LE1 elliptic membrane",
   "exit": 0,
-  "seconds": 159,
+  "seconds": 19,
   "checks": [
    {
     "probe": "syy_D",
-    "fea": 92.68216,
+    "fea": 92.68191999999999,
     "target": 92.7,
-    "err_pct": -0.019244875943913442,
+    "err_pct": -0.01950377562028871,
     "tol_pct": 3,
     "pass": true,
     "source": "NAFEMS LE1 target sigma_yy = 92.7 MPa at D (2000, 0), plane stress; FEA = mean over the thickness at D (NAFEMS, The Standard NAFEMS Benchmarks, TNSB Rev. 3, 1990)"
    }
   ],
   "converged": true,
-  "nodes": 52414
+  "nodes": 52058
  },
  {
   "name": "bench-nafems-fv32",
   "group": "nafems",
   "title": "NAFEMS FV32 tapered membrane, 6 in-plane modes",
   "exit": 0,
-  "seconds": 52,
+  "seconds": 28,
   "checks": [
    {
     "probe": "f1",
@@ -1079,43 +1079,43 @@
    }
   ],
   "converged": true,
-  "nodes": 68200
+  "nodes": 68193
  },
  {
   "name": "cantilever-01",
-  "group": "existing static",
+  "group": "classic static",
   "title": "Cantilever bar, tip load (benchmark)",
   "exit": 0,
-  "seconds": 51,
+  "seconds": 13,
   "checks": [
    {
     "probe": "tip_uz",
-    "fea": -0.49711500000000003,
+    "fea": -0.4971121748071978,
     "target": -0.5,
-    "err_pct": -0.5769999999999942,
+    "err_pct": -0.5775650385604347,
     "tol_pct": 3,
     "pass": true,
     "source": "FL^3/3EI"
    },
    {
     "probe": "sig_mid",
-    "fea": 75.00009206349206,
+    "fea": 75.0000328042328,
     "target": 75,
-    "err_pct": 0.0001227513227508581,
+    "err_pct": 4.373897706244634e-05,
     "tol_pct": 5,
     "pass": true,
     "source": "6F(L/2)/(bh^2)"
    }
   ],
   "converged": true,
-  "nodes": 33714
+  "nodes": 33659
  },
  {
   "name": "plate-hole-01",
-  "group": "existing static",
+  "group": "classic static",
   "title": "Plate with central hole, tension (benchmark)",
   "exit": 0,
-  "seconds": 46,
+  "seconds": 14,
   "checks": [
    {
     "probe": "sig_hole",
@@ -1132,212 +1132,212 @@
  },
  {
   "name": "nafems-le10",
-  "group": "existing static",
+  "group": "classic static",
   "title": "NAFEMS LE10 thick elliptic plate (benchmark)",
   "exit": 0,
   "seconds": 15,
   "checks": [
    {
     "probe": "syy_D",
-    "fea": -5.39107,
+    "fea": -5.39116,
     "target": -5.38,
-    "err_pct": 0.2057620817843997,
+    "err_pct": 0.20743494423791642,
     "tol_pct": 5,
     "pass": true,
     "source": "NAFEMS LE10"
    }
   ],
   "converged": true,
-  "nodes": 30074
+  "nodes": 30008
  },
  {
   "name": "cantilever-modal-01",
-  "group": "existing modal",
+  "group": "classic modal",
   "title": "Cantilever bar, first bending mode (benchmark)",
   "exit": 0,
-  "seconds": 36,
+  "seconds": 21,
   "checks": [
    {
     "probe": "f1",
-    "fea": 816.113,
+    "fea": 816.1161,
     "target": 815.4,
-    "err_pct": 0.0874417463821553,
+    "err_pct": 0.08782192788814314,
     "tol_pct": 3,
     "pass": true,
     "source": "Euler-Bernoulli (1.8751^2/2pi) sqrt(EI/(rho A L^4))"
    }
   ],
   "converged": true,
-  "nodes": 33714
+  "nodes": 33659
  },
  {
   "name": "column-buckle-01",
-  "group": "existing buckling",
+  "group": "classic buckling",
   "title": "Fixed-free column, linear buckling (benchmark)",
   "exit": 0,
-  "seconds": 128,
+  "seconds": 66,
   "checks": [
    {
     "probe": "bf1",
-    "fea": 20.504439432639998,
+    "fea": 20.504346264713334,
     "target": 20.56,
-    "err_pct": -0.27023622256809876,
+    "err_pct": -0.2706893739623739,
     "tol_pct": 3,
     "pass": true,
     "source": "Euler fixed-free pi^2 E I_min/(4 L^2) / 1000 N"
    }
   ],
   "converged": true,
-  "nodes": 67004
+  "nodes": 67155
  },
  {
   "name": "loop-b-3pt-bend-01",
-  "group": "existing static",
+  "group": "classic static",
   "title": "3-point bending mid-span deflection (benchmark)",
   "exit": 0,
-  "seconds": 25,
+  "seconds": 23,
   "checks": [
    {
     "probe": "mid_uz",
-    "fea": -0.25178236987882285,
+    "fea": -0.2517665151876117,
     "target": -0.25,
-    "err_pct": 0.7129479515291415,
+    "err_pct": 0.706606075044669,
     "tol_pct": 3,
     "pass": true,
     "source": "P L^3/(48 E I), I = b h^3/12, Roark 8th ed. Table 11.3 case 8"
    },
    {
     "probe": "sig_mid",
-    "fea": 73.85422324324324,
+    "fea": 73.78193783783783,
     "target": 75.0,
-    "err_pct": -1.527702342342352,
+    "err_pct": -1.6240828828828935,
     "tol_pct": 5,
     "pass": true,
     "source": "3 P L/(2 b h^2) tension at bottom fibre, Roark 8th ed. Table 11.3 case 8"
    }
   ],
   "converged": true,
-  "nodes": 67004
+  "nodes": 67155
  },
  {
   "name": "loop-b-beam-uniform-01",
-  "group": "existing static",
+  "group": "classic static",
   "title": "Simply supported beam under uniform load (benchmark)",
   "exit": 0,
-  "seconds": 108,
+  "seconds": 26,
   "checks": [
    {
     "probe": "mid_uz",
-    "fea": -1.258832279284478,
+    "fea": -1.2588424240619414,
     "target": -1.25,
-    "err_pct": 0.706582342758244,
+    "err_pct": 0.707393924955313,
     "tol_pct": 3,
     "pass": true,
     "source": "5 w L^4/(384 E I), w = p b, I = b h^3/12, Roark 8th ed. Table 11.3"
    },
    {
     "probe": "sig_mid",
-    "fea": 300.1234810810811,
+    "fea": 300.123627027027,
     "target": 300.0,
-    "err_pct": 0.04116036036037052,
+    "err_pct": 0.04120900900899116,
     "tol_pct": 5,
     "pass": true,
     "source": "w L^2/8 x (h/2)/I, bottom fibre tension, Roark 8th ed. Table 11.3"
    }
   ],
   "converged": true,
-  "nodes": 67004
+  "nodes": 67155
  },
  {
   "name": "loop-b-cantilever-modal-01",
-  "group": "existing modal",
+  "group": "classic modal",
   "title": "Cantilever bar, first two bending modes (benchmark)",
   "exit": 0,
-  "seconds": 48,
+  "seconds": 22,
   "checks": [
    {
     "probe": "f1",
-    "fea": 363.2816,
+    "fea": 363.2812,
     "target": 362.39,
-    "err_pct": 0.2460332790640063,
+    "err_pct": 0.2459229007423014,
     "tol_pct": 3,
     "pass": true,
     "source": "Euler-Bernoulli weak-axis bending (I_y=b h^3/12=1666.67) f1=(1.8751^2/2pi) sqrt(E I/(rho A L^4)), Roark 8th ed. Table 8.2"
    },
    {
     "probe": "f2",
-    "fea": 717.6767,
+    "fea": 717.6749,
     "target": 724.78,
-    "err_pct": -0.9800629156433649,
+    "err_pct": -0.9803112668671843,
     "tol_pct": 3,
     "pass": true,
     "source": "Euler-Bernoulli strong-axis bending (I_z=h b^3/12=6666.67) f2=(1.8751^2/2pi) sqrt(E I/(rho A L^4)), Roark 8th ed. Table 8.2"
    }
   ],
   "converged": true,
-  "nodes": 50184
+  "nodes": 50143
  },
  {
   "name": "loop-b-clamped-plate-01",
-  "group": "existing static",
+  "group": "classic static",
   "title": "Clamped circular plate under pressure (benchmark)",
   "exit": 0,
-  "seconds": 38,
+  "seconds": 13,
   "checks": [
    {
     "probe": "center_uz",
-    "fea": -0.17676962585034015,
+    "fea": -0.17677104761904763,
     "target": -0.1784,
-    "err_pct": -0.9138868551905044,
+    "err_pct": -0.9130898996369763,
     "tol_pct": 3,
     "pass": true,
     "source": "w0 = q a^4/(64 D) + q a^2/(4 k G h) (bending 0.1706 + Mindlin/Roark shear deflection 0.0078, k=5/6), clamped circular plate, Roark 8th ed. Table 11.2 case 10b + sec. 11.3 shear"
    },
    {
     "probe": "sig_center",
-    "fea": 194.6740625,
+    "fea": 194.6746875,
     "target": 195.0,
-    "err_pct": -0.1671474358974412,
+    "err_pct": -0.1668269230769237,
     "tol_pct": 5,
     "pass": true,
     "source": "sigma_center = 6 M_c/h^2, M_c = q a^2 (1+nu)/16, clamped circular plate, Roark 8th ed. Table 11.2 case 10b"
    }
   ],
   "converged": true,
-  "nodes": 34421
+  "nodes": 34456
  },
  {
   "name": "loop-b-column-buckle-01",
-  "group": "existing buckling",
+  "group": "classic buckling",
   "title": "Fixed-free column, linear buckling (benchmark)",
   "exit": 0,
-  "seconds": 98,
+  "seconds": 65,
   "checks": [
    {
     "probe": "bf1",
-    "fea": 20.504439432639998,
+    "fea": 20.504346264713334,
     "target": 20.56,
-    "err_pct": -0.27023622256809876,
+    "err_pct": -0.2706893739623739,
     "tol_pct": 3,
     "pass": true,
     "source": "Euler fixed-free pi^2 E I_min/(4 L^2)/1000 N, I_min = b*h^3/12, Roark 8th ed. Table 10.1 case 1"
    }
   ],
   "converged": true,
-  "nodes": 67004
+  "nodes": 67155
  },
  {
   "name": "loop-b-fixed-fixed-modal-01",
-  "group": "existing modal",
+  "group": "classic modal",
   "title": "Fixed-fixed bar, first two bending modes (benchmark)",
   "exit": 0,
-  "seconds": 141,
+  "seconds": 66,
   "checks": [
    {
     "probe": "f1",
-    "fea": 324.3679,
+    "fea": 324.3678,
     "target": 324.28,
-    "err_pct": 0.02710620451462642,
+    "err_pct": 0.027075366966822223,
     "tol_pct": 3,
     "pass": true,
     "source": "Euler-Bernoulli fixed-fixed weak-axis bending (I_y=b h^3/12=1666.67) f1=(4.73004^2/2pi)*sqrt(E I/(rho A L^4)), Roark 8th ed. Table 8.2"
@@ -1353,46 +1353,46 @@
    }
   ],
   "converged": true,
-  "nodes": 133155
+  "nodes": 133420
  },
  {
   "name": "loop-b-lame-cylinder-01",
-  "group": "existing static",
+  "group": "classic static",
   "title": "Lame thick cylinder under internal pressure (benchmark)",
   "exit": 0,
-  "seconds": 67,
+  "seconds": 5,
   "checks": [
    {
     "probe": "hoop_bore",
-    "fea": 166.66572727272728,
+    "fea": 166.76763636363637,
     "target": 166.67,
-    "err_pct": -0.0025635850919192293,
+    "err_pct": 0.05858064656889539,
     "tol_pct": 5,
     "pass": true,
     "source": "Lame thick cylinder: sigma_theta(a) = p (b^2 + a^2)/(b^2 - a^2), Roark 8th ed. Table 13.5 case 1"
    }
   ],
   "converged": true,
-  "nodes": 10138
+  "nodes": 10127
  },
  {
   "name": "loop-b-shaft-torsion-01",
-  "group": "existing static",
+  "group": "classic static",
   "title": "Solid shaft in torsion (benchmark)",
   "exit": 0,
-  "seconds": 53,
+  "seconds": 19,
   "checks": [
    {
     "probe": "tau_surface",
-    "fea": 127.359,
+    "fea": 127.39,
     "target": 127.3,
-    "err_pct": 0.04634721131187014,
+    "err_pct": 0.07069913589945465,
     "tol_pct": 5,
     "pass": true,
     "source": "tau_max = 2T/(pi r^3), Roark solid shaft in pure torsion"
    }
   ],
   "converged": true,
-  "nodes": 43008
+  "nodes": 42703
  }
 ]

@@ -1,0 +1,49 @@
+{
+ "name": "temperature-hot-bar",
+ "type": "temperature-dependent",
+ "title": "Hot bar pulled: stiffness read at its temperature",
+ "tests": "E from the table at a uniform temperature",
+ "analysis": "static",
+ "needs": [
+  "thermal-stress analysis"
+ ],
+ "geometry": "bar 100 x 10 x 10 mm, nu=0",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.0,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09,
+  "conductivity_W_mK": 50,
+  "expansion_per_K": 1.2e-05,
+  "by_temperature": [
+   {
+    "T_C": 20,
+    "E_MPa": 200000
+   },
+   {
+    "T_C": 220,
+    "E_MPa": 100000
+   }
+  ]
+ },
+ "loads": "220 C everywhere (reference 20 C) and 200 MPa tension",
+ "expected": [
+  {
+   "name": "ux_end",
+   "value": 0.44,
+   "unit": "mm",
+   "tol_pct": 0.5,
+   "tol_reason": "exact",
+   "at": {
+    "probe": "ux_end"
+   },
+   "where": "mean ux of the pulled end"
+  }
+ ],
+ "source": {
+  "ref": "Hooke's law with E(T) and thermal strain (Boley and Weiner, Theory of Thermal Stresses)"
+ },
+ "independent": "two springs: thermal strain plus strain at the interpolated E",
+ "limits": "Homogeneous: exact. With the room-temperature E the elongation would be 0.34 mm instead of 0.44."
+}

@@ -1,0 +1,58 @@
+{
+ "name": "frame-portal-sway",
+ "type": "frame",
+ "title": "Portal frame with fixed feet under a side load",
+ "tests": "frame action: joint rotation shared between columns and beam",
+ "analysis": "frame",
+ "needs": [],
+ "geometry": "columns and beam 500 mm, tube 30 x 2, both feet built in",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "500 N in +x at the top left joint",
+ "expected": [
+  {
+   "name": "ux_B",
+   "value": 1.0734124045248734,
+   "unit": "mm",
+   "tol_pct": 1.5,
+   "tol_reason": "axial strain of the columns is not in the formula",
+   "at": {
+    "result": [
+     "steps",
+     "static",
+     "displacements",
+     "B",
+     0
+    ]
+   },
+   "where": "sideways displacement of the loaded joint"
+  },
+  {
+   "name": "M_A",
+   "value": -71428.57142857143,
+   "unit": "N mm",
+   "tol_pct": 1.5,
+   "tol_reason": "axial strain of the columns is not in the formula",
+   "at": {
+    "result": [
+     "reactions",
+     "static",
+     "A",
+     4
+    ]
+   },
+   "where": "reaction moment about y at the loaded-side foot"
+  }
+ ],
+ "source": {
+  "ref": "Slope-deflection, Kleinlogel Rigid Frame Formulas: sway = H h^3/(12 EI) (3k+2)/(6k+1), base moment H h (3k+1)/(2 (6k+1))"
+ },
+ "independent": "our own plane-frame stiffness solution with axial strain included",
+ "limits": "The formula takes members as axially rigid; axial strain adds under 1 %.",
+ "independent_tol_pct": 1.5
+}

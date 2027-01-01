@@ -1,0 +1,60 @@
+{
+ "name": "temperature-conductivity",
+ "type": "temperature-dependent",
+ "title": "Wall whose conductivity rises with temperature",
+ "tests": "k(T) in steady conduction",
+ "analysis": "thermal",
+ "needs": [
+  "thermal analysis"
+ ],
+ "geometry": "bar 100 x 10 x 10 mm, nu=0",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.0,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09,
+  "conductivity_W_mK": 50,
+  "expansion_per_K": 1.2e-05,
+  "by_temperature": [
+   {
+    "T_C": 0,
+    "conductivity_W_mK": 20
+   },
+   {
+    "T_C": 200,
+    "conductivity_W_mK": 60
+   }
+  ]
+ },
+ "loads": "0 C on one end, 200 C on the other",
+ "expected": [
+  {
+   "name": "T_mid",
+   "value": 123.60679774997898,
+   "unit": "C",
+   "tol_pct": 0.5,
+   "tol_reason": "mesh and iteration tolerance",
+   "at": {
+    "probe": "T_mid"
+   },
+   "where": "temperature at the middle"
+  },
+  {
+   "name": "qx",
+   "value": -80000.0,
+   "unit": "W/m2",
+   "tol_pct": 1.0,
+   "tol_reason": "mesh",
+   "at": {
+    "probe": "qx"
+   },
+   "where": "heat flux at the middle"
+  }
+ ],
+ "source": {
+  "ref": "Kirchhoff's transformation (Carslaw and Jaeger, Conduction of Heat in Solids, sec. 1.6)"
+ },
+ "independent": "one-dimensional finite elements iterated on k(T)",
+ "limits": "One-dimensional; a linear k gives a parabola in the Kirchhoff variable."
+}

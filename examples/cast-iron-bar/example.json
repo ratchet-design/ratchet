@@ -1,0 +1,41 @@
+{
+ "name": "cast-iron-bar",
+ "order": 8,
+ "title": "Cast-iron bar, pulled and pushed",
+ "text": [
+  "A grey cast-iron bar, 10 x 10 x 100 mm, pulled with 10,000 N in one load case and pushed with 36,000 N in another.",
+  "Cast iron breaks without yielding and bears about three times more push than pull, so each is judged on its own."
+ ],
+ "analysis": "static",
+ "material": "Cast iron EN-GJL-250",
+ "answers": [
+  {
+   "what": "Stress when pulled",
+   "value": 100.0,
+   "kind": "stress",
+   "at": {
+    "probe": "s_pull"
+   }
+  },
+  {
+   "what": "Stress when pushed",
+   "value": -360.0,
+   "kind": "stress",
+   "at": {
+    "probe": "s_push"
+   }
+  },
+  {
+   "what": "Safety factor, decided by the push",
+   "value": 2.33333,
+   "kind": "ratio",
+   "at": {
+    "result": [
+     "sf",
+     "value"
+    ]
+   }
+  }
+ ],
+ "source": "F/A at mid length; largest tension against 250 MPa and largest compression against 840 MPa (EN 1561, maximum normal stress theory)"
+}

@@ -1,0 +1,116 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "mesh": {
+  "size_mm": 4,
+  "curvature_pts": 24,
+  "split_planes": [
+   {
+    "axis": "x",
+    "at": 75
+   },
+   {
+    "axis": "y",
+    "at": 0
+   }
+  ]
+ },
+ "regions": {
+  "ROOT": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "END": {
+   "plane": {
+    "axis": "x",
+    "at": 150
+   }
+  },
+  "AXIS": {
+   "point": [
+    150,
+    0,
+    0
+   ]
+  },
+  "TIPTOP": {
+   "point": [
+    150,
+    0,
+    10
+   ]
+  },
+  "MIDTOP": {
+   "point": [
+    75,
+    0,
+    10
+   ]
+  }
+ },
+ "bcs": [
+  {
+   "region": "ROOT",
+   "dofs": [
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "remote",
+   "region": "END",
+   "force": [
+    0,
+    0,
+    -500
+   ],
+   "moment": [
+    0,
+    0,
+    0
+   ],
+   "at": [
+    150,
+    100,
+    0
+   ]
+  }
+ ],
+ "probes": {
+  "uz_axis": {
+   "region": "AXIS",
+   "field": "U",
+   "comp": "uz",
+   "reduce": "value"
+  },
+  "uy_twist": {
+   "region": "TIPTOP",
+   "field": "U",
+   "comp": "uy",
+   "reduce": "value"
+  },
+  "sxx_top": {
+   "region": "MIDTOP",
+   "field": "S",
+   "comp": "sxx",
+   "reduce": "value"
+  },
+  "sxy_top": {
+   "region": "MIDTOP",
+   "field": "S",
+   "comp": "sxy",
+   "reduce": "value"
+  }
+ }
+}

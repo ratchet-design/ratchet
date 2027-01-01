@@ -1,0 +1,73 @@
+{
+ "analysis": "thermal",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09,
+  "conductivity_W_mK": 50,
+  "specific_heat_J_kgK": 480
+ },
+ "mesh": {
+  "curvature_pts": 0,
+  "size_mm": 4,
+  "split_planes": [
+   {
+    "axis": "x",
+    "at": 50
+   }
+  ]
+ },
+ "regions": {
+  "A": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "B": {
+   "plane": {
+    "axis": "x",
+    "at": 100
+   }
+  },
+  "MID": {
+   "plane": {
+    "axis": "x",
+    "at": 50
+   }
+  }
+ },
+ "bcs": [
+  {
+   "region": "A",
+   "temperature_C": 100
+  }
+ ],
+ "loads": [
+  {
+   "type": "film",
+   "region": "B",
+   "h_W_m2K": 200,
+   "sink_C": 20
+  }
+ ],
+ "probes": {
+  "T_end": {
+   "region": "B",
+   "field": "T",
+   "comp": "T",
+   "reduce": "mean"
+  },
+  "qx_mid": {
+   "region": "MID",
+   "field": "HFL",
+   "comp": "qx",
+   "reduce": "mean"
+  }
+ },
+ "thermal": {
+  "initial_C": 20
+ }
+}

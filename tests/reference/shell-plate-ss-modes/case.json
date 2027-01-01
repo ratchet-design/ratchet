@@ -1,0 +1,57 @@
+{
+ "name": "shell-plate-ss-modes",
+ "type": "shell",
+ "title": "Natural frequencies of a simply supported square plate, shell elements",
+ "tests": "modal analysis on a shell mesh",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "200 x 200 x 2 mm, uz held on the four edges (top skin picked)",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "none",
+ "expected": [
+  {
+   "name": "f1",
+   "value": 239.9323055857093,
+   "unit": "Hz",
+   "tol_pct": 2,
+   "tol_reason": "mesh and edge support",
+   "at": {
+    "probe": "f1"
+   },
+   "where": "natural frequency 1"
+  },
+  {
+   "name": "f2",
+   "value": 599.8307639642733,
+   "unit": "Hz",
+   "tol_pct": 2,
+   "tol_reason": "mesh and edge support",
+   "at": {
+    "probe": "f2"
+   },
+   "where": "natural frequency 2"
+  },
+  {
+   "name": "f4",
+   "value": 959.7292223428371,
+   "unit": "Hz",
+   "tol_pct": 2,
+   "tol_reason": "mesh and edge support",
+   "at": {
+    "probe": "f4"
+   },
+   "where": "natural frequency 4"
+  }
+ ],
+ "source": {
+  "ref": "Navier: f_mn = (pi/2)(m^2+n^2)/a^2 sqrt(D/(rho t)); Blevins, Formulas for Natural Frequency and Mode Shape, table 11-4"
+ },
+ "independent": "Ritz solution of the Kirchhoff plate (numerics.plate_ritz)",
+ "limits": "a/t=100: shear and rotary inertia are below 0.1 %. 8 mm quadratic triangles resolve the first four modes."
+}

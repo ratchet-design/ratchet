@@ -1,0 +1,202 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "mating_parts": [
+  {
+   "name": "BLOCK",
+   "step": "inputs/block.step",
+   "material": {
+    "name": "steel",
+    "E_MPa": 200000,
+    "nu": 0.3,
+    "yield_MPa": 350,
+    "density_t_mm3": 7.85e-09
+   }
+  }
+ ],
+ "mesh": {
+  "size_mm": 1.5,
+  "local": [
+   {
+    "box": {
+     "x": [
+      0,
+      0.7
+     ],
+     "y": [
+      0,
+      0.7
+     ],
+     "z": [
+      -0.6,
+      0.4
+     ]
+    },
+    "size_mm": 0.1
+   }
+  ],
+  "auto_passes": 0
+ },
+ "regions": {
+  "X0": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   },
+   "body": "*"
+  },
+  "Y0": {
+   "plane": {
+    "axis": "y",
+    "at": 0
+   },
+   "body": "*"
+  },
+  "BASE": {
+   "plane": {
+    "axis": "z",
+    "at": -5
+   },
+   "body": "BLOCK"
+  },
+  "LID": {
+   "plane": {
+    "axis": "z",
+    "at": 9.999
+   }
+  },
+  "BALL": {
+   "box": {
+    "z": [
+     -0.01,
+     1.0
+    ]
+   }
+  },
+  "FLAT": {
+   "plane": {
+    "axis": "z",
+    "at": 0
+   },
+   "body": "BLOCK"
+  },
+  "FACE": {
+   "box": {
+    "x": [
+     0.02,
+     0.15
+    ],
+    "y": [
+     0.02,
+     0.15
+    ],
+    "z": [
+     0,
+     0
+    ]
+   },
+   "body": "BLOCK"
+  },
+  "DEPTH_A": {
+   "box": {
+    "x": [
+     0,
+     0.06
+    ],
+    "y": [
+     0,
+     0.06
+    ],
+    "z": [
+     -0.44,
+     -0.38
+    ]
+   },
+   "body": "BLOCK"
+  },
+  "DEPTH_M": {
+   "box": {
+    "x": [
+     0,
+     0.06
+    ],
+    "y": [
+     0,
+     0.06
+    ],
+    "z": [
+     -0.23,
+     -0.17
+    ]
+   },
+   "body": "BLOCK"
+  }
+ },
+ "connections": [
+  {
+   "name": "C1",
+   "type": "contact",
+   "a": "BALL",
+   "b": "FLAT",
+   "friction": 0.0,
+   "stiffness": 20000000.0
+  }
+ ],
+ "bcs": [
+  {
+   "region": "X0",
+   "dofs": [
+    1
+   ]
+  },
+  {
+   "region": "Y0",
+   "dofs": [
+    2
+   ]
+  },
+  {
+   "region": "BASE",
+   "dofs": [
+    3
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "distributed",
+   "region": "LID",
+   "vector": [
+    0,
+    0,
+    -250
+   ]
+  }
+ ],
+ "probes": {
+  "p_face": {
+   "region": "FACE",
+   "field": "S",
+   "comp": "szz",
+   "reduce": "mean"
+  },
+  "sz_depth": {
+   "region": "DEPTH_A",
+   "field": "S",
+   "comp": "szz",
+   "reduce": "mean"
+  },
+  "mises_depth": {
+   "region": "DEPTH_M",
+   "field": "S",
+   "comp": "mises",
+   "reduce": "mean"
+  }
+ }
+}

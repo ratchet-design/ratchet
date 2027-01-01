@@ -1,0 +1,40 @@
+{
+ "name": "harmonic-sdof-below-resonance",
+ "type": "harmonic",
+ "title": "One mass on a spring below resonance",
+ "tests": "dynamic magnification away from the peak",
+ "analysis": "harmonic",
+ "needs": [
+  "harmonic response analysis"
+ ],
+ "geometry": "bar 100 x 10 x 10 mm (E 1000 MPa, almost massless) with a 10 mm heavy block bonded on the end; side faces guided so only axial motion is left",
+ "material": {
+  "name": "soft spring",
+  "E_MPa": 1000,
+  "nu": 0.0,
+  "yield_MPa": 100,
+  "density_t_mm3": 1e-12
+ },
+ "loads": "100 N sine force on the block, 10 to 25 Hz, damping ratio 0.02",
+ "expected": [
+  {
+   "name": "ux_25",
+   "value": 0.13271014509797516,
+   "unit": "mm",
+   "tol_pct": 0.5,
+   "tol_reason": "exact",
+   "at": {
+    "probe": "ux_25"
+   },
+   "where": "largest ux amplitude over 10-25 Hz, which is the value at 25 Hz"
+  }
+ ],
+ "source": {
+  "ref": "u = (F/k) / sqrt((1-r^2)^2 + (2 z r)^2)"
+ },
+ "independent": "time integration (Runge-Kutta) to steady state",
+ "limits": "One mode only, so no mesh effect.",
+ "mating": {
+  "inputs/mass.step": "cad/mass.py"
+ }
+}

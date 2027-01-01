@@ -1,0 +1,66 @@
+{
+ "name": "friction-block-holds",
+ "type": "friction",
+ "title": "Block under a shear below the friction limit",
+ "tests": "Coulomb friction holds: the friction force equals the load",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "20 x 10 x 10 mm block on a floor, mu=0.25",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "1 MPa on top (200 N), 30 N sideways (limit 50 N)",
+ "expected": [
+  {
+   "name": "friction_x_N",
+   "value": 30.0,
+   "unit": "N",
+   "tol_pct": 1.0,
+   "tol_reason": "equilibrium from the contact penalty",
+   "at": {
+    "connection": "C1",
+    "step": "static",
+    "key": "force",
+    "index": 0
+   },
+   "where": "size of the x part of the contact force"
+  },
+  {
+   "name": "normal_N",
+   "value": 200.0,
+   "unit": "N",
+   "tol_pct": 1.0,
+   "tol_reason": "equilibrium from the contact penalty",
+   "at": {
+    "connection": "C1",
+    "step": "static",
+    "key": "normal_N"
+   },
+   "where": "normal force of the contact"
+  },
+  {
+   "name": "ux_front",
+   "value": 0.0,
+   "unit": "mm",
+   "tol_pct": 0,
+   "tol_reason": "no slip allowed beyond the penalty stick compliance",
+   "at": {
+    "probe": "ux_front"
+   },
+   "where": "mean ux of the pushed face",
+   "tol_abs": 0.001
+  }
+ ],
+ "source": {
+  "ref": "Coulomb's law: |T| <= mu N"
+ },
+ "independent": "force balance of the block",
+ "limits": "Exact. The block moves only by the stick compliance of the penalty (under 0.001 mm).",
+ "mating": {
+  "inputs/floor.step": "cad/floor.py"
+ }
+}

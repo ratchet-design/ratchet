@@ -1,0 +1,35 @@
+{
+ "name": "buckle-after-preload",
+ "type": "buckling",
+ "title": "Pinned column already carrying a dead load",
+ "tests": "buckling factor of the live load on top of a fixed preload",
+ "analysis": "buckle",
+ "needs": [],
+ "geometry": "as buckle-pinned-column",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "dead preload 2000 N compression, then live load 1000 N: factor on the live load only",
+ "expected": [
+  {
+   "name": "bf1",
+   "value": 3.140418958900707,
+   "unit": "-",
+   "tol_pct": 3,
+   "tol_reason": "as buckle-pinned-column",
+   "at": {
+    "probe": "bf1"
+   },
+   "where": "first buckling load factor (engine probe bf1)"
+  }
+ ],
+ "source": {
+  "ref": "lambda = (Pcr - P0) / P"
+ },
+ "independent": "beam FE: eigenvalue with the preload in the stiffness",
+ "limits": "A solver that scales the preload too gives Pcr/(P0+P) = 1.713 instead of 3.140."
+}

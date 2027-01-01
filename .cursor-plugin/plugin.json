@@ -1,7 +1,7 @@
 {
   "name": "ratchet",
-  "version": "0.1.0",
-  "description": "Free, open-source mechanical FEA for single parts, run on your own PC. Needs the free Ratchet app installed and running locally (it is not a hosted service): your AI assistant connects to it at http://127.0.0.1:8081/mcp.",
+  "version": "1.0.0",
+  "description": "Free, open-source mechanical FEA (stress, contact, vibration, buckling, heat and more), run on your own PC. Needs the free Ratchet app installed and running locally (it is not a hosted service): your AI assistant connects to it at http://127.0.0.1:8081/mcp.",
   "author": {
     "name": "Ratchet Design",
     "email": "hello@ratchetdesign.com"

@@ -3,15 +3,12 @@ F1/F3 the picture's view labels are short (value, plus "hidden in this view" whe
 F4 reply_to_note's log line quotes the user's note, then the reply; F8 a modal zip's START_HERE describes results.json without a safety factor."""
 import json, os, sys, tempfile
 from pathlib import Path
+from testkit import FAIL, ok as check
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE / "console"))
 import server as console  # noqa: E402
 
-fails = 0
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
 
 # F8
 names = ["results.json", "pics/fine-umag.png"]
@@ -36,7 +33,6 @@ except ImportError as x:
 
 # F1 / F3
 try:
-    import numpy as np
     import pics
     V = [[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0], [0, 0, 10], [10, 0, 10], [10, 10, 10], [0, 10, 10]]
     T = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]]
@@ -58,4 +54,4 @@ try:
 except ImportError as x:
     print(f"pics: skipped on this host ({x})")
 
-print("FAILS:", fails); sys.exit(1 if fails else 0)
+print("FAILS:", len(FAIL)); sys.exit(1 if FAIL else 0)

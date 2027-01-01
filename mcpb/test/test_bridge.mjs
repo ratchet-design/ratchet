@@ -30,9 +30,11 @@ function session(env) {
   assert.equal(init.result.protocolVersion, "2025-06-18");
   assert.equal(init.result.serverInfo.name, "ratchet");
   assert.ok(init.result.capabilities.tools);
+  assert.ok(init.result.capabilities.prompts);
+  assert.ok(init.result.capabilities.resources);
   s.note("notifications/initialized");
   const list = await s.call("tools/list");
-  assert.equal(list.result.tools.length, 25);
+  assert.equal(list.result.tools.length, 38);
   assert.ok(list.result.tools.every((t) => t.name && t.inputSchema));
   const call = await s.call("tools/call", { name: "status", arguments: {} });
   assert.equal(call.result.isError, true);

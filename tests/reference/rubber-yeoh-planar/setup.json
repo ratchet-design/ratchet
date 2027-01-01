@@ -1,0 +1,96 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "rubber yeoh",
+  "density_t_mm3": 1.1e-09,
+  "hyperelastic": {
+   "model": "yeoh",
+   "constants": {
+    "C10_MPa": 0.17,
+    "C20_MPa": -0.0017,
+    "C30_MPa": 4e-05,
+    "D1_per_MPa": 0.00588235
+   }
+  }
+ },
+ "mesh": {
+  "size_mm": 10
+ },
+ "regions": {
+  "X0": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "Y0": {
+   "plane": {
+    "axis": "y",
+    "at": 0
+   }
+  },
+  "Z0": {
+   "plane": {
+    "axis": "z",
+    "at": 0
+   }
+  },
+  "XE": {
+   "plane": {
+    "axis": "x",
+    "at": 10
+   }
+  },
+  "YE": {
+   "plane": {
+    "axis": "y",
+    "at": 10
+   }
+  }
+ },
+ "bcs": [
+  {
+   "region": "X0",
+   "dofs": [
+    1
+   ]
+  },
+  {
+   "region": "Y0",
+   "dofs": [
+    2
+   ]
+  },
+  {
+   "region": "Z0",
+   "dofs": [
+    3
+   ]
+  },
+  {
+   "region": "YE",
+   "dofs": [
+    2
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "distributed",
+   "region": "XE",
+   "vector": [
+    61.1091,
+    0,
+    0
+   ]
+  }
+ ],
+ "probes": {
+  "ux": {
+   "region": "XE",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "mean"
+  }
+ }
+}

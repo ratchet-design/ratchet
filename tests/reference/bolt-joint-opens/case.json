@@ -1,0 +1,54 @@
+{
+ "name": "bolt-joint-opens",
+ "type": "bolt",
+ "title": "Preloaded joint past its opening load",
+ "tests": "after separation the bolt carries the whole load and the contact nothing",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "quarter of two sleeves od 20, id 11, 10 mm high, one M10-size bolt (a quarter of it)",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "preload 2500 N, then 4000 N (opening load 3226 N, quarter)",
+ "expected": [
+  {
+   "name": "bolt_N",
+   "value": 4000.0,
+   "unit": "N",
+   "tol_pct": 2.0,
+   "tol_reason": "spring-and-sleeve idealisation, load entering through the end faces",
+   "at": {
+    "connection": "B1",
+    "step": "static",
+    "key": "axial_N"
+   },
+   "where": "axial force of the bolt connection (quarter)"
+  },
+  {
+   "name": "clamp_N",
+   "value": 0.0,
+   "unit": "N",
+   "tol_pct": 0,
+   "tol_reason": "an open joint carries nothing",
+   "at": {
+    "connection": "C1",
+    "step": "static",
+    "key": "normal_N"
+   },
+   "where": "normal force between the sleeves",
+   "tol_abs": 10
+  }
+ ],
+ "source": {
+  "ref": "joint diagram (VDI 2230 / Shigley ch. 8): load factor kb/(kb+kc), separation at preload/(1-factor)"
+ },
+ "independent": "the joint diagram stepped incrementally",
+ "limits": "Exact.",
+ "mating": {
+  "inputs/upper.step": "cad/upper.py"
+ }
+}

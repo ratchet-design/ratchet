@@ -1,0 +1,2 @@
+// The part, or on the first page the list of parts, is asked for while the page's own files still load; api.js takes the two answers over, once.
+{ const pid = new URLSearchParams(location.search).get('part'), url = `/api/parts/${encodeURIComponent(pid)}`; window.ratchetEarly = Object.fromEntries((pid ? [url, `${url}/dims`] : ['/api/parts', '/api/jobs']).map((u) => { const p = fetch(u, { credentials: 'same-origin', cache: 'no-store' }); p.catch(() => {}); return [u, p]; })); }

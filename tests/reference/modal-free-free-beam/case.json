@@ -1,0 +1,57 @@
+{
+ "name": "modal-free-free-beam",
+ "type": "modal",
+ "title": "Unsupported beam (free-free)",
+ "tests": "modal analysis with no supports: six rigid modes, then bending",
+ "analysis": "modal",
+ "needs": [],
+ "geometry": "200 x 10 x 5 mm, no supports",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "none",
+ "expected": [
+  {
+   "name": "f7",
+   "value": 648.5590166418363,
+   "unit": "Hz",
+   "tol_pct": 1.5,
+   "tol_reason": "beam theory against 3D (shear, rotary inertia < 0.5 %) and mesh",
+   "at": {
+    "probe": "f7"
+   },
+   "where": "natural frequency of mode 7 (engine probe f7)"
+  },
+  {
+   "name": "f8",
+   "value": 1297.1180332836725,
+   "unit": "Hz",
+   "tol_pct": 1.5,
+   "tol_reason": "beam theory against 3D (shear, rotary inertia < 0.5 %) and mesh",
+   "at": {
+    "probe": "f8"
+   },
+   "where": "natural frequency of mode 8 (engine probe f8)"
+  },
+  {
+   "name": "f9",
+   "value": 1787.7778817842302,
+   "unit": "Hz",
+   "tol_pct": 1.5,
+   "tol_reason": "beam theory against 3D (shear, rotary inertia < 0.5 %) and mesh",
+   "at": {
+    "probe": "f9"
+   },
+   "where": "natural frequency of mode 9 (engine probe f9)"
+  }
+ ],
+ "source": {
+  "ref": "Blevins table 8-1 (beta L = 4.73004, 7.85320)"
+ },
+ "independent": "Timoshenko beam FE, free ends",
+ "limits": "Rigid modes 1..6 must be near 0 Hz; the first elastic mode is number 7."
+}

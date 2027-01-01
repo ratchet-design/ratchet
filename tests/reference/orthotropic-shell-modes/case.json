@@ -1,0 +1,85 @@
+{
+ "name": "orthotropic-shell-modes",
+ "type": "orthotropic",
+ "title": "Natural frequencies of a simply supported orthotropic plate, shell elements",
+ "tests": "orthotropic stiffness with a direction on a shell mesh",
+ "analysis": "modal",
+ "needs": [
+  "orthotropic material"
+ ],
+ "geometry": "150 x 200 x 2 mm, fibres along y, uz held on the four edges (top skin picked)",
+ "material": {
+  "name": "carbon epoxy ply",
+  "density_t_mm3": 1.6e-09,
+  "orthotropic": {
+   "E_MPa": [
+    135000,
+    10000,
+    10000
+   ],
+   "nu": [
+    0.3,
+    0.3,
+    0.45
+   ],
+   "G_MPa": [
+    5000,
+    5000,
+    3500
+   ]
+  },
+  "direction": {
+   "x": [
+    0,
+    1,
+    0
+   ],
+   "y": [
+    -1,
+    0,
+    0
+   ]
+  }
+ },
+ "loads": "none",
+ "expected": [
+  {
+   "name": "f1",
+   "value": 262.21848532328653,
+   "unit": "Hz",
+   "tol_pct": 1.5,
+   "tol_reason": "plate theory without shear, mesh",
+   "at": {
+    "probe": "f1"
+   },
+   "where": "natural frequency of mode 1"
+  },
+  {
+   "name": "f2",
+   "value": 516.4385216085898,
+   "unit": "Hz",
+   "tol_pct": 1.5,
+   "tol_reason": "plate theory without shear, mesh",
+   "at": {
+    "probe": "f2"
+   },
+   "where": "natural frequency of mode 2"
+  },
+  {
+   "name": "f3",
+   "value": 876.5434629838799,
+   "unit": "Hz",
+   "tol_pct": 1.5,
+   "tol_reason": "plate theory without shear, mesh",
+   "at": {
+    "probe": "f3"
+   },
+   "where": "natural frequency of mode 3"
+  }
+ ],
+ "source": {
+  "ref": "f = pi/2 sqrt((D11 (m/a)^4 + 2 H (m n / a b)^2 + D22 (n/b)^4) / (rho h)) (Leissa, Vibration of Plates, NASA SP-160)"
+ },
+ "independent": "Rayleigh-Ritz with polynomials",
+ "limits": "Kirchhoff theory; shear and rotary inertia lower the shell result by under 1 %."
+}

@@ -1,8 +1,7 @@
 // Bridge test: node test_bridge.js   (no framework; asserts; SOLIDWORKS part is skipped with a reason if it cannot be driven)
 'use strict';
 const assert = require('node:assert/strict');
-const { spawn, spawnSync } = require('node:child_process');
-const http = require('node:http');
+const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -11,30 +10,8 @@ const SAMPLE = path.join(__dirname, '..', '..', 'parts', 'cooling-jacket', 'cad'
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bridge-test-'));
 const copy = path.join(tmpDir, 'bridgetest.SLDPRT');
 
-// local stand-in for the FEA server: records PUT bodies
-const puts = [];
-const hits = { other: 0 };
-const fea = http.createServer((req, res) => {
-  const chunks = [];
-  req.on('data', (c) => chunks.push(c));
-  req.on('end', () => {
-    if (req.method === 'PUT' && req.url.startsWith('/u/')) { puts.push({ url: req.url, body: Buffer.concat(chunks) }); res.end(JSON.stringify({ ok: true, message: 'uploaded' })); }
-    else { hits.other++; res.statusCode = 404; res.end('{}'); }
-  });
-});
-
-// ---- minimal MCP client over stdio
-function client(env) {
-  const p = spawn('node', [path.join(__dirname, 'server.js')], { env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'inherit'] });
-  const waiting = new Map(); let n = 0, buf = '';
-  p.stdout.on('data', (d) => {
-    buf += d; let i;
-    while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); if (!line.trim()) continue; const m = JSON.parse(line); waiting.get(m.id)?.(m); }
-  });
-  const call = (method, params) => new Promise((res) => { const id = ++n; waiting.set(id, res); p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); });
-  const tool = async (name, args) => { const r = (await call('tools/call', { name, arguments: args })).result; return { ...r, text: r.content[0].text, json: () => JSON.parse(r.content[0].text) }; };
-  return { call, tool, notify: (method) => p.stdin.write(JSON.stringify({ jsonrpc: '2.0', method }) + '\n'), close: () => p.kill() };
-}
+const { puts, hits, fea, clientOf } = require('./test_client.js');
+const client = clientOf(__dirname);
 
 // ---- drive SOLIDWORKS directly (test setup only): open a temp copy, close it again
 const SWHELP = `param($Action,$Path)
@@ -92,11 +69,15 @@ const swHelp = (action, arg) => {
     const r1 = await plainHttp.tool('export_active_part', { put_url: 'http://192.168.1.20:8081/u/abc' });
     assert.match(r1.text, /Refused: uploads must use https/); assert.equal(puts.length, 0); plainHttp.close();
     console.log('PASS non-loopback http refused');
+    for (const [tool, a] of [['set_dimension', { name: '-Action', value: 5 }], ['set_dimension', { name: 'D1\r\nx', value: 5 }], ['list_dimensions', { document: '-Path' }], ['list_dimensions', { document: 'a\0b' }]]) {
+      const r = await c.tool(tool, a); assert.equal(r.isError, true, JSON.stringify(a)); assert.match(r.text, /must not start with '-'/, JSON.stringify(a));
+    }
+    console.log('PASS names and documents that PowerShell would read as parameters are refused');
+    if (process.env.CAD_BRIDGE_SKIP_SW === '1') { console.log('SKIP SOLIDWORKS checks: CAD_BRIDGE_SKIP_SW=1'); return; }
 
     // SOLIDWORKS
     let title;
     try {
-      assert.ok(fs.existsSync(SAMPLE), 'sample part missing');
       fs.copyFileSync(SAMPLE, copy);
       title = swHelp('open', copy);
     } catch (e) { console.log(`SKIP SOLIDWORKS checks: cannot drive SOLIDWORKS here (${e.message.split('\n')[0]})`); return; }

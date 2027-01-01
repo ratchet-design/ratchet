@@ -2,7 +2,7 @@
   "analysis": "static",
   "material": {
     "name": "6061-T6",
-    "E_MPa": 69000,
+    "E_MPa": 68900,
     "nu": 0.33,
     "yield_MPa": 276,
     "density_t_mm3": 2.7e-09

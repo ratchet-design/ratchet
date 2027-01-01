@@ -25,6 +25,10 @@ linstatic have other signatures there). Each one leaves the equations and their 
    caller releases the kept factor first. Cost: the factor and one matrix copy stay in memory until the next solve.
 6. mastruct.c: in the same decks ccx also rebuilds the matrix structure at every step. Keep the first step's result and return it while
    the element, SPC and MPC definitions are unchanged (linear static, no contact, no cascading MPCs, no network).
+7. linstatic.c, pardiso.c: skip stiffness matrix assembly on a repeat linear static step (point forces only, every active element a plain
+   C3D solid or single-layer expanded C3D*L shell) when the hash (pd_hash) of all matrix inputs matches the kept copy from patch 5; copy
+   the kept matrix and recompute fext via mafillsmforc. Patch 5 still checks bit-equality before reusing the factor. CCX_MAFILL_VERIFY=1
+   assembles normally and prints whether ad/au, fext, and nzl are bit-identical.
 8. mafillsmmain.c, nonlingeo.c: every Newton iteration of a contact run assembles the stiffness of all solids again, though without NLGEOM
    it does not change (the contact elements do). In a static step without NLGEOM, no mass, buckling, thermal or prestress, keep the
    assembled ad, au and (rhsi==1) element-loop fext of the frozen set F = plain C3D solids that touch no dependent node of a labelled
@@ -34,6 +38,22 @@ linstatic have other signatures there). Each one leaves the equations and their 
    thread; the live pass uses one thread unless it has over 20000 elements. The sum equals the stock assembly up to summation order.
    CCX_KCACHE: unset or 1 = on, 0 = off (code path as after patches 1-7), verify = also assemble the stock way each call and print
    hit/miss/remap with the max relative difference of ad, au, fext. Except with 0, one line at program end: hits, misses, remaps, elements.
+9. opmain.c: replace per-matvec pthread_create/join, calloc/free(num_cpus*n), and getenv calls in ARPACK sparse matrix-vector products
+   with a persistent thread-scratch buffer and OpenMP parallel loop + reduction.
+10. pardiso.c, arpackbu.c, arpack.c, resultsini.c:
+   - Buckling (arpackbu.c): reuse PARDISO's symbolic factorization across preload (sigma=0) -> shifted (sigma!=0) via pd_nlc (CCX_SYMREUSE=0
+     disables).
+   - pardiso_solve: reuse a persistent solution scratch buffer (pd_x) across ARPACK iterations instead of calloc/free every solve.
+   - Eigenmode post-processing (resultsini.c, arpack.c, arpackbu.c): skip integration-point stress/strain evaluation when only nodal U is
+     requested in the eigenmode loop (never in buckling's preload step). CCX_UONLY: unset or 1 = on, 0 = off.
+   - Iterative refinement (pardiso.c): pardisoinit() sets iparm[7]=2, which runs 1-2 unconditional refinement steps per phase=33 solve
+     (tripling ARPACK solve time). Set iparm[7]=0 for symmetric (mtype=-2) factorizations so unperturbed solves skip refinement, and
+     automatically restore iparm[7]=2 after phase 12/22 whenever perturbed pivots occur (iparm[13]>0). Unsymmetric solves (mtype=1/11) keep
+     iparm[7]=2 by default. CCX_IPARM7 overrides explicitly for all matrix types. Also default KMP_BLOCKTIME=0 when unset to avoid
+     Intel/GNU OpenMP spin-wait contention between libiomp5md (MKL) and libgomp/pthreads (ccx).
+11. pardiso.c: stock ccx does not look at PARDISO's error code. A factorization that failed (-2: not enough memory) left the run with
+   zeros or old numbers, "Job finished" and exit code 0. Every factorization and every solve now prints " *ERROR in ...: PARDISO error N"
+   and stops ccx (exit code 201, as for its other errors).
 
 Motor coupler (4-step contact deck, 32k nodes, 16 threads): 3.2 s -> 2.2 s per Newton iteration, same iterations, stresses on nodes above
 250 MPa unchanged (0.00%).
@@ -53,32 +73,56 @@ RS_DECL = r'''
 #include <string.h>
 void FORTRAN(pardisoinit,(long long *,ITG *,ITG *));  /* not declared in pardiso.h; gcc 14 rejects the implicit declaration */
 static ITG rs_have=0,rs_neq=0,rs_nzs=0,rs_mt=1,*rs_icol=NULL,*rs_irow=NULL,*rs_map=NULL;  /* kept factorization (patch 2); rs_mt = its PARDISO matrix type (1 friction, -2 symmetric) */
-ITG pd_nlc=0;  /* patch 2: set by nonlingeo around the pardiso_main call of a contact Newton iteration */
+static double *pd_x=NULL;static size_t pd_xcap=0;  /* patch 10: reusable solution buffer for pardiso_solve (ARPACK loops) */
+static void pd_check(const char *where,ITG error){  /* patch 11 */
+  if(error==0) return;
+  printf(" *ERROR in %s: PARDISO error %d%s\n",where,(int)error,error==-2?" (not enough memory)":"");fflush(stdout);FORTRAN(stop,());
+}
+ITG pd_nlc=0;  /* patch 2/10: set by nonlingeo (contact Newton) and arpackbu (preload->shifted) around symmetric pardiso calls */
 static ITG rs_symon=-1;  /* CCX_SYMREUSE: -1 not read yet, 0 off, 1 on */
+static ITG pd_ip7=-999;  /* patch 10: CCX_IPARM7 (-999 unread, -998 auto: 0 on mtype==-2 unless iparm[13]>0, else 2) */
+static char envKMP[]="KMP_BLOCKTIME=0";  /* patch 10: avoid libiomp5md spin-wait contention with libgomp/pthreads */
+static void pd_set_ip7(ITG post,ITG mt){
+  if(pd_ip7==-999){char *e=getenv("CCX_IPARM7");pd_ip7=(e&&*e)?atoi(e):-998;}
+  if(pd_ip7!=-998){iparm[7]=pd_ip7;return;}
+  if(mt!=-2) return;
+  if(!post) iparm[7]=0;
+  else if(iparm[13]>0) iparm[7]=2;
+}
 static void rs_release(void){
   ITG maxfct=1,mnum=1,phase=-1,*perm=NULL,nrhs=1,mtype=rs_mt,msglvl=0,error=0,neq=rs_neq;
   double *b=NULL,*x=NULL;
   FORTRAN(pardiso,(pt,&maxfct,&mnum,&mtype,&phase,&neq,aupardiso,pointers,icolpardiso,perm,&nrhs,iparm,&msglvl,b,x,&error));
   SFREE(icolpardiso);SFREE(aupardiso);SFREE(pointers);SFREE(rs_map);SFREE(rs_icol);SFREE(rs_irow);rs_map=NULL;rs_icol=NULL;rs_irow=NULL;
+  if(pd_x){free(pd_x);pd_x=NULL;pd_xcap=0;}
   icolpardiso=NULL;aupardiso=NULL;pointers=NULL;rs_have=0;
 }
 void pardiso_keep_reset(void){if(rs_have) rs_release();}  /* called by remastruct at an increment's start */
 '''
 RS_FACTOR = r'''
   if(rs_symon<0){env=getenv("CCX_SYMREUSE");rs_symon=(env&&atoi(env)==0)?0:1;}
-  if(*symmetryflag==0&&pd_nlc&&rs_symon&&*sigma==0.){  /* patch 2: frictionless contact, Newton iteration of nonlingeo */
+  if(*symmetryflag==0&&pd_nlc&&rs_symon){  /* patch 2/10: frictionless contact (sigma=0) & buckling preload->shifted (sigma!=0) */
     ITG nq=*neq,nz=*nzs,r;
+    double sg=*sigma;
     mtype=-2;
     if(rs_have&&rs_mt==-2&&rs_neq==nq&&rs_nzs==nz&&memcmp(rs_icol,icol,sizeof(ITG)*nq)==0&&memcmp(rs_irow,irow,sizeof(ITG)*nz)==0){
-      phase=22;iparm[0]=1;iparm[1]=3;  /* same pattern: refill the values (same order as ccx's loop below), numeric factorization only */
+      phase=22;iparm[0]=1;iparm[1]=3;  /* same pattern: refill values (same order as ccx's loop below), numeric factorization only */
       k=0;l=0;
-      for(r=0;r<nq;r++){aupardiso[k++]=ad[r];for(j=0;j<icol[r];j++,l++) aupardiso[k++]=au[l];}
+      if(sg==0.){
+        for(r=0;r<nq;r++){aupardiso[k++]=ad[r];for(j=0;j<icol[r];j++,l++) aupardiso[k++]=au[l];}
+      }else{
+        for(r=0;r<nq;r++){aupardiso[k++]=ad[r]-sg*adb[r];for(j=0;j<icol[r];j++,l++) aupardiso[k++]=au[l]-sg*aub[l];}
+      }
     }else{
       if(rs_have) rs_release();
       ndim=nq+nz;
       NNEW(pointers,ITG,nq+1);NNEW(icolpardiso,ITG,ndim);NNEW(aupardiso,double,ndim);
       k=0;l=0;pointers[nq]=ndim+1;
-      for(r=0;r<nq;r++){pointers[r]=k+1;icolpardiso[k]=r+1;aupardiso[k++]=ad[r];for(j=0;j<icol[r];j++,l++){icolpardiso[k]=irow[l];aupardiso[k++]=au[l];}}
+      if(sg==0.){
+        for(r=0;r<nq;r++){pointers[r]=k+1;icolpardiso[k]=r+1;aupardiso[k++]=ad[r];for(j=0;j<icol[r];j++,l++){icolpardiso[k]=irow[l];aupardiso[k++]=au[l];}}
+      }else{
+        for(r=0;r<nq;r++){pointers[r]=k+1;icolpardiso[k]=r+1;aupardiso[k++]=ad[r]-sg*adb[r];for(j=0;j<icol[r];j++,l++){icolpardiso[k]=irow[l];aupardiso[k++]=au[l]-sg*aub[l];}}
+      }
       NNEW(rs_icol,ITG,nq);NNEW(rs_irow,ITG,nz);
       memcpy(rs_icol,icol,sizeof(ITG)*nq);memcpy(rs_irow,irow,sizeof(ITG)*nz);
       rs_neq=nq;rs_nzs=nz;rs_have=1;rs_mt=-2;
@@ -88,8 +132,10 @@ RS_FACTOR = r'''
       phase=12;
     }
     mkl_domain_set_num_threads(mthread_mkl,MKL_DOMAIN_PARDISO);
+    pd_set_ip7(0,mtype);
     FORTRAN(pardiso,(pt,&maxfct,&mnum,&mtype,&phase,neq,aupardiso,pointers,icolpardiso,perm,&nrhs,iparm,&msglvl,b,x,&error));
-    if(error!=0) printf(" *ERROR in pardiso_factor: PARDISO error %d\n",(int)error);
+    pd_set_ip7(1,mtype);
+    pd_check("pardiso_factor",error);
     return;
   }
   if(*symmetryflag!=0&&*inputformat==1&&*sigma==0.){  /* patch 2: frictional contact */
@@ -124,8 +170,10 @@ RS_FACTOR = r'''
 #pragma omp parallel for private(m)
     for(p=0;p<ndim;p++){m=rs_map[p];aupardiso[p]=(m<nz)?au[m]:(m<2*nz)?au[*nzs3+m-nz]:ad[m-2*nz];}
     mkl_domain_set_num_threads(mthread_mkl,MKL_DOMAIN_PARDISO);
+    pd_set_ip7(0,mtype);
     FORTRAN(pardiso,(pt,&maxfct,&mnum,&mtype,&phase,neq,aupardiso,pointers,icolpardiso,perm,&nrhs,iparm,&msglvl,b,x,&error));
-    if(error!=0) printf(" *ERROR in pardiso_factor: PARDISO error %d\n",(int)error);
+    pd_set_ip7(1,mtype);
+    pd_check("pardiso_factor",error);
     return;
   }
   if(rs_have) rs_release();
@@ -133,11 +181,27 @@ RS_FACTOR = r'''
 def pardiso(s):
     a = s.index("mkl_domain_set_num_threads(mthread_mkl,MKL_DOMAIN_PARDISO);")  # patch 1, the first one is in pardiso_factor
     a = s.index(NL, a) + 1
-    s = s[:a] + NL + "  FORTRAN(pardisoinit,(pt,&mtype,iparm));" + NL + "  iparm[0]=1;" + NL + "  iparm[1]=3;" + NL + s[a:]
+    pf_end = "b,x,&error));"
+    pe = s.index(pf_end, a) + len(pf_end)
+    s = (s[:a] + NL + "  FORTRAN(pardisoinit,(pt,&mtype,iparm));" + NL + "  iparm[0]=1;" + NL + "  iparm[1]=3;" + NL
+         + "  pd_set_ip7(0,mtype);" + NL + s[a:pe] + NL + "  pd_set_ip7(1,mtype);" + NL + "  pd_check(\"pardiso_factor\",error);" + s[pe:])
+    s = ins_after(s, "    putenv(envMKL);" + NL, "    if(!getenv(\"KMP_BLOCKTIME\")) putenv(envKMP);  /* patch 10 */" + NL)
     s = ins_after(s, "ITG mthread_mkl=0;" + NL, RS_DECL)
     s = ins_after(s, '  printf(" number of threads =% d' + chr(92) + "n" + chr(92) + 'n",mthread_mkl);' + NL, RS_FACTOR)
     i0 = s.index("void pardiso_cleanup("); i1 = s.index("  FORTRAN(pardiso", i0)
-    s = s[:i1] + "  if(rs_have){rs_release();return;}  /* patch 2: end of a step: free the kept factorization */" + NL + s[i1:]
+    s = s[:i1] + "  if(rs_have){rs_release();return;}  /* patch 2: end of a step: free the kept factorization */" + NL + "  if(pd_x){free(pd_x);pd_x=NULL;pd_xcap=0;}" + NL + s[i1:]
+    # patch 10: reuse pardiso_solve scratch buffer x across ARPACK iterations instead of calloc/free every solve
+    ps_old = "  NNEW(x,double,*nrhs**neq);" + NL + NL + "  FORTRAN(pardiso,(pt,&maxfct,&mnum,&mtype,&phase,neq,aupardiso," + NL + "\t\t   pointers,icolpardiso,perm,nrhs,iparm,&msglvl," + NL + "                   b,x,&error));" + NL + NL + "  for(i=0;i<*nrhs**neq;i++){b[i]=x[i];}" + NL + "  SFREE(x);"
+    assert s.count(ps_old) == 1, "pardiso_solve"
+    ps_new = ("  {size_t pd_nt=(size_t)(*nrhs)*(size_t)(*neq);(void)i;" + NL
+              + "   if(pd_nt>pd_xcap){double *nx=(double *)realloc(pd_x,sizeof(double)*(pd_nt?pd_nt:1));if(!nx){printf(\" *ERROR in pardiso_solve: out of memory\\n\");FORTRAN(stop,());}pd_x=nx;pd_xcap=pd_nt?pd_nt:1;}" + NL
+              + "   x=pd_x;" + NL
+              + "   FORTRAN(pardiso,(pt,&maxfct,&mnum,&mtype,&phase,neq,aupardiso," + NL
+              + "\t\t   pointers,icolpardiso,perm,nrhs,iparm,&msglvl," + NL
+              + "                   b,x,&error));" + NL
+              + "   pd_check(\"pardiso_solve\",error);" + NL
+              + "   if(pd_nt) memcpy(b,x,sizeof(double)*pd_nt);}")
+    s = s.replace(ps_old, ps_new)
     old = "  pardiso_cleanup(neq,symmetryflag,inputformat);" + NL + NL + "  return;"
     assert s.count(old) == 1, "pardiso_main"
     return s.replace(old, "  if(!rs_have) pardiso_cleanup(neq,symmetryflag,inputformat);  /* patch 2: keep it for the next iteration */" + NL + NL + "  return;")
@@ -296,7 +360,7 @@ MA_HEAD = r"""  {extern ITG pd_kcopy(double *,double *,ITG *,ITG *,ITG,ITG,unsig
 	      ithermal[0]==0&&*iprestr==0&&*nbody==0&&*nload==0&&neq[0]==neq[1]);
    for(ma_i=0;ma_ok&&ma_i<*ne;ma_i++){
      if(ipkon[ma_i]<0) continue;
-     if(lakon[8*ma_i]!='C'||lakon[8*ma_i+1]!='3'||lakon[8*ma_i+2]!='D'||lakon[8*ma_i+6]!=' '||lakon[8*ma_i+7]!=' '){ma_ok=0;ma_bad=ma_i+1;}
+     if(lakon[8*ma_i]!='C'||lakon[8*ma_i+1]!='3'||lakon[8*ma_i+2]!='D'||(lakon[8*ma_i+6]!=' '&&!(lakon[8*ma_i+6]=='L'&&mi[2]==1))||lakon[8*ma_i+7]!=' '){ma_ok=0;ma_bad=ma_i+1;}
    }
    if(ma_chk&&!ma_ok) printf(" mafill verify: not eligible: nmethod %lld rhsi %lld iperturb %lld %lld icascade %lld network %lld nasym %lld mass %lld iglob %lld ncont %lld ithermal %lld iprestr %lld nbody %lld nload %lld neq %lld %lld bad element %lld\n",
      (long long)*nmethod,(long long)rhsi,(long long)iperturb[0],(long long)iperturb[1],(long long)mpcinfo[2],(long long)network,(long long)nasym,(long long)mass[0],(long long)iglob,(long long)ncont,
@@ -331,7 +395,7 @@ def mafill(s):  # patch 3
     L = s.split(NL); out = []
     for k, l in enumerate(L):
         nxt = L[k + 1].strip() if k + 1 < len(L) else ""
-        if re.match(r"\s*for\(i=0;i<[^;]+;i\+\+\)\{\s*$", l) and (nxt.startswith("for(j=") or re.match(r"a[du]\[i\]=a[du]1\[i\];$", nxt)):
+        if re.match(r"\s*for\(i=0;i<[^;]+;i\+\+\)\{\s*$", l) and (nxt.startswith("for(j=") or re.match(r"a[du]b?\[i\]\+?=", nxt)):
             out.append("#pragma omp parallel for private(j)")
         out.append(l)
     return NL.join(out)
@@ -641,6 +705,139 @@ def nonlingeo(s):  # patch 8: the Newton-loop call only
     h = '#include "CalculiX.h"' + NL; assert s.count(h) == 1
     return s.replace(h, h + "extern ITG pd_nlc;  /* patch 2 (pardiso.c) */" + NL)
 
+OPMAIN_C = r"""/* patch 9: replace per-matvec pthread_create/join + calloc/free(num_cpus*n) + getenv with persistent buffer + OpenMP */
+#include <string.h>
+#ifdef _OPENMP
+#include <omp.h>
+#endif
+
+static double *op_yy=NULL;
+static size_t op_cap=0;
+static ITG op_ncpu=0;
+
+void opmain(ITG *n,double *x,double *y,double *ad,double *au,ITG *jq,ITG *irow){
+  ITG nn=*n,nc;
+  if(nn<=0) return;
+  if(op_ncpu==0){
+    ITG sys_cpus=0,nc0=0;
+    char *env,*envloc,*envsys;
+    envsys=getenv("NUMBER_OF_CPUS");
+    if(envsys){sys_cpus=atoi(envsys);if(sys_cpus<0) sys_cpus=0;}
+    if(sys_cpus==0){sys_cpus=getSystemCPUs();if(sys_cpus<1) sys_cpus=1;}
+    envloc=getenv("CCX_NPROC_RESULTS");
+    if(envloc){nc0=atoi(envloc);if(nc0<0) nc0=0;else if(nc0>sys_cpus) nc0=sys_cpus;}
+    env=getenv("OMP_NUM_THREADS");
+    if(nc0==0){if(env) nc0=atoi(env);if(nc0<1) nc0=1;else if(nc0>sys_cpus) nc0=sys_cpus;}
+    op_ncpu=nc0;
+  }
+  nc=op_ncpu;
+  if(nn<nc) nc=nn;
+  if(nc<=1){
+    ITG na=1,nb=nn;
+    memset(y,0,sizeof(double)*(size_t)nn);
+    FORTRAN(op,(x,y,ad,au,jq,irow,&na,&nb));
+    return;
+  }
+  {
+    size_t need=(size_t)nc*(size_t)nn;
+    if(need>op_cap){
+      double *ny=(double *)realloc(op_yy,sizeof(double)*need);
+      if(!ny){printf(" *ERROR in opmain: out of memory\n");FORTRAN(stop,());}
+      op_yy=ny;op_cap=need;
+    }
+  }
+#pragma omp parallel num_threads(nc)
+  {
+    ITG nt=1,tid=0;
+#ifdef _OPENMP
+    nt=omp_get_num_threads();
+    tid=omp_get_thread_num();
+#endif
+    if(nt>nc) nt=nc;
+    if(tid<nt){
+      ITG idelta=(ITG)ceil(nn/(double)nt);
+      ITG na=tid*idelta+1,nb=(tid+1)*idelta;
+      double *yt=op_yy+(size_t)tid*(size_t)nn;
+      if(nb>nn) nb=nn;
+      memset(yt,0,sizeof(double)*(size_t)nn);
+      if(na<=nb) FORTRAN(op,(x,yt,ad,au,jq,irow,&na,&nb));
+    }
+#pragma omp barrier
+    if(tid<nt){
+      ITG idelta=(ITG)ceil(nn/(double)nt);
+      ITG na0=tid*idelta,nb0=(tid+1)*idelta,j,k;
+      if(nb0>nn) nb0=nn;
+      for(j=na0;j<nb0;j++){
+        double s=op_yy[j];
+        for(k=1;k<nt;k++) s+=op_yy[j+(size_t)k*(size_t)nn];
+        y[j]=s;
+      }
+    }
+  }
+}
+
+void *opmt(ITG *i){(void)i;return NULL;}
+void *opcollect(ITG *i){(void)i;return NULL;}
+"""
+
+def opmain(s):  # patch 9
+    a = '#include "CalculiX.h"' + NL
+    assert s.count(a) == 1
+    return s[:s.index(a) + len(a)] + NL + OPMAIN_C
+
+def resultsini(s):  # patch 10b: allow arpack/arpackbu mode output loops to skip integration-point stress/strain calc when only U is requested
+    a = '#include "CalculiX.h"' + NL
+    assert s.count(a) == 1
+    s = s.replace(a, a + "#include <string.h>" + NL + "ITG pd_uonly=0;  /* patch 10: set by arpack/arpackbu around eigenmode post-processing */" + NL, 1)
+    anchor = "  return;" + NL + "}"
+    assert s.count(anchor) == 1
+    hook = (
+        "  if(pd_uonly&&(*iout>0)&&(*nprint==0)&&(ithermal[0]<=1)&&(*calcul_fn==0)&&(*calcul_f==0)&&(*calcul_qa==0)&&(*calcul_cauchy==0)&&(*ikin==0)&&(*nener==0)){" + NL
+        + "    static ITG pd_uon=-1;" + NL
+        + "    if(pd_uon<0){char *ue=getenv(\"CCX_UONLY\");pd_uon=(ue&&atoi(ue)==0)?0:1;}" + NL
+        + "    if(pd_uon){" + NL
+        + "      ITG uo_ok=1,uo_k;" + NL
+        + "      for(uo_k=1;uo_k<57;uo_k++){if(strncmp(&filab[87*uo_k],\"    \",4)!=0){uo_ok=0;break;}}" + NL
+        + "      if(uo_ok){*intpointvarm=0;*intpointvart=0;}" + NL
+        + "    }" + NL
+        + "  }" + NL + NL
+    )
+    return s.replace(anchor, hook + anchor)
+
+def uonly_modes(s, who):
+    # mode output loop (NEVER preload results call!): set pd_uonly=1 around results() for modes j=0..nev-1
+    clear = "    DMEMSET(v,0,mt**nk,0.);" + NL
+    m_start = clear + "    if(*iperturb==0){"
+    assert s.count(m_start) == 1, who + " mode loop start"
+    m_end = "\t      &intscheme,physcon,dam,damn,iponoel);" + NL + "    }"
+    i0 = s.index(m_start)
+    i1 = s.index(m_end, i0) + len(m_end)
+    return s[:i0] + clear + "    pd_uonly=1;" + NL + s[i0 + len(clear):i1] + NL + "    pd_uonly=0;" + s[i1:]
+
+def arpackbu(s):  # patch 10: reuse PARDISO symbolic factorization across preload->shifted & skip mode stress loops when U-only
+    a = '#include "pardiso.h"' + NL
+    assert s.count(a) == 1
+    s = s.replace(a, a + "extern ITG pd_nlc;void pardiso_keep_reset(void);  /* patch 10 */" + NL, 1)
+    a2 = '#include "CalculiX.h"' + NL
+    assert s.count(a2) == 1
+    s = s.replace(a2, a2 + "extern ITG pd_uonly;  /* patch 10 */" + NL, 1)
+    pre = "    pardiso_main(ad,au,adb,aub,&sigma,b,icol,irow,&neq[0],&nzs[0]," + NL + "\t\t &symmetryflag,&inputformat,jq,&nzs[2],&nrhs);"
+    assert s.count(pre) == 1, "arpackbu preload pardiso_main"
+    s = s.replace(pre, "    pd_nlc=1;" + NL + pre + NL + "    pd_nlc=0;")
+    err_ret = "  if(*nmethod==1){SFREE(iponoel);return;}"
+    assert s.count(err_ret) == 1, "arpackbu nmethod==1"
+    s = s.replace(err_ret, "  if(*nmethod==1){" + NL + "#ifdef PARDISO" + NL + "    pardiso_keep_reset();" + NL + "#endif" + NL + "    SFREE(iponoel);return;}")
+    fac = "      pardiso_factor(ad,au,adb,aub,&sigma,icol,irow,&neq[0],&nzs[0]," + NL + "\t\t     &symmetryflag,&inputformat,jq,&nzs[2]);"
+    assert s.count(fac) == 2, "arpackbu pardiso_factor"
+    s = s.replace(fac, "      pd_nlc=1;" + NL + fac + NL + "      pd_nlc=0;")
+    return uonly_modes(s, "arpackbu")
+
+def arpack(s):  # patch 10b: skip eigenmode element stress loop when only U is requested
+    a = '#include "CalculiX.h"' + NL
+    assert s.count(a) == 1
+    s = s.replace(a, a + "extern ITG pd_uonly;  /* patch 10 */" + NL, 1)
+    return uonly_modes(s, "arpack")
+
 patch("pardiso.c", pardiso)
 patch("pardiso.c", pd5)
 patch("mastruct.c", mastruct)
@@ -650,3 +847,7 @@ patch("mafillsmasmain.c", mafill)
 patch("remastruct.c", remastruct)
 patch("mafillsmmain.c", mafill8)
 patch("nonlingeo.c", nonlingeo)
+patch("opmain.c", opmain)
+patch("resultsini.c", resultsini)
+patch("arpackbu.c", arpackbu)
+patch("arpack.c", arpack)

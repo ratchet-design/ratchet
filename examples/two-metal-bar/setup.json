@@ -1,0 +1,164 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "A36"
+ },
+ "mesh": {
+  "size_mm": 5
+ },
+ "part_solid": 1,
+ "mating_parts": [
+  {
+   "name": "ALU",
+   "solid": 2,
+   "material": {
+    "name": "6061-T6"
+   },
+   "criteria": {
+    "sf_required": 2,
+    "exclude": [
+     {
+      "box": {
+       "x": [
+        99,
+        140
+       ]
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "regions": {
+  "X0": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "Y0": {
+   "plane": {
+    "axis": "y",
+    "at": 0
+   },
+   "body": "*"
+  },
+  "Z0": {
+   "plane": {
+    "axis": "z",
+    "at": 0
+   },
+   "body": "*"
+  },
+  "END": {
+   "plane": {
+    "axis": "x",
+    "at": 200
+   },
+   "body": "ALU"
+  },
+  "JOINT_A": {
+   "plane": {
+    "axis": "x",
+    "at": 100
+   }
+  },
+  "JOINT_B": {
+   "plane": {
+    "axis": "x",
+    "at": 100
+   },
+   "body": "ALU"
+  },
+  "NEAR": {
+   "box": {
+    "x": [
+     60,
+     101
+    ]
+   }
+  },
+  "MID": {
+   "box": {
+    "x": [
+     145,
+     155
+    ]
+   },
+   "body": "ALU"
+  }
+ },
+ "connections": [
+  {
+   "name": "GLUE",
+   "type": "bonded",
+   "a": "JOINT_A",
+   "b": "JOINT_B"
+  }
+ ],
+ "bcs": [
+  {
+   "region": "X0",
+   "dofs": [
+    1
+   ]
+  },
+  {
+   "region": "Y0",
+   "dofs": [
+    2
+   ]
+  },
+  {
+   "region": "Z0",
+   "dofs": [
+    3
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "type": "distributed",
+   "region": "END",
+   "vector": [
+    10000,
+    0,
+    0
+   ]
+  }
+ ],
+ "probes": {
+  "stretch": {
+   "region": "END",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "mean"
+  },
+  "s_alu": {
+   "region": "MID",
+   "field": "S",
+   "comp": "sxx",
+   "reduce": "mean"
+  },
+  "vm": {
+   "region": "ALL",
+   "field": "S",
+   "comp": "mises",
+   "reduce": "max"
+  }
+ },
+ "convergence": {
+  "probes": [
+   "stretch",
+   "vm"
+  ],
+  "tol_pct": 5
+ },
+ "criteria": {
+  "stress_probe": "vm",
+  "sf_required": 2,
+  "exclude": [
+   "NEAR"
+  ]
+ }
+}

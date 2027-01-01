@@ -1,0 +1,85 @@
+/* The design tokens of the console and the website. Fonts: the console serves its own (fonts.css). */
+/* Ratchet design tokens. One file for the website and the Loop Console.
+   Dark ("Machined") is the default; light ("Drafting Paper") follows the OS
+   setting unless the page sets data-theme="dark" or data-theme="light". */
+
+:root {
+  --font-display: 'Barlow Semi Condensed', system-ui, sans-serif;
+  --font-body: 'Barlow', system-ui, sans-serif;
+  --font-mono: 'Roboto Mono', ui-monospace, monospace;
+  --font-num: 'Roboto Mono Digits', var(--font-body);   /* digits in mono, words and units in the text face */
+
+  /* Type: five sizes. Small (table, unit, hint), text, title of a card, the number that decides, title of a page */
+  --fs-s: 12px; --fs: 13px; --fs-l: 15px; --fs-xl: 20px; --fs-xxl: 28px;
+  /* Height of a control: small (in a table or a list), normal, main. A list row is as high as a normal control, a bar 40 px */
+  --h-s: 24px; --h: 28px; --h-l: 32px; --h-bar: 40px;
+  /* Corners: a control, a surface that floats. Spaces: 2 4 8 12 16 24 32 48, nothing else */
+  --r: 4px; --radius: 6px;
+  --space-xs: 4px; --space-sm: 8px; --space-md: 16px;
+  --space-lg: 24px; --space-xl: 32px; --space-2xl: 48px;
+
+  /* Dark: Machined */
+  --bg: #0E1013;
+  --surf: #16191E;
+  --surf-2: #1C2027;
+  --fg: #E8EAED;
+  --mut: #A3AAB4;          /* the one second grey for text: labels, units, hints */
+  --line: #2A2F37;         /* between surfaces, never the only sign of a control */
+  --edge: #41464E;         /* round a button that has a word */
+  --field: #6F757E;        /* round a field: 3:1 on every surface */
+  --acc: #2CCBFF;          /* brand neon blue: buttons, logo slash, links */
+  --on-acc: #03141C;       /* text on the neon blue */
+  --acc-text: #2CCBFF;     /* the blue used as text */
+  --ok: #22C55E;           /* gate passed (green) */
+  --hold: #7C9CF5;         /* a support: periwinkle, darker than the brand blue */
+  --wait: #EAC54F;         /* waiting on the user */
+  --wait-text: #EAC54F;
+  --on-wait: #140A03;
+  --fail: #F85149;         /* gate failed */
+  --grid-minor: rgba(44, 203, 255, .055);
+  --grid-major: rgba(44, 203, 255, .12);
+  --stress-ramp: linear-gradient(90deg, #0B24C4, #0A74FF, #00C2F5, #14CC7A, #8ADB1F, #F7E11B, #FF8A12, #DC1414); /* the usual scale of FEA programs: low stress deep blue, peak red. The same in both themes */
+  color-scheme: dark;
+}
+
+/* Light: Drafting Paper */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #F4F1EA; --surf: #FBFAF6; --surf-2: #EFEBE2;
+    --fg: #1C1B19; --mut: #5E5A51; --line: #DCD6C8; --edge: #BDB7A9; --field: #878276;
+    --on-acc: #1C1B19; --acc-text: #00658F;
+    --ok: #116B33; --hold: #3451B2; --wait: #F5C842; --wait-text: #8A6400; --on-wait: #1C1B19; --fail: #B91C1C;
+    --grid-minor: rgba(0, 101, 143, .06); --grid-major: rgba(0, 101, 143, .14);
+    --stress-ramp: linear-gradient(90deg, #0B24C4, #0A74FF, #00C2F5, #14CC7A, #8ADB1F, #F7E11B, #FF8A12, #DC1414);
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #F4F1EA; --surf: #FBFAF6; --surf-2: #EFEBE2;
+  --fg: #1C1B19; --mut: #5E5A51; --line: #DCD6C8; --edge: #BDB7A9; --field: #878276;
+  --on-acc: #1C1B19; --acc-text: #00658F;
+  --ok: #116B33; --hold: #3451B2; --wait: #F5C842; --wait-text: #8A6400; --on-wait: #1C1B19; --fail: #B91C1C;
+  --grid-minor: rgba(0, 101, 143, .06); --grid-major: rgba(0, 101, 143, .14);
+  --stress-ramp: linear-gradient(90deg, #0B24C4, #0A74FF, #00C2F5, #14CC7A, #8ADB1F, #F7E11B, #FF8A12, #DC1414);
+  color-scheme: light;
+}
+
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); }
+
+/* Motifs. Use each only where MASTER.md says. */
+.grid-bg {
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px;
+}
+.teeth {
+  height: 7px;
+  background: var(--acc);
+  --tooth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='7'%3E%3Cpath d='M0 7 L14 0 L14 7Z'/%3E%3C/svg%3E");
+  -webkit-mask: var(--tooth) repeat-x;
+  mask: var(--tooth) repeat-x;
+}
+.hatch { background: repeating-linear-gradient(45deg, var(--line) 0 1px, transparent 1px 5px); }

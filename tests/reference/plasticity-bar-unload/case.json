@@ -1,0 +1,69 @@
+{
+ "name": "plasticity-bar-unload",
+ "type": "plasticity",
+ "title": "Bar loaded past yield and unloaded",
+ "tests": "linear hardening and elastic unloading leaving a permanent stretch",
+ "analysis": "static",
+ "needs": [
+  "plasticity"
+ ],
+ "geometry": "bar 100 x 10 x 10 mm in uniaxial stress",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 250,
+  "density_t_mm3": 7.85e-09,
+  "plastic_curve": [
+   [
+    250,
+    0
+   ],
+   [
+    350,
+    0.02
+   ]
+  ]
+ },
+ "loads": "axial stress steps 300, 0 MPa (dead load)",
+ "expected": [
+  {
+   "name": "ux1",
+   "value": 1.15,
+   "unit": "mm",
+   "tol_pct": 0.5,
+   "tol_reason": "exact homogeneous state; small strain against true stress",
+   "at": {
+    "probe": "ux1"
+   },
+   "where": "mean ux of the loaded end after step 1"
+  },
+  {
+   "name": "ux2",
+   "value": 1.0,
+   "unit": "mm",
+   "tol_pct": 0.5,
+   "tol_reason": "exact homogeneous state; small strain against true stress",
+   "at": {
+    "probe": "ux2"
+   },
+   "where": "mean ux of the loaded end after step 2"
+  },
+  {
+   "name": "peeq",
+   "value": 0.01,
+   "unit": "mm/mm",
+   "tol_pct": 1.0,
+   "tol_reason": "exact",
+   "at": {
+    "probe": "peeq"
+   },
+   "where": "largest equivalent plastic strain after unloading"
+  }
+ ],
+ "source": {
+  "ref": "bilinear rate-independent plasticity (Simo and Hughes, Computational Inelasticity, ch. 1)"
+ },
+ "independent": "incremental 1D return mapping",
+ "limits": "Exact."
+}

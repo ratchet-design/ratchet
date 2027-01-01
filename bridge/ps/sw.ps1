@@ -1,8 +1,10 @@
 # SOLIDWORKS COM helper for the CAD bridge. Prints ONE JSON object to stdout.
-# Usage: sw.ps1 -Action info|export|list|set [-Path out.step] [-Name D1@Sketch1] [-Value 12.5]
+# Usage: sw.ps1 -Action info|export|list|set [-Path out.step] [-Name D1@Sketch1] [-Value 12.5] [-Document C:\part.SLDPRT]
 # Written from the public SOLIDWORKS API docs (own code, not derived from SolidPilot).
-param([string]$Action, [string]$Path, [string]$Name, [double]$Value)
+param([string]$Action, [string]$Path, [string]$Name, [double]$Value, [string]$Document)
 $ErrorActionPreference = 'Stop'
+$T = [Diagnostics.Stopwatch]::StartNew(); $ms = [ordered]@{}; $last = 0.0   # ms per stage of this call, returned as `ms`
+function Lap($k) { $now = $T.Elapsed.TotalMilliseconds; $script:ms[$k] = [math]::Round($now - $script:last, 1); $script:last = $now }
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 function Out-Json($o) { $o | ConvertTo-Json -Compress -Depth 6 }
 function Fail($m) { Out-Json @{ error = $m }; exit 0 }
@@ -19,6 +21,11 @@ try { $doc = C $sw 'ActiveDoc' } catch { Fail "Could not talk to SOLIDWORKS: $(M
 if (-not $doc) { Fail 'No document is open in SOLIDWORKS. Open the part you want, then retry.' }
 # ponytail: parts only (no assemblies/drawings); an assembly would need a per-component export and mate-aware dimension names.
 if ((C $doc 'GetType') -ne 1) { Fail 'The active document is not a part (assemblies and drawings are not supported). Open a single part and retry.' }
+if ($Document) {   # the caller means this one part (its path, or its title while it was never saved): never act on another one the user switched to
+    $front = C $doc 'GetPathName'; if (-not $front) { $front = C $doc 'GetTitle' }
+    if ($front -ne $Document) { Fail "The part in front in SOLIDWORKS is '$(Split-Path $front -Leaf)', not '$(Split-Path $Document -Leaf)'. Open that part or switch to its window, then retry." }
+}
+Lap 'attach'
 
 $lenUnits = 'mm', 'cm', 'm', 'in', 'ft', 'ft-in'
 # type 3 = angular, 16 = angular ordinate: SystemValue is radians; everything else metres
@@ -36,6 +43,10 @@ function Get-Features {
         $f = C $f 'GetNextFeature'
     }
     $out
+}
+
+function Get-Errors {
+    foreach ($f in Get-Features) { try { $ec = C $f 'GetErrorCode'; if ($ec -ne 0) { "$(C $f 'Name') (error $ec)" } } catch { } }
 }
 
 function Get-Dims {
@@ -65,13 +76,19 @@ function Get-Dims {
     $dims
 }
 
+# what tells two shapes apart when a hole moved and the volume stayed: the centre of mass (mm) and the principal moments of inertia per mass (mm2), as SOLIDWORKS has them
+function Shape($mp) {
+    $m = C $mp 'Mass'; $c = C $mp 'CenterOfMass'; $i = C $mp 'PrincipleMomentsOfInertia'
+    [ordered]@{ volume_mm3 = [math]::Round((C $mp 'Volume') * 1e9, 3); center_mm = @($c | % { [math]::Round($_ * 1000, 5) }); inertia_mm2 = $(if ($m -gt 0) { @($i | % { [math]::Round($_ / $m * 1e6, 4) }) } else { $null }) }
+}
+
 switch ($Action) {
     'info' {
         $o = [ordered]@{ name = (C $doc 'GetTitle'); path = (C $doc 'GetPathName'); saved = (-not (C $doc 'GetSaveFlag')) }
         try { $o.units = $lenUnits[(C $doc 'GetUserPreferenceIntegerValue' @(47))] } catch { }
         try { $o.config = C (C (C $doc 'ConfigurationManager') 'ActiveConfiguration') 'Name' } catch { }
         try { $o.material = C $doc 'GetMaterialPropertyName' @('') } catch { }
-        try { $mp = C (C $doc 'Extension') 'CreateMassProperty'; $o.mass_kg = [math]::Round((C $mp 'Mass'), 6); $o.volume_mm3 = [math]::Round((C $mp 'Volume') * 1e9, 3) } catch { }
+        try { $mp = C (C $doc 'Extension') 'CreateMassProperty'; $o.mass_kg = [math]::Round((C $mp 'Mass'), 6); $o.volume_mm3 = [math]::Round((C $mp 'Volume') * 1e9, 3); $o.shape = Shape $mp } catch { }
         try {
             $b = C $doc 'GetPartBox' @($true)   # xmin ymin zmin xmax ymax zmax, metres
             $o.bbox_mm = [ordered]@{ min = @(0..2 | % { [math]::Round($b[$_] * 1000, 3) }); max = @(3..5 | % { [math]::Round($b[$_] * 1000, 3) }) }
@@ -80,14 +97,17 @@ switch ($Action) {
     }
     'export' {
         if (-not $Path) { Fail 'internal: no output path' }
+        [void](C $doc 'ClearSelection2' @($true))   # with a body, face or feature selected, SOLIDWORKS writes only that body
         # STEP AP214 for this export only, then put the user's preference back. swStepAP = 75.
         $old = $null; try { $old = C $sw 'GetUserPreferenceIntegerValue' @(75); [void](C $sw 'SetUserPreferenceIntegerValue' @(75, 214)) } catch { }
         try {
             # SaveAs3 options: 1 silent + 2 copy. Exporting to STEP never changes the document's own path or saves the SLDPRT.
             $err = C $doc 'SaveAs3' @($Path, 0, 3)
         } finally { if ($null -ne $old) { try { [void](C $sw 'SetUserPreferenceIntegerValue' @(75, $old)) } catch { } } }
+        Lap 'save_step'
         if (-not (Test-Path -LiteralPath $Path)) { Fail "SOLIDWORKS did not write the STEP file (SaveAs3 error code $err)." }
-        Out-Json ([ordered]@{ name = (C $doc 'GetTitle'); path = (C $doc 'GetPathName'); step = $Path; bytes = (Get-Item -LiteralPath $Path).Length })
+        $shape = $null; try { $shape = Shape (C (C $doc 'Extension') 'CreateMassProperty') } catch { }
+        Out-Json ([ordered]@{ name = (C $doc 'GetTitle'); path = (C $doc 'GetPathName'); step = $Path; bytes = (Get-Item -LiteralPath $Path).Length; shape = $shape; ms = $ms })
     }
     'list' {
         $all = Get-Dims
@@ -106,15 +126,19 @@ switch ($Action) {
         if (-not $p) { Fail "No dimension named '$Name'. Call list_dimensions and use a name exactly as listed (like D1@Sketch1)." }
         $dim = $null; foreach ($x in Get-Dims) { if ($x.name -eq $Name) { $dim = $x; break } }
         $type = if ($dim) { $dim._type } else { 2 }
+        Lap 'find_dim'
         if ((C $p 'DrivenState') -eq 1) { Fail "'$Name' is a driven (reference) dimension: it is calculated, not set. Change the dimension that drives it." }
         if ($type -ne 16 -and -not (IsAngle $type) -and $Value -le 0) { Fail "Lengths must be greater than 0 mm (got $Value)." }
+        $was = Get-Errors
         $old = if ($type -eq 13) { C $p 'SystemValue' } else { ToUser (C $p 'SystemValue') $type }
         S $p 'SystemValue' $(if (IsAngle $type) { $Value * [math]::PI / 180 } elseif ($type -eq 13) { $Value } else { $Value / 1000 })
         $ok = C $doc 'EditRebuild3'
-        $bad = @(); foreach ($f in Get-Features) { try { $ec = C $f 'GetErrorCode'; if ($ec -ne 0) { $bad += "$(C $f 'Name') (error $ec)" } } catch { } }
+        Lap 'rebuild'
+        $bad = Get-Errors
+        Lap 'error_scan'
         Out-Json ([ordered]@{
             name = $Name; old = $old; new = $(if ($type -eq 13) { C $p 'SystemValue' } else { ToUser (C $p 'SystemValue') $type }); unit = $(if (IsAngle $type) { 'deg' } elseif ($type -eq 13) { 'count' } else { 'mm' })
-            rebuilt = [bool]$ok; rebuild_errors = $bad
+            rebuilt = [bool]$ok; rebuild_errors = @($bad); errors_before = @($was); ms = $ms
             saved = $false; note = 'The change is NOT saved: the file on disk is unchanged. Save in SOLIDWORKS to keep it, or close without saving to discard.'
         })
     }

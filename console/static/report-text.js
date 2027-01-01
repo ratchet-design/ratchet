@@ -1,8 +1,9 @@
 // report.md in the reader's words, from the results record: one text for report.html and the part page's Report pane.
 // The engine's verdict prose is replaced by the record's sentences, probe keys read as words, convergence rows carry units.
-import { engineWords, esc, nameRegions, mathText } from './status.js';
-import { overallLine, sfMissing, tidy, vmPeakName, exNames, singRegion, verdictOf } from './fea-model.js';
-export const f2 = (v) => (v == null || isNaN(v) ? '–' : Number(v).toFixed(2));
+import { engineWords, unbalanced, verdictOn, leftOpen, nameRegions, mathText, lowestSf } from './status.js';
+import { digits } from './numfmt.js';
+import { overallLine, tidy, vmPeakName, exNames, singRegion, verdictOf } from './fea-model.js';
+export const f2 = (v, need) => (v == null || isNaN(v) ? '–' : Number(v).toFixed(digits(v, need)));
 export const rq = (v) => (v == null || isNaN(v) ? '–' : String(+Number(v).toFixed(2))); // required SF as the part page prints it: 1.5, not 1.50
 export const f1 = (v) => (v == null || isNaN(v) ? '–' : (+Number(v).toPrecision(4)).toLocaleString('en-US', { maximumFractionDigits: 20 })); // stresses: 4 significant figures, as the part page prints them
 // FAIL only when the value is below the required value; null when either is missing
@@ -26,22 +27,21 @@ export function tidyVec(m, body) {
 export const wasWord = (word) => `was ${word}`;
 export function verdict(r, untrusted, old = '', dfm = null) {
   const out = {};
-  // the one verdict (fea-model.js verdictOf) decides the word: an unconverged mesh is never PASS or FAIL in a sentence beside an Overall row that says Not proven yet
-  const vd = verdictOf(r, { dfm, old, untrusted }), np = vd.state === 'notproven' || vd.was === 'notproven';
-  const word = (ok) => (untrusted ? 'UNTRUSTED (re-run needed)' : ok == null ? '' : np ? (old ? wasWord('NOT PROVEN') : 'NOT PROVEN (an estimate: the mesh did not converge)') : old ? wasWord(ok ? 'PASS' : 'FAIL') : ok ? 'PASS' : 'FAIL');
+  const vd = verdictOf(r, { dfm, old, untrusted });
+  const word = (ok, v) => (untrusted ? 'UNTRUSTED (check again)' : ok == null ? '' : verdictOn(ok, r, v) === 'not proven' ? (old ? wasWord('NOT PROVEN') : `NOT PROVEN (an estimate: the ${unbalanced(r) ? 'forces do not balance' : 'mesh did not converge'})`) : old ? wasWord(ok ? 'PASS' : 'FAIL') : ok ? 'PASS' : 'FAIL');
   const sf = r.sf;
   if (sf && Number.isFinite(sf.value)) {
-    const ex = sf.exclude?.length ? exNames(sf).join(', ') : 'none';
+    const ex = sf.exclude?.length ? `; left out of the verdict: ${exNames(sf).join(', ')}` : '';
     const at = sf.at?.xyz ? ` at ${xyz(sf.at.xyz)}${sf.at.step != null ? `, load case ${sf.at.step}` : ''}` : '';
     const ok = meets(sf.value, sf.required);
     // where the peak sits, as report.md says it: in a connection region, or on a held face (the caveat was dropped)
-    const sing = sf.at?.connection ? `; likely singular: in connection/coupling ${sf.at.connection}${singRegion(sf.at) ? ` (region ${singRegion(sf.at)})` : ''}` : sf.at?.support ? `; on support region ${sf.at.support} (a peak at a held face may be overstated)` : '';
-    out.sf = `Safety factor ${f2(sf.value)} (yield ${sf.yield_MPa} / verdict stress ${f1(sf.stress_MPa)} MPa)${at}${sing}; regions excluded: ${ex}${sf.convergence_probe === false ? `; NOT mesh-checked: ${sf.probe} is not in convergence.probes, so the mesh study did not check this stress` : ''}. Required ${rq(sf.required)}: ${word(ok)}.`;
+    const sing = sf.at?.connection ? `; the point lies in the joint ${sf.at.connection}${singRegion(sf.at) ? ` (${singRegion(sf.at)})` : ''}, where a calculated stress is often higher than the real one` : sf.at?.support ? `; the point lies on the held face ${sf.at.support}, where a calculated stress is often higher than the real one` : '';
+    out.sf = `Safety factor ${f2(sf.value, sf.required)}${lowestSf(r).of ? ' of the main part' : ''} ${sf.by === 'pressure' ? 'from the mean contact pressure at the sharp contact edge' : `(${sf.rule === 'brittle' ? 'tensile strength' : sf.rule === 'fibre' ? 'smallest strength of the fibre material' : 'yield'} ${sf.yield_MPa} / verdict stress ${f1(sf.stress_MPa)} MPa)${at}${sing}`}${ex}${sf.convergence_probe === false ? '; this stress is not among the values compared between the two meshes, so it is not shown that a finer mesh would give the same' : ''}. Required ${rq(sf.required)}: ${ok && !untrusted && leftOpen(r, 'sf') ? (old ? wasWord('NOT PROVEN') : 'NOT PROVEN') : word(ok, sf.value)}.${vd.unsettled ? ` ${vd.unsettled}` : ''}${r.contact_edge ? ` ${r.contact_edge.sentence}` : ''}`;
   }
   const fa = r.fatigue;
   if (fa && Number.isFinite(fa.n_min)) {
     const ok = meets(fa.n_min, fa.required);
-    out.fatigue = `Lowest fatigue safety factor ${f2(fa.n_min)}${fa.xyz ? ` at ${xyz(fa.xyz)}` : ''} (alternating stress ${f1(fa.sa_MPa)} MPa, mean stress ${f1(fa.sm_MPa)} MPa). Required ${rq(fa.required)}: ${word(ok)}.`;
+    out.fatigue = `Lowest fatigue safety factor ${f2(fa.n_min, fa.required)}${fa.xyz ? ` at ${xyz(fa.xyz)}` : ''} (alternating stress ${f1(fa.sa_MPa)} MPa, mean stress ${f1(fa.sm_MPa)} MPa). Required ${rq(fa.required)}: ${word(ok)}.`;
     // hot spots that tie with the minimum to 4 figures: named by position, so a figure that marks another spot still agrees
     const tie = (fa.spots || []).filter((s) => s.node !== fa.node && Number.isFinite(s.n) && s.n.toPrecision(4) === fa.n_min.toPrecision(4));
     if (tie.length) out.fatigue += ` The same minimum (${fa.n_min.toPrecision(4)}) is also reached at ${tie.map((s) => xyz(s.xyz)).join('; ')}.`;
@@ -60,20 +60,39 @@ export function wholePeak(lv, probe) {
   return { v: Number.isFinite(v) ? v : null, step: null };
 }
 
+// The stress a safety factor must stand on (contract.py judged_stress): of a shaken part the one the engine judged, a preload included. Its probes hold the swing alone, for random shaking 1 x RMS.
+export function judgedStress(r) {
+  const L = r?.levels?.fine || {}, an = r?.analysis;
+  if (['harmonic', 'random', 'shock'].includes(an)) {
+    if (L.judged) return L.judged.stress_MPa;
+    if (L.preload || r.preload || r.sf?.exclude?.length) return null;
+    if (an === 'random') return L.random?.probes?.[r.sf?.probe || 'vm_max']?.sigma ?? null;
+  }
+  return L.probes?.vm_max;
+}
+// What that stress is made of, in words: "3 × RMS", "preload + 3 × RMS, added at that point …"; '' for a part that is not shaken
+function judgedWords(r) {
+  const j = r?.levels?.fine?.judged; if (!j) return '';
+  const swing = j.sigma ? `${j.sigma} × RMS` : r.analysis === 'shock' ? 'the combined peak' : `the swing at ${j.case.replace('f=', '')}`;
+  return Number.isFinite(j.steady_MPa) ? `preload + ${swing}, added at that point (the preload alone gives ${f1(j.steady_MPa)} MPa there)` : swing;
+}
+
 // The safety-factor stress is not the finest-mesh vm_max in general; say so when they differ by more than 1%.
 // The SF stress is the sf.probe value at sf.at.step on the finest mesh. If the recorded stress does not match it, the data cannot explain the gap: say the run is inconsistent.
 export function stressNote(r) {
   const stress = r.sf?.stress_MPa;
-  const vm = r.levels?.fine?.probes?.vm_max;
+  const vm = judgedStress(r), j = r.levels?.fine?.judged;
   if (!Number.isFinite(stress) || !Number.isFinite(vm) || vm === 0) return '';
   const diff = (Math.abs(stress - vm) / vm) * 100;
+  if (j && diff <= 1 && exNames(r.sf).length) return `The safety factor uses the peak stress outside the excluded regions (${exNames(r.sf).join(', ')}): ${f1(stress)} MPa, ${judgedWords(r)}.`;
+  if (j && diff <= 1) return j.sigma || Number.isFinite(j.steady_MPa) ? `The safety factor uses ${f1(stress)} MPa: ${judgedWords(r)}. The pictures show ${j.sigma ? 'the RMS' : 'the shaking'} alone.` : '';
   if (diff <= 1) return '';
   const probe = r.sf.probe || 'vm_max', step = r.sf.at?.step;
-  const excl = exNames(r.sf), ref = r.levels?.fine?.probes?.[probe] ?? vm;
+  const excl = exNames(r.sf), ref = j ? vm : r.levels?.fine?.probes?.[probe] ?? vm;
   // criteria.exclude: the SF uses the peak outside those regions, so it sits at or below the probe over the whole part (server.py consistency)
   // the whole-part peak is the worst step's, with that step named, as job_results says it (the last step's peak was shown next to another step's verdict)
   const pk = wholePeak(r.levels?.fine, probe);
-  if (excl.length && stress <= Math.max(ref, vm, pk.v ?? 0) * 1.01) return `The safety factor uses the peak stress outside the excluded regions (${excl.join(', ')}): ${f1(stress)} MPa${step ? ` at step ${step}` : ''}. The peak over the whole part, excluded regions included, is ${f1(pk.v ?? vm)} MPa${pk.step ? ` at step${pk.step.includes(' and ') ? 's' : ''} ${pk.step}${pk.step.includes(' and ') ? ' (equal)' : ''}` : ''}.`;
+  if (!j && excl.length && stress <= Math.max(ref, vm, pk.v ?? 0) * 1.01) return `The safety factor uses the peak stress outside the excluded regions (${excl.join(', ')}): ${f1(stress)} MPa${step ? ` at step ${step}` : ''}. The peak over the whole part, excluded regions included, is ${f1(pk.v ?? vm)} MPa${pk.step ? ` at step${pk.step.includes(' and ') ? 's' : ''} ${pk.step}${pk.step.includes(' and ') ? ' (equal)' : ''}` : ''}.`;
   // a single-step run has no levels.fine.steps: its probe value on the finest mesh is the one to match (server.py consistency)
   const steps = r.levels?.fine?.steps, hasStep = !!(step && steps?.[step]);
   const stepVal = hasStep ? steps[step][probe] : ref;
@@ -81,17 +100,15 @@ export function stressNote(r) {
   if (hasStep && near(stepVal)) return `The safety factor uses ${probe} at step ${step} (${f1(stress)} MPa), which differs from the finest-mesh vm_max (${f1(vm)} MPa) by ${diff.toFixed(2)}%.`;
   if (near(ref)) return `The safety factor uses ${probe} (${f1(stress)} MPa), which differs from the finest-mesh vm_max (${f1(vm)} MPa) by ${diff.toFixed(2)}%.`;
   const s = r.sf.value, ok = Number.isFinite(r.sf.yield_MPa) ? r.sf.yield_MPa / vm : null;
-  return `**INCONSISTENT RUN, do not trust this verdict.** The safety factor says it uses ${probe}${step ? ` at step ${step}` : ''} = ${f1(stress)} MPa, but the same results record shows ${probe} = ${f1(stepVal)} MPa there (finest mesh, ${f1(vm)} MPa; ${diff.toFixed(2)}% apart). Nothing in the record (step, probe, scaling, regions excluded: ${r.sf.exclude?.length ? exNames(r.sf).join(', ') : 'none'}) accounts for the gap.${ok ? ` The record's own stress would give a safety factor of ${f2(ok)}, not ${f2(s)}.` : ''} Re-run the analysis.`;
+  return `**Untrusted.** The safety factor uses ${probe}${step ? ` at step ${step}` : ''} = ${f1(stress)} MPa, but ${probe} = ${f1(stepVal)} MPa here (finest mesh, ${f1(vm)} MPa, ${diff.toFixed(2)} % apart; left out: ${r.sf.exclude?.length ? exNames(r.sf).join(', ') : 'nothing'}).${ok ? ` From that stress it would be ${f2(ok)}, not ${f2(s)}.` : ''} Check again.`;
 }
 // Fatigue n_min below every listed hot spot is the same kind of mismatch.
-export function fatigueNote(r) {
+function fatigueNote(r) {
   const fa = r.fatigue, n = fa?.spots?.map((s) => s.n).filter(Number.isFinite);
   if (!n?.length || !Number.isFinite(fa.n_min) || fa.n_min >= Math.min(...n) - 0.01) return '';
-  return `**INCONSISTENT RUN:** the lowest fatigue safety factor ${f2(fa.n_min)} is lower than every listed spot (lowest ${f2(Math.min(...n))}).`;
+  return `**Untrusted:** the lowest fatigue safety factor ${f2(fa.n_min)} is lower than every listed spot (lowest ${f2(Math.min(...n))}).`;
 }
 
-// b: the part bundle (report, results, setup); untrusted: the run's two stresses disagree; oldWord: '' for current results, else "earlier revision" / "previous setup"
-// said: the page already states the refinement passes and why they stopped (report.html's banner), so the body leaves them out
 // the unit of one probe: displacement probes (field U) are mm, stress probes (field S) MPa, a modal probe f1, f2 ... Hz; unknown = none
 export function probeUnit(key, probes) {
   const f = probes?.[key]?.field;
@@ -103,6 +120,8 @@ export function unitRows(src, probes) {
   if (!src || !probes) return src;
   return src.replace(/^\|\s*([A-Za-z_][\w.-]*)\s*\|/gm, (m, k) => { const u = probes[k] ? probeUnit(k, probes) : ''; return u ? `| ${k} (${u}) |` : m; });
 }
+// b: the part bundle (report, results, setup); untrusted: the run's two stresses disagree; oldWord: '' for current results, else "earlier revision" / "previous setup"
+// said: the page already states the refinement passes and why they stopped (report.html's banner), so the body leaves them out
 export function reportSource(b, untrusted = false, oldWord = '', said = false) {
   const r = b.results;
   const v = r ? verdict(r, untrusted, oldWord, b.dfm) : {};
@@ -113,7 +132,7 @@ export function reportSource(b, untrusted = false, oldWord = '', said = false) {
   src = src.replace(/^Safety factor .*$/m, () => (v.sf ? `${v.sf}${note ? ` ${note}` : ''}` : ''))
     .replace(/^Fatigue \(.*$/m, () => (v.fatigue ? `${v.fatigue}${r && fatigueNote(r) ? ` ${fatigueNote(r)}` : ''}` : ''))
     .replace(/^\| Spot \|[^\n]*\n(?:\|[^\n]*\n?)*/m, '')
-    .replace(/( ?)Overall: \*\*(PASS|FAIL|SF NOT COMPUTED)\*\*(?: \(the run finished[^)]*\))?(\.?)/, (m, sp, w, dot) => (v.overall ? sp + v.overall + dot : '')) // the engine's own 'SF NOT COMPUTED' sentence too
+    .replace(/( ?)Overall: \*\*(PASS|FAIL|CHECKED|SF NOT COMPUTED|NOT JUDGED|NOT PROVEN)\*\*(?: \((?:the run finished|the lowest safety factor)[^)]*\))?(\.?)/, (m, sp, w, dot) => (v.overall ? sp + v.overall + dot : '')) // the engine's own sentence about a run that nothing judges too
     // one convergence table: the engine's later "Probe | Coarse | Fine" table folds into it, every row with its change
     .replace(/^(\| Convergence[^\n]*\n\|[-| ]+\|\n(?:\|[^\n]*\n)*)([\s\S]*?)^\| Probe \| Coarse \| Fine \|[ \t]*\n\|[-| ]+\|[ \t]*\n((?:\|[^\n]*(?:\n|$))*)/m, (m, conv, mid, rows) => {
       const have = new Set([...conv.matchAll(/^\| ([^|]+?) \|/gm)].map((x) => x[1]));
@@ -123,7 +142,7 @@ export function reportSource(b, untrusted = false, oldWord = '', said = false) {
         const ch = typeof pa === 'number' && typeof pb === 'number' ? (pa ? (pb / pa - 1) * 100 : pb ? Infinity : 0) : ((n) => (n(b) / n(a) - 1) * 100)((s) => +String(s).replace(/[, ]/g, ''));   // table text may carry thousands commas
         // the cells too: the unrounded values, so tidy() rounds 36.3745 to 36.37 as the verdict row, not the 5-figure 36.375 to 36.38
         const cv = (v, t) => (typeof v === 'number' && Number.isFinite(v) ? tidy(String(v)) : t);
-        return `| ${k} | ${cv(pa, a)} | ${cv(pb, b)} | ${Number.isFinite(ch) ? `${ch > 0 ? '+' : ''}${ch.toFixed(2)}%` : 'n/a'} | Shown, not judged against the limit |\n`;
+        return `| ${k} | ${cv(pa, a)} | ${cv(pb, b)} | ${Number.isFinite(ch) ? `${ch > 0 ? '+' : ''}${ch.toFixed(2)}%` : 'n/a'} | Shown, not compared with this limit |\n`;
       });
       return conv + extra.join('') + mid;
     })
@@ -174,7 +193,7 @@ export function reportSource(b, untrusted = false, oldWord = '', said = false) {
 }
 // the engine writes the whole analysis under one heading; the report reads one heading per section, put in front of the block that starts it
 // (a report that already carries such a heading, or has no engine analysis heading, is left as written)
-const SECTIONS = [[/^(?:Static|Modal|Buckling|Eigenvalue)\b.*\bmesh\b/im, 'Model and mesh'], [/^\| Check \|/m, 'Checks'], [/^\| Convergence\b/m, 'Convergence'],
+const SECTIONS = [[/^(?:Static|Modal|Buckling|Eigenvalue|Natural frequencies|Forced vibration|Random vibration|Shock|Heat|Motion over time)\b.*\bmesh\b/im, 'Model and mesh'], [/^\| Check \|/m, 'Checks'], [/^\| Convergence\b/m, 'Convergence'],
   [/^Safety factor\b/m, 'Safety factor'], [/^!\[/m, 'Result plots'], [/^\| Equilibrium\b/m, 'Equilibrium']];
 export function sections(src) {
   const m = src.match(/^(#{1,6})\s*Analysis(?: \(engine\))?[ \t]*$/m);

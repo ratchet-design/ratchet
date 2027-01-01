@@ -1,0 +1,78 @@
+{
+ "name": "shock-remote-coupling",
+ "type": "shock",
+ "title": "A mass on a kinematic remote coupling, shaken along the bar",
+ "tests": "participation and effective mass of a model with a rigid coupling: twisting and bending of the mass must take no part in a push along the bar",
+ "analysis": "shock",
+ "needs": [
+  "response spectrum (shock) analysis"
+ ],
+ "geometry": "bar 100 x 10 x 10 mm (E 1000 MPa, almost massless) with a 10 mm heavy block bonded on the end, free to move in all six ways; the end face of the block is a kinematic remote coupling",
+ "material": {
+  "name": "soft spring",
+  "E_MPa": 1000,
+  "nu": 0.0,
+  "yield_MPa": 100,
+  "density_t_mm3": 1e-12
+ },
+ "loads": "spectrum 5 g at 10 Hz, 50 g at 100 Hz, flat to 2000 Hz, along x, damping 0.02; a 10 N pull through the remote coupling as preload",
+ "expected": [
+  {
+   "name": "umag",
+   "value": 2.4678048394223384,
+   "unit": "mm",
+   "tol_pct": 0.5,
+   "tol_reason": "exact",
+   "at": {
+    "probe": "umag"
+   },
+   "where": "largest peak movement on the end face of the block"
+  },
+  {
+   "name": "ax",
+   "value": 25.16460605224352,
+   "unit": "g",
+   "tol_pct": 0.5,
+   "tol_reason": "exact",
+   "at": {
+    "probe": "ax"
+   },
+   "where": "peak absolute ax of the block"
+  },
+  {
+   "name": "mises",
+   "value": 24.67804839422338,
+   "unit": "MPa",
+   "tol_pct": 0.5,
+   "tol_reason": "exact",
+   "at": {
+    "probe": "mises"
+   },
+   "where": "peak von Mises stress in the bar at x=50"
+  },
+  {
+   "name": "effective_mass",
+   "value": 100.0,
+   "unit": "%",
+   "tol_pct": 0.5,
+   "tol_reason": "exact",
+   "at": {
+    "result": [
+     "levels",
+     "fine",
+     "shock",
+     "effective_mass_pct"
+    ]
+   },
+   "where": "share of the mass the six modes carry along x"
+  }
+ ],
+ "source": {
+  "ref": "u = Sa(fn) / wn^2 of the axial mode; the other five modes of the block have no x movement, so all of the mass is in this one"
+ },
+ "independent": "the six modes of a rigid block on the end of a beam (6 x 6 stiffness), srss",
+ "limits": "The block is rigid and the bar has no mass, so no mesh effect along x.",
+ "mating": {
+  "inputs/mass.step": "cad/mass.py"
+ }
+}

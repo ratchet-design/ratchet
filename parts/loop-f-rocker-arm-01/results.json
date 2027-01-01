@@ -2,20 +2,45 @@
   "analysis": "static",
   "pass": true,
   "converged": true,
+  "mesh_checked": true,
+  "mesh_note": null,
+  "solver": {
+    "ran": "calculix",
+    "name": "CalculiX",
+    "version": "2.24",
+    "why": "the external solver is switched off"
+  },
   "levels": {
     "coarse": {
-      "nodes": 15587,
-      "elements": 8686,
+      "solver": {
+        "ran": "calculix",
+        "name": "CalculiX",
+        "version": "2.24",
+        "why": "the external solver is switched off"
+      },
+      "nodes": 15512,
+      "elements": 8627,
       "probes": {
-        "vm_max": 267.00014622828724,
-        "push_root_vm": 141.46024837309727,
-        "damp_root_vm": 115.63255968370596
+        "vm_max": 265.7719254138611,
+        "push_root_vm": 142.59407177291106,
+        "damp_root_vm": 115.86578183283684
+      },
+      "probe_at": {
+        "vm_max": "push",
+        "push_root_vm": "push",
+        "damp_root_vm": "push"
+      },
+      "load_cases": "separate",
+      "stress": 265.7719254138611,
+      "stress_steps": {
+        "push": 265.7719254138611,
+        "rest": 0.0
       },
       "steps": {
         "push": {
-          "vm_max": 267.00014622828724,
-          "push_root_vm": 141.46024837309727,
-          "damp_root_vm": 115.63255968370596
+          "vm_max": 265.7719254138611,
+          "push_root_vm": 142.59407177291106,
+          "damp_root_vm": 115.86578183283684
         },
         "rest": {
           "vm_max": 0.0,
@@ -27,14 +52,14 @@
         "pivot": {
           "push": {
             "force": [
-              9.169999861877165e-09,
+              1.5699998905105428e-09,
               -6000.103659999999,
               -5000.000030000004
             ],
             "moment": [
               0.00034307038521319555,
-              -7.565986885568254,
-              1.7173323367813964e-06
+              -7.565984164304954,
+              1.358832964371004e-06
             ]
           },
           "rest": {
@@ -53,14 +78,14 @@
         "damper": {
           "push": {
             "force": [
-              -3.0979999975583935e-11,
+              -2.3499999966237973e-11,
               6000.103630000004,
-              -5.111237000050145e-09
+              -5.10740298361248e-09
             ],
             "moment": [
               0.0003395099180067973,
-              -2.0296179474924014e-08,
-              -0.0001132657942797266
+              -2.0382892228221205e-08,
+              -0.00011326565327962612
             ]
           },
           "rest": {
@@ -73,6 +98,80 @@
               0.0,
               0.0,
               0.0
+            ]
+          }
+        }
+      },
+      "reactions": {
+        "pivot": {
+          "push": {
+            "force": [
+              0.0,
+              -6000.1,
+              -5000.0
+            ],
+            "moment": [
+              0.00034,
+              -7.56598,
+              0.0
+            ],
+            "at": [
+              4.0,
+              20.0,
+              20.0
+            ]
+          },
+          "rest": {
+            "force": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "moment": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "at": [
+              4.0,
+              20.0,
+              20.0
+            ]
+          }
+        },
+        "damper": {
+          "push": {
+            "force": [
+              0.0,
+              6000.1,
+              0.0
+            ],
+            "moment": [
+              0.00034,
+              0.0,
+              -0.00011
+            ],
+            "at": [
+              4.0,
+              20.0,
+              70.0
+            ]
+          },
+          "rest": {
+            "force": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "moment": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "at": [
+              4.0,
+              20.0,
+              70.0
             ]
           }
         }
@@ -90,32 +189,44 @@
             0.0
           ],
           "reaction_force": [
-            9.13902e-09,
+            1.5465e-09,
             -3e-05,
             -5000.0
           ],
           "reaction_moment": [
             -400005.0,
             19992.4,
-            -0.000231731
+            -0.000231938
+          ],
+          "reaction_point": [
+            4.0,
+            20.0,
+            45.0
+          ],
+          "reaction_moment_at_point": [
+            -300005.0,
+            -7.56598,
+            -0.000111907
           ],
           "force_residual": [
-            9.13902e-09,
+            1.5465e-09,
             -3e-05,
             -3.00051e-05
           ],
           "moment_residual": [
             0.000323776,
-            0.000198421,
-            -0.000231731
+            0.000200991,
+            -0.000231938
           ],
-          "force_residual_pct": 8.486004114487037e-07,
-          "moment_residual_pct": 7.3724806572717e-08,
+          "force_residual_pct": 8.486003794645082e-07,
+          "moment_residual_pct": 7.393351745799495e-08,
           "moment_component_pct": [
-            8.094285951933746e-08,
+            8.094284496761075e-08,
             null,
             null
-          ]
+          ],
+          "force_residual_ref": "of applied force 5000 N",
+          "moment_residual_ref": "of 6.034e+05 N mm, the larger of applied moment 4.005e+05 N mm and 5000 N x model size 121 mm"
         },
         "rest": {
           "applied_force": [
@@ -138,6 +249,16 @@
             0.0,
             0.0
           ],
+          "reaction_point": [
+            4.0,
+            20.0,
+            45.0
+          ],
+          "reaction_moment_at_point": [
+            0.0,
+            0.0,
+            0.0
+          ],
           "force_residual": [
             0.0,
             0.0,
@@ -154,23 +275,48 @@
             null,
             null,
             null
-          ]
+          ],
+          "force_residual_ref": null,
+          "moment_residual_ref": null
         }
+      },
+      "plausibility": [],
+      "mesh_quality": {
+        "elements": 8627,
+        "quality_min": 0.246,
+        "quality_mean": 0.718
       }
     },
     "fine": {
-      "nodes": 51349,
-      "elements": 31337,
+      "solver": {
+        "ran": "calculix",
+        "name": "CalculiX",
+        "version": "2.24",
+        "why": "the external solver is switched off"
+      },
+      "nodes": 51276,
+      "elements": 31274,
       "probes": {
-        "vm_max": 268.55730672035014,
-        "push_root_vm": 142.17318739671464,
-        "damp_root_vm": 115.75061202310731
+        "vm_max": 267.81662067379136,
+        "push_root_vm": 143.42641054492015,
+        "damp_root_vm": 115.99074240997815
+      },
+      "probe_at": {
+        "vm_max": "push",
+        "push_root_vm": "push",
+        "damp_root_vm": "push"
+      },
+      "load_cases": "separate",
+      "stress": 267.81662067379136,
+      "stress_steps": {
+        "push": 267.81662067379136,
+        "rest": 0.0
       },
       "steps": {
         "push": {
-          "vm_max": 268.55730672035014,
-          "push_root_vm": 142.17318739671464,
-          "damp_root_vm": 115.75061202310731
+          "vm_max": 267.81662067379136,
+          "push_root_vm": 143.42641054492015,
+          "damp_root_vm": 115.99074240997815
         },
         "rest": {
           "vm_max": 0.0,
@@ -182,14 +328,14 @@
         "pivot": {
           "push": {
             "force": [
-              -5.985000019046631e-10,
-              -5999.999597000005,
-              -5000.000060999999
+              1.1069000019887465e-09,
+              -5999.999588000006,
+              -5000.0000599999985
             ],
             "moment": [
-              0.0006520851956111073,
-              0.005157083867398937,
-              0.00026655794892710416
+              0.0006509278208568503,
+              0.005158476950108654,
+              0.0002459631377382254
             ]
           },
           "rest": {
@@ -208,14 +354,14 @@
         "damper": {
           "push": {
             "force": [
-              -2.5062019733818053e-11,
-              5999.999607999997,
-              -1.0501695897439933e-09
+              -1.5657402241062157e-10,
+              5999.999617999997,
+              -9.146192943634834e-10
             ],
             "moment": [
-              -1.4321152900897971e-05,
-              1.1213515629287032e-09,
-              4.779238229701832e-05
+              -1.124091788984316e-05,
+              1.4196151217451061e-09,
+              1.3083064509089581e-05
             ]
           },
           "rest": {
@@ -228,6 +374,80 @@
               0.0,
               0.0,
               0.0
+            ]
+          }
+        }
+      },
+      "reactions": {
+        "pivot": {
+          "push": {
+            "force": [
+              0.0,
+              -6000.0,
+              -5000.0
+            ],
+            "moment": [
+              0.00065,
+              0.00516,
+              0.00025
+            ],
+            "at": [
+              4.0,
+              20.0,
+              20.0
+            ]
+          },
+          "rest": {
+            "force": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "moment": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "at": [
+              4.0,
+              20.0,
+              20.0
+            ]
+          }
+        },
+        "damper": {
+          "push": {
+            "force": [
+              0.0,
+              6000.0,
+              0.0
+            ],
+            "moment": [
+              -1e-05,
+              0.0,
+              1e-05
+            ],
+            "at": [
+              4.0,
+              20.0,
+              70.0
+            ]
+          },
+          "rest": {
+            "force": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "moment": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "at": [
+              4.0,
+              20.0,
+              70.0
             ]
           }
         }
@@ -245,32 +465,44 @@
             0.0
           ],
           "reaction_force": [
-            -6.23562e-10,
-            1.1e-05,
+            9.50326e-10,
+            3e-05,
             -5000.0
           ],
           "reaction_moment": [
             -400000.0,
             20000.0,
-            0.000358363
+            0.000379027
+          ],
+          "reaction_point": [
+            4.0,
+            20.0,
+            45.0
+          ],
+          "reaction_moment_at_point": [
+            -300000.0,
+            0.00515845,
+            0.000259046
           ],
           "force_residual": [
-            -6.23562e-10,
-            1.1e-05,
-            -6.1001e-05
+            9.50326e-10,
+            3e-05,
+            -6.00009e-05
           ],
           "moment_residual": [
-            0.00158003,
-            0.000408676,
-            0.000358363
+            0.000721957,
+            0.000406093,
+            0.000379027
           ],
-          "force_residual_pct": 1.2396979297780673e-06,
-          "moment_residual_pct": 2.7691265023560183e-07,
+          "force_residual_pct": 1.341656900281517e-06,
+          "moment_residual_pct": 1.5096466701957788e-07,
           "moment_component_pct": [
-            3.9500804513847114e-07,
+            1.8048934775119327e-07,
             null,
             null
-          ]
+          ],
+          "force_residual_ref": "of applied force 5000 N",
+          "moment_residual_ref": "of 6.034e+05 N mm, the larger of applied moment 4.005e+05 N mm and 5000 N x model size 121 mm"
         },
         "rest": {
           "applied_force": [
@@ -293,6 +525,16 @@
             0.0,
             0.0
           ],
+          "reaction_point": [
+            4.0,
+            20.0,
+            45.0
+          ],
+          "reaction_moment_at_point": [
+            0.0,
+            0.0,
+            0.0
+          ],
           "force_residual": [
             0.0,
             0.0,
@@ -309,32 +551,52 @@
             null,
             null,
             null
-          ]
+          ],
+          "force_residual_ref": null,
+          "moment_residual_ref": null
         }
+      },
+      "plausibility": [],
+      "mesh_quality": {
+        "elements": 31274,
+        "quality_min": 0.241,
+        "quality_mean": 0.736
       }
     }
   },
   "change_pct": {
-    "vm_max": 0.5832058573973731
+    "vm_max": 0.7693420803368323
   },
   "checks": [],
   "sf": {
-    "value": 1.7128560217465985,
+    "value": 1.6242457204694662,
     "required": 1.5,
     "pass": true,
     "probe": "vm_max",
-    "stress_MPa": 268.55730672035014,
-    "yield_MPa": 460,
+    "stress_MPa": 267.81662067379136,
+    "yield_MPa": 435,
+    "strength_MPa": 435,
+    "rule": "yield",
     "exclude": [],
+    "exclude_names": [],
     "at": {
-      "node": 7568,
+      "node": 7850,
       "xyz": [
-        4.799,
-        42.223,
-        39.613
+        3.998,
+        41.871,
+        39.913
       ],
-      "step": "push"
-    }
+      "step": "push",
+      "connection": null,
+      "connection_region": null,
+      "support": null,
+      "faces": [
+        3
+      ],
+      "corner_deg": null
+    },
+    "step": "push",
+    "convergence_probe": true
   },
   "loads": [
     {
@@ -349,10 +611,10 @@
       "step": "push"
     },
     {
-      "type": "force",
+      "type": "bearing",
       "region": "PUSH",
-      "nodes": 900,
-      "vector": [
+      "faces": 0,
+      "force": [
         0,
         0,
         0
@@ -360,16 +622,21 @@
       "step": "rest"
     }
   ],
+  "mesh": {
+    "size_mm": 3.0,
+    "refine": 1.6,
+    "ccx_peak_bytes": 1887293440
+  },
   "fatigue": {
-    "n_min": 1.7873,
-    "node": 7568,
+    "n_min": 1.7888,
+    "node": 12338,
     "xyz": [
-      4.799,
-      42.223,
-      39.613
+      4.692,
+      14.577,
+      14.119
     ],
-    "sa_MPa": 134.28,
-    "sm_MPa": 0.0,
+    "sa_MPa": 98.79,
+    "sm_MPa": 98.79,
     "Sf_MPa": 240.0,
     "Sut_MPa": 670.0,
     "steps": [
@@ -380,36 +647,25 @@
     "pass": true,
     "spots": [
       {
-        "node": 7568,
-        "xyz": [
-          4.799,
-          42.223,
-          39.613
-        ],
-        "n": 1.7873,
-        "sa_MPa": 134.28,
-        "sm_MPa": 0.0
-      },
-      {
         "node": 12338,
         "xyz": [
           4.692,
           14.577,
           14.119
         ],
-        "n": 1.793,
-        "sa_MPa": 98.55,
-        "sm_MPa": 98.55
+        "n": 1.7888,
+        "sa_MPa": 98.79,
+        "sm_MPa": 98.79
       },
       {
-        "node": 7640,
+        "node": 7850,
         "xyz": [
-          0.8,
-          42.582,
-          39.322
+          3.998,
+          41.871,
+          39.913
         ],
-        "n": 1.8099,
-        "sa_MPa": 132.6,
+        "n": 1.7923,
+        "sa_MPa": 133.91,
         "sm_MPa": 0.0
       },
       {
@@ -419,9 +675,9 @@
           14.51,
           14.181
         ],
-        "n": 1.8129,
-        "sa_MPa": 97.47,
-        "sm_MPa": 97.47
+        "n": 1.8086,
+        "sa_MPa": 97.7,
+        "sm_MPa": 97.7
       },
       {
         "node": 7818,
@@ -430,10 +686,51 @@
           45.283,
           37.519
         ],
-        "n": 1.8157,
-        "sa_MPa": 132.18,
+        "n": 1.821,
+        "sa_MPa": 131.8,
+        "sm_MPa": 0.0
+      },
+      {
+        "node": 7709,
+        "xyz": [
+          7.266,
+          43.319,
+          38.766
+        ],
+        "n": 1.8256,
+        "sa_MPa": 131.47,
         "sm_MPa": 0.0
       }
     ]
-  }
+  },
+  "mesh_passes": {
+    "auto": true,
+    "max": 3,
+    "run": 1,
+    "start_size_mm": 3.0,
+    "final_fine_mm": 1.875,
+    "proven": true,
+    "stop": null,
+    "stop_reason": null,
+    "passes": [
+      {
+        "pass": 1,
+        "coarse_mm": 3.0,
+        "fine_mm": 1.875,
+        "coarse_nodes": 15512,
+        "fine_nodes": 51276,
+        "change_pct": {
+          "vm_max": 0.7693420803368323
+        },
+        "stress_MPa": [
+          265.7719254138611,
+          267.81662067379136
+        ],
+        "converged": true
+      }
+    ]
+  },
+  "setup_hash": "22f97deaaa16",
+  "volume_mm3": 28584.846786360664,
+  "sf_missing": false
 }

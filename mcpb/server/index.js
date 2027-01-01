@@ -8,7 +8,7 @@ const fs = require("fs");
 const path = require("path");
 const readline = require("readline");
 
-const VERSION = "0.1.0";
+const VERSION = "1.0.0";
 const PORT = /^\d+$/.test(String(process.env.RATCHET_MCP_PORT || "").trim()) ? String(process.env.RATCHET_MCP_PORT).trim() : "8081";
 const URL_ = process.env.RATCHET_MCP_URL || `http://127.0.0.1:${PORT}/mcp`;
 const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
@@ -16,15 +16,15 @@ const STATIC_TOOLS = JSON.parse(fs.readFileSync(path.join(__dirname, "tools.json
 
 const INSTRUCTIONS =
   "Ratchet is a free FEA app that runs on the user's own PC. This extension only connects to it: " +
-  "Ratchet must be installed and running (pixi run start in the ratchet folder; see https://ratchetdesign.com). " +
+  "Ratchet must be installed and running (start Ratchet from its menu entry, or pixi run start in a source folder; see https://ratchetdesign.com). " +
   "When it is running, call get_workflow first. Results are screening estimates, not a certified analysis.";
 
 function notRunningText(why) {
   return [
     `Ratchet is not running on this PC (could not reach ${URL_}${why ? ": " + why : ""}).`,
     "This extension is only a connector. It needs the free Ratchet app installed and started locally; nothing runs in the cloud.",
-    "Install: see https://ratchetdesign.com . Install pixi, then `git clone https://github.com/ratchet-design/ratchet`, `cd ratchet`, `pixi install`.",
-    "Start: in the ratchet folder run `pixi run start` and leave it running (MCP server on port 8081, console at http://localhost:8080).",
+    "Install: get the Windows or Linux installer from https://github.com/ratchet-design/ratchet/releases/latest . The steps, also from source: https://ratchetdesign.com .",
+    "Start: open Ratchet from the Start menu or applications menu and leave it open. From source: run `pixi run start` in the ratchet folder (MCP server on port 8081, page at http://localhost:8080).",
     "Then call this tool again. If you changed the MCP port, set it in this extension's settings.",
   ].join("\n");
 }
@@ -52,8 +52,7 @@ function parseBody(text, id) {
 async function post(body, withSession) {
   const headers = { "content-type": "application/json", accept: "application/json, text/event-stream" };
   if (withSession && sessionId) headers["mcp-session-id"] = sessionId;
-  const res = await fetch(URL_, { method: "POST", headers, body: JSON.stringify(body) });
-  return res;
+  return fetch(URL_, { method: "POST", headers, body: JSON.stringify(body) });
 }
 
 async function upstreamInit() {
@@ -104,7 +103,7 @@ async function handle(msg) {
     const asked = msg.params && msg.params.protocolVersion;
     return reply(id, {
       protocolVersion: SUPPORTED.includes(asked) ? asked : SUPPORTED[0],
-      capabilities: { tools: { listChanged: false } },
+      capabilities: { tools: { listChanged: false }, prompts: { listChanged: false }, resources: { subscribe: false, listChanged: false } },
       serverInfo: { name: "ratchet", title: "Ratchet", version: VERSION },
       instructions: INSTRUCTIONS,
     });
@@ -125,12 +124,10 @@ async function handle(msg) {
 }
 
 const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
-const pending = new Set();
 rl.on("line", (line) => {
   if (!line.trim()) return;
   let msg;
   try { msg = JSON.parse(line); } catch { return fail(null, -32700, "Parse error"); }
-  const p = handle(msg).catch((e) => { if (msg.id != null) fail(msg.id, -32603, String(e && e.message || e)); });
-  pending.add(p); p.finally(() => pending.delete(p));
+  if (msg === null || typeof msg !== "object") return fail(null, -32600, "Invalid Request");
+  handle(msg).catch((e) => { if (msg.id != null) fail(msg.id, -32603, String(e && e.message || e)); });
 });
-rl.on("close", () => { Promise.allSettled([...pending]); }); // exit naturally once requests drain

@@ -1,0 +1,6 @@
+{
+ "mating": {
+  "inputs/upper.step": "cad/upper.py",
+  "inputs/ring.step": "cad/ring.py"
+ }
+}

@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "name": "Ratchet Mesher",
+  "version": "1.0.0",
+  "program": "mesher/python",
+  "args": ["-I", "-m", "fastmesh"]
+}

@@ -1,0 +1,46 @@
+{
+ "name": "static-lame-cylinder",
+ "type": "static",
+ "title": "Thick cylinder under internal pressure (Lame), plane strain quarter",
+ "tests": "pressure load, symmetry planes, curved surface stress",
+ "analysis": "static",
+ "needs": [],
+ "geometry": "quarter ring a=20, b=40, z 0..10 mm; both z faces uz=0 (plane strain)",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "p=100 MPa on the bore",
+ "expected": [
+  {
+   "name": "hoop_bore",
+   "value": 166.66666666666669,
+   "unit": "MPa",
+   "tol_pct": 2,
+   "tol_reason": "mesh; stress on a curved free surface",
+   "at": {
+    "probe": "hoop_bore"
+   },
+   "where": "mean syy on the bore where it meets the y=0 plane"
+  },
+  {
+   "name": "ur_outer",
+   "value": 0.012133333333333335,
+   "unit": "mm",
+   "tol_pct": 1,
+   "tol_reason": "mesh",
+   "at": {
+    "probe": "ur_outer"
+   },
+   "where": "mean ux on the outer surface where it meets the y=0 plane"
+  }
+ ],
+ "source": {
+  "ref": "Lame; Timoshenko & Goodier, Theory of Elasticity, art. 28; Roark table 13.5"
+ },
+ "independent": "radial quadratic FE (numerics.radial)",
+ "limits": "Exact elasticity solution: the only error is mesh. 3 mm elements on a 20 mm wall give < 1 %."
+}

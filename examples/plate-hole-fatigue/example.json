@@ -1,0 +1,33 @@
+{
+ "name": "plate-hole-fatigue",
+ "order": 23,
+ "title": "Plate with a hole, pushed and pulled",
+ "text": [
+  "A steel plate, 120 x 40 x 5 mm with a 10 mm hole, pulled and pushed with 10,000 N again and again.",
+  "Fatigue: a load that is harmless once can crack a part after many turns, and the crack starts at the hole."
+ ],
+ "analysis": "static",
+ "material": "Structural steel A36 (yield 250 MPa; fatigue strength 200 MPa, half of the tensile strength of 400 MPa; Poisson's ratio 0.3 as in the textbook)",
+ "answers": [
+  {
+   "what": "Stress at the hole",
+   "value": 161.5,
+   "kind": "stress",
+   "at": {
+    "probe": "sig_hole"
+   }
+  },
+  {
+   "what": "Fatigue safety factor",
+   "value": 1.2386,
+   "kind": "ratio",
+   "at": {
+    "result": [
+     "fatigue",
+     "n_min"
+    ]
+   }
+  }
+ ],
+ "source": "Heywood: a hole of a quarter of the width raises the stress 2.422 times, 66.7 MPa in the net section; 200 MPa / 161.5 MPa"
+}

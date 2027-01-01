@@ -1,0 +1,33 @@
+[workspace]
+name = "fastsolve"
+channels = ["conda-forge"]
+platforms = ["win-64", "linux-64", "osx-64", "osx-arm64"]
+
+[dependencies]
+cmake = ">=3.24"
+ninja = "*"
+eigen = "*"
+libboost-headers = "*"
+
+[target.win-64.dependencies]
+gxx_win-64 = "*"
+opencl-headers = "*" # these two: only for the GPU program in ocl/
+khronos-opencl-icd-loader = "*"
+
+[target.linux-64.dependencies]
+gxx_linux-64 = "*"
+opencl-headers = "*"
+ocl-icd = "*"
+
+[target.osx.dependencies]
+cxx-compiler = "*"
+llvm-openmp = "*"
+
+[target.osx-arm64.dependencies]
+simde = "*" # headers: the AVX2 intrinsics of the sources on ARM64 (src/simd.hpp)
+
+[tasks]
+configure = "cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release"
+build = { cmd = "cmake --build build", depends-on = ["configure"] }
+configure-gpu = "cmake -S ocl -B ocl/build -G Ninja -DCMAKE_BUILD_TYPE=Release"
+build-gpu = { cmd = "cmake --build ocl/build --target fastsolve_ocl", depends-on = ["configure-gpu"] } # experimental; Windows and Linux

@@ -14,6 +14,7 @@ APP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(APP)); sys.path.insert(0, str(APP / "console"))
 os.environ.setdefault("RATCHET_NO_UPDATE_CHECK", "1")
 import contract  # noqa: E402
+import oskit  # noqa: E402
 import server as console  # noqa: E402
 
 
@@ -41,7 +42,7 @@ def test_console_run_kinds(pd, mode):
 
 @pytest.mark.parametrize("mode", ["", "topology", "frame"])
 def test_ai_job_kinds(pd, mode):
-    (pd / ".mcp" / "job.json").write_text(json.dumps({"pid": 1, "started": time.time(), **({"mode": mode} if mode else {})}))
+    (pd / ".mcp" / "job.json").write_text(json.dumps({**oskit.process(), "started": time.time(), **({"mode": mode} if mode else {})}))
     assert console.run_phase(pd) == "starting" and console.queue_of(pd) == "starting"
     if mode != "frame":  # a queued job names its wait; a frame job never queues
         (pd / ".mcp" / "engine.out").write_text(f"[queue] {contract.QUEUE_WAIT_MSG}\n")
@@ -53,6 +54,13 @@ def test_ai_job_kinds(pd, mode):
     assert console.run_phase(pd) is None
 
 
+def test_done_of_which_run(pd):  # the process of a run lives a moment longer than its result: "Done" stays until then, and the "Done" of the run before does not show
+    t = time.time(); (pd / ".mcp" / "job.json").write_text(json.dumps({**oskit.process(), "started": t})); f = pd / ".mcp" / "progress.json"
+    done = {"pct": 100, "label": "Done", "phase": "done", "step": 1, "steps": 1, "started": t}
+    f.write_text(json.dumps({**done, "updated": t + 1})); assert console.progress_of(pd)["label"] == "Done"
+    f.write_text(json.dumps({**done, "updated": t - 0.5})); assert console.progress_of(pd)["label"] == "Starting the run"
+
+
 def test_no_run_no_phase(pd):
     assert console.run_phase(pd) is None
 
@@ -60,7 +68,7 @@ def test_no_run_no_phase(pd):
 def test_every_launch_clears_the_last_runs_state_write():
     # a stale progress.json would end Starting at once: both launchers remove it before the worker starts
     src = (APP / "console" / "server.py").read_text(encoding="utf-8"); msrc = (APP / "mcp_server.py").read_text(encoding="utf-8")
-    assert re.search(r'"progress\.json"\)\.unlink\(missing_ok=True\).*\n\s*if mode != "mesh": run_file', src)
+    assert re.search(r'for n in \("progress\.json", "cancel"[^:]*: .*\.unlink\(missing_ok=True\).*\n\s*if mode != "mesh": run_file', src)
     assert re.search(r'for f in \(m / "rc", m / "engine\.out", m / "progress\.json"', msrc)
     jobs = (APP / "jobs.py").read_text(encoding="utf-8")  # the worker writes it for every kind, right after the queue (frame skips the queue)
     assert re.search(r'wait_turn\(.*\n\s*contract\.write_progress\(pd, 0, "Starting the run", "mesh", reset=True\)', jobs)
@@ -78,9 +86,8 @@ def test_parts_list_row_carries_the_phase(pd, monkeypatch):
 def test_mcp_state_word_follows_the_one_phase(pd, monkeypatch):
     """mcp_server.state() (job_status, list_parts, the one-job-at-a-time refusals) never calls a Starting or Queued job "running"."""
     import mcp_server
-    monkeypatch.setattr(mcp_server, "pid_alive", lambda pid: True)
     monkeypatch.setattr(mcp_server, "queue_note", lambda *a, **k: "")
-    (pd / ".mcp" / "job.json").write_text(json.dumps({"pid": 1, "started": time.time()}))
+    (pd / ".mcp" / "job.json").write_text(json.dumps({**oskit.process(), "started": time.time()}))
     assert mcp_server.state(pd)[0] == "starting" and console.run_phase(pd) == "starting"
     with pytest.raises(Exception, match="starting"):
         mcp_server.not_busy(pd)  # a starting job still refuses a second submit

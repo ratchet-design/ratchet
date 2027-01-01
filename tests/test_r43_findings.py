@@ -4,16 +4,10 @@ message (no 'cuts through the solid'); F4 a local mode's spots are boxed one by 
 import errno, importlib.util, json, os, subprocess, sys, tempfile, threading, urllib.error, urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from testkit import FAIL, ok as check
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
-fails = 0
-
-
-def check(name, ok, info=""):
-    global fails
-    print(f"{name}: {'PASS' if ok else 'FAIL ' + str(info)[:600]}"); fails += not ok
-
 
 tmp = Path(tempfile.mkdtemp(prefix="r43-"))
 os.environ["PARTS_DIR"] = str(tmp / "parts")
@@ -86,7 +80,7 @@ esrc = (HERE / "engine.py").read_text(encoding="utf-8")
 fn = next(ast.get_source_segment(esrc, n) for n in ast.parse(esrc).body if isinstance(n, ast.FunctionDef) and n.name == "buckle_rescale")
 def rescale(seq, ok):
     calls, scales = [], []
-    g = {"BUCKLE_OK": ok, "BS": 1e-3, "log": lambda s, m: None, "jwrite": lambda *a: None, "path": lambda *p: "", "level_deck": lambda *a: None,
+    g = {"BUCKLE_OK": ok, "BS": 1e-3, "log": lambda s, m: None, "jwrite": lambda *a: None, "path": lambda *p: "", "level_deck_job": lambda *a: None,
          "level_solve": lambda *a: (calls.append(1), scales.append(Z.bs)), "dat_table": lambda *a: seq[min(len(calls), len(seq) - 1)]}
     exec(fn, g); Z = type("Z", (), {"bs": 1e-3})()
     g["buckle_rescale"]({"buckle": 3, "mesh": {}}, "fine", 2.0, Z, None)
@@ -117,4 +111,4 @@ if ms:
     check("F6: bcs empty is named", "bcs is empty" in msg6, msg6)
     check("F6: mesh.size_mm missing is named", "mesh.size_mm is missing" in msg6, msg6)
     check("F6: inspect_part first is named", "call inspect_part first" in msg6, msg6)
-print("FAILS:", fails); sys.exit(1 if fails else 0)
+print("FAILS:", len(FAIL)); sys.exit(1 if FAIL else 0)

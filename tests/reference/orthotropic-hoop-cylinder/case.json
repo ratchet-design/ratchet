@@ -1,0 +1,74 @@
+{
+ "name": "orthotropic-hoop-cylinder",
+ "type": "orthotropic",
+ "title": "Hoop-wound thick cylinder under pressure",
+ "tests": "material axes that turn with the position (radial, hoop, axial)",
+ "analysis": "static",
+ "needs": [
+  "orthotropic material"
+ ],
+ "geometry": "quarter ring a=20, b=30, 5 mm slice in plane strain; E radial 10, hoop 135, axial 10 GPa",
+ "material": {
+  "name": "carbon epoxy ply",
+  "density_t_mm3": 1.6e-09,
+  "orthotropic": {
+   "E_MPa": [
+    10000,
+    135000,
+    10000
+   ],
+   "nu": [
+    0.0222222222,
+    0.45,
+    0.3
+   ],
+   "G_MPa": [
+    5000,
+    3500,
+    5000
+   ]
+  },
+  "direction": {
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "center": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "loads": "50 MPa in the bore",
+ "expected": [
+  {
+   "name": "ur_inner",
+   "value": 0.031052024564038515,
+   "unit": "mm",
+   "tol_pct": 1.5,
+   "tol_reason": "mesh",
+   "at": {
+    "probe": "ur_inner"
+   },
+   "where": "radial movement of the bore (ux on the y=0 line)"
+  },
+  {
+   "name": "ur_outer",
+   "value": 0.013700198150846183,
+   "unit": "mm",
+   "tol_pct": 1.5,
+   "tol_reason": "mesh",
+   "at": {
+    "probe": "ur_outer"
+   },
+   "where": "radial movement of the outer wall"
+  }
+ ],
+ "source": {
+  "ref": "Lekhnitskii's cylindrically anisotropic tube: u = C1 r^k + C2 r^-k, k = sqrt(C_tt / C_rr)"
+ },
+ "independent": "one-dimensional radial finite elements",
+ "limits": "Plane strain. Directions 1, 2, 3 are radial, hoop, axial; nu12 = nu21 E_r / E_t = 0.3 x 10/135."
+}

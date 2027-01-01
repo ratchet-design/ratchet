@@ -1,0 +1,53 @@
+name: native
+
+# The Ratchet Solver (fastsolve/) and the Ratchet Mesher (fastmesh/): both are built with their own pixi environment and
+# their quick tests run with the Python of the app's environment. The tests that compare with CalculiX run on a PC.
+on:
+  push:
+    branches: [main]
+    paths: ["fastsolve/**", "fastmesh/**", ".github/workflows/native.yml"]
+  pull_request:
+    paths: ["fastsolve/**", "fastmesh/**", ".github/workflows/native.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - uses: prefix-dev/setup-pixi@ba3bb36eb2066252b2363392b7739741bb777659  # v0.8.1
+        with:
+          cache: true
+      - name: Linux system libraries for build123d (see README, Install)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgl1 libglu1-mesa libxcursor1 libxfixes3 libxft2 libxinerama1
+      - name: Build the mesher
+        run: pixi run --frozen --manifest-path fastmesh/pixi.toml build
+      - name: Build the solver
+        run: pixi run --frozen --manifest-path fastsolve/pixi.toml build
+      - name: Build the GPU program
+        run: pixi run --frozen --manifest-path fastsolve/pixi.toml build-gpu
+      - name: Test the mesher
+        run: pixi run --frozen python -m pytest -q -rs fastmesh/tests
+      - name: Test the solver
+        run: >-
+          pixi run --frozen python -m pytest -q -rs
+          fastsolve/tests/test_cli.py
+          fastsolve/tests/test_chol.py
+          fastsolve/tests/test_step_reject.py
+          fastsolve/tests/test_nonlinear.py::test_cpp_unit_tests
+          fastsolve/tests/test_thermal.py::test_cpp_thermal_unit_tests
+          fastsolve/tests/test_modal.py::test_cpp_modal_unit_suite
+          fastsolve/tests/test_buckle.py::test_cpp_buckle_unit_tests

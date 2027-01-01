@@ -1,0 +1,31 @@
+{
+ "name": "beam-tip-force",
+ "order": 1,
+ "title": "Beam with a force at its end",
+ "text": [
+  "A steel bar, 200 x 10 x 10 mm, held at one end and pushed down with 100 N at the other.",
+  "The everyday strength check: how far it bends, how hard the steel works, and the safety factor."
+ ],
+ "analysis": "static",
+ "material": "Structural steel A36 (E 200 GPa, yield 250 MPa; Poisson's ratio 0.3 as in the textbook)",
+ "reference": "static-cantilever-tip-force",
+ "answers": [
+  {
+   "what": "Tip moves down",
+   "value": -1.60306,
+   "kind": "len",
+   "at": {
+    "probe": "uz_tip"
+   }
+  },
+  {
+   "what": "Bending stress at mid length",
+   "value": 60.0,
+   "kind": "stress",
+   "at": {
+    "probe": "sxx_mid"
+   }
+  }
+ ],
+ "source": "Timoshenko beam: PL^3/3EI + PL/(kappa G A), kappa=10(1+nu)/(12+11nu) (Cowper 1966)"
+}

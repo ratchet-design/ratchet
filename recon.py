@@ -16,7 +16,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path: sys.path.insert(0, HERE)
-from contract import splice_report
+from contract import KNOBS, PART_PY, TOPO_LAYOUT_LINE, log_line, splice_report
 AX = "xyz"
 v3 = lambda V: np.array([V.X, V.Y, V.Z], float)
 
@@ -46,7 +46,11 @@ def loop_pts(loop):  # closed polyline (u, v) of one IR loop, for shapely
     for s in loop:
         k = s["kind"]
         if k == "line": out.append(s["p0"])
-        elif k == "spline": out += s["points"]
+        elif k == "spline":  # sampled on the curve itself: between few points the chords leave the curve by millimetres
+            from build123d import Edge, PositionMode, Vector
+            e = Edge.make_spline([Vector(*p) for p in s["points"]], periodic=bool(s.get("closed")))
+            m = max(72, 4 * len(s["points"]))
+            out += [[p.X, p.Y] for p in (e.position_at(i / m, position_mode=PositionMode.PARAMETER) for i in range(m + (0 if s.get("closed") else 1)))]
         elif k == "circle": out += [[s["center"][0] + s["r"] * math.cos(t), s["center"][1] + s["r"] * math.sin(t)] for t in np.linspace(0, 2 * math.pi, 73)[:-1]]
         else:
             r, a0, sw, _ = export.arc_geo(s); m = max(2, int(abs(sw) / (math.pi / 36)) + 1)
@@ -61,14 +65,19 @@ def loop_depths(loops):  # nesting depth of each loop: 0 = outer material, 1 = h
 def sketch_faces(nd, shift=0.0):  # IR sketch -> ([(build123d Face, depth)], normal, origin)
     import export
     o, _, _, n = frame(nd["plane"])
-    faces, _ = export.sketch_faces(nd, shift)
-    return list(zip(faces, loop_depths(nd["loops"]))), n, o
+    return list(zip(export.sketch_faces(nd, shift), loop_depths(nd["loops"]))), n, o
 
-def cut_done(before, after, sk, n, o):  # False if a cutout of sketch sk still has material at a probe point that was material before the cut (OCC can drop a cut whose spline seam is bad, loop-16)
+def cut_done(before, after, sk, n, o, tool=None):  # False if a cutout of sketch sk still has material at a probe point that was material before the cut (OCC can drop a cut whose spline seam is bad, loop-16)
     from shapely.geometry import Polygon, Point
     from build123d import Vector
     pg, dp = [Polygon(loop_pts(l)).buffer(0) for l in sk["loops"]], loop_depths(sk["loops"]); _, xd, yd, _ = frame(sk["plane"])
-    bb = before.bounding_box(); off = float(np.dot(n, [bb.center().X, bb.center().Y, bb.center().Z]) - np.dot(n, o))  # probe at mid-thickness along the sketch normal
+    along = lambda pts: [float(np.dot(n, p) - np.dot(n, o)) for p in pts]
+    bb = before.bounding_box(); d = along([(x, y, z) for x in (bb.min.X, bb.max.X) for y in (bb.min.Y, bb.max.Y) for z in (bb.min.Z, bb.max.Z)])
+    lo, hi = min(d), max(d)
+    if tool is not None:  # a blind cut may stop short of the body's middle: probe only where the tool reaches
+        t = along([(v.X, v.Y, v.Z) for v in tool.vertices()]); lo, hi = max(lo, min(t)), min(hi, max(t))
+    if lo >= hi: return True
+    off = (lo + hi) / 2  # probe halfway through what the cut and the body share, along the sketch normal
     for i, g in enumerate(pg):
         if dp[i] % 2: continue
         for j, h in enumerate(pg):
@@ -89,13 +98,13 @@ def fuzzy_cut(a, b, fz=1e-3):  # OCC silently drops a cut of an extruded many-kn
     op, A, B = BRepAlgoAPI_Cut(), LS(), LS(); A.Append(a.wrapped); B.Append(b.wrapped); op.SetArguments(A); op.SetTools(B); op.SetFuzzyValue(fz); op.Build()
     return Shape.cast(op.Shape()) if op.IsDone() else a.cut(b)
 
-def solid(ir, cad="."):  # the Feature IR as built geometry: delegates to export.rebuild with fuzzy/seam retry for cuts
+def solid(ir, cad=".", picked=None):  # the Feature IR as built geometry: delegates to export.rebuild with fuzzy/seam retry for cuts
     import export
     def retry(before, after, tool, sk, n, o):
-        if cut_done(before, after, sk, n, o): return True, after
+        if cut_done(before, after, sk, n, o, tool): return True, after
         after = fuzzy_cut(before, tool)
-        return cut_done(before, after, sk, n, o), after
-    try: return export.rebuild(ir, base_dir=os.path.join(cad, ".."), cut_retry=retry)
+        return cut_done(before, after, sk, n, o, tool), after
+    try: return export.rebuild(ir, base_dir=os.path.join(cad, ".."), cut_retry=retry, picked=picked)
     except export.Bad as e: raise ValueError(str(e)) from e
 
 def sym_ops(M):  # 2D maps of the symmetry: rotations (k = 1..n-1) and in-plane mirrors
@@ -253,12 +262,12 @@ def tet_bnd(tets):  # boundary faces (appearing once) of a tet array
     _, ix, cnt = np.unique(np.sort(F_all, axis=1), axis=0, return_index=True, return_counts=True)
     return F_all[ix[cnt == 1]]
 
-def keep_2d(ids, xyz, tets, sets, u, w, ms, FK=None, gu=None, gw=None):  # exact 2D keepout on (u, w) covering every keep/bc/load NSET (immune to Gaussian blur erasure and partial-depth dilution)
+def keep_2d(ids, xyz, tets, sets, u, w, ms, FK, gu, gw):  # exact 2D keepout on (u, w) covering every keep/bc/load NSET (immune to Gaussian blur erasure and partial-depth dilution)
     import shapely
     from shapely.geometry import Polygon, LineString
     row = lambda a: np.searchsorted(ids, a)
     rFb = row(tet_bnd(tets))  # boundary faces of the solid only (avoids O(N^2) unions of stacked interior faces/edges)
-    base = iso_region(gu, gw, FK, 0.5, 2.0) if FK is not None else shapely.Polygon()
+    base = iso_region(gu, gw, FK, 0.5, 2.0)
     if not base.is_empty: shapely.prepare(base)
     parts = [base] if not base.is_empty else []
     eps = max(0.05, 0.05 * ms)
@@ -411,7 +420,7 @@ def loops_poly(loops):  # IR loops -> 2D shapely polygon (even-odd nesting)
     return shapely.unary_union([shapely.Polygon(loop_pts(l)).buffer(0) for l, d in zip(loops, dp) if d % 2 == 0]).difference(
         shapely.unary_union([shapely.Polygon(loop_pts(l)).buffer(0) for l, d in zip(loops, dp) if d % 2 == 1]))
 
-def domain_2d(dom, pl, ea, lo3, hi3, D_mid=None):  # non-prismatic 3D domain -> (2D shadow D_union across depth ea, internal 3D step/hole keepout K3)
+def domain_2d(dom, pl, ea, lo3, hi3, D_mid):  # non-prismatic 3D domain -> (2D shadow D_union across depth ea, internal 3D step/hole keepout K3)
     import shapely
     from shapely.geometry import Polygon, LineString
     from build123d import Plane, Face
@@ -441,9 +450,9 @@ def domain_2d(dom, pl, ea, lo3, hi3, D_mid=None):  # non-prismatic 3D domain -> 
     cand = sorted([0.5 * (a + b) for a, b in zip(merged, merged[1:])] + ext_y)
     sample_y = []
     for y in cand:
-        if D_mid is not None and abs(y - mid) < 0.1: continue
+        if abs(y - mid) < 0.1: continue
         if not sample_y or y - sample_y[-1] > 0.1: sample_y.append(y)
-    polys = [D_mid] if (D_mid is not None and not D_mid.is_empty) else []
+    polys = [D_mid] if not D_mid.is_empty else []
     for y in sample_y:
         p3 = 0.5 * (lo3 + hi3); p3[ea] = y
         sec = dom & Face.make_rect(4 * diag, 4 * diag, Plane(origin=tuple(p3), x_dir=tuple(xd), z_dir=tuple(n)))
@@ -518,23 +527,6 @@ def mesh_solid(Z, M, P):  # Taubin-smoothed solid-set boundary, sewn into one so
         {"loops": 0, "dropped": [], "dfm_applied": [{"rule": "smoothing", "how": f"Taubin lambda 0.5 mu -0.53, {int(P['smooth'])} iterations, keep/bc/load and domain-surface nodes pinned"}], "measured": {}, "warnings": warn}
 
 # ---------------------------------------------------------------- recon.py <part_dir>
-PART_PY = '''# cad/part.py written by recon.py {date}: the topology layout of fea/topo/density.json rebuilt as a {mode} Part with the
-# DFM limits of process "{process}" built into the geometry. The design domain script moved to cad/domain.py (cad/domain.step).
-# Geometry data lives in cad/recon.npz. Knobs (cad/params.json, size.py can drive them):
-{knobs}
-# Each run also writes cad/features.json (the Feature IR of exactly this geometry) and updates ../recon.json.
-import json, os, sys
-P = {params}  # defaults = the current design
-if os.path.exists("params.json"): P.update(json.load(open("params.json")))
-sys.path.insert(0, os.environ.get("DESIGNLOOP_APP", {app!r}))
-from recon import build
-part = build(P)
-'''
-KNOBS = {"profile_2d": "#   iso          density level of the cut contour (lower keeps more material)\n"
-                       "#   web_mm       minimum web between cutouts and to keep/bc/load regions and the edge (never below the DFM min_web_mm)\n"
-                       "#   corner_r_mm  radius of every cutout corner, i.e. every concave material corner (never below the DFM inside_corner_r_mm)",
-         "mesh_3d": "#   smooth       Taubin smoothing iterations of the facet surface"}
-
 SETUP_SKIP = ("mating_parts", "connections")  # other bodies: their STEP files, and so their face ids, do not change with the rebuild
 
 def _is_ids(v): return isinstance(v, list) and all(isinstance(i, int) and not isinstance(i, bool) for i in v)
@@ -572,9 +564,12 @@ def remap_faces(orig, new, needed):  # original face id -> rebuilt face id for e
             if np.linalg.norm(np.array(fn["centroid"], float) - c0) > tol: continue
             if fo["type"] == "Plane" and fo.get("normal") and fn.get("normal") and abs(np.dot(fo["normal"], fn["normal"])) < 0.99: continue
             if fo["area_mm2"] > 0 and not 0.7 <= fn["area_mm2"] / fo["area_mm2"] <= 1.4: continue
-            hits.append(fn["id"])
+            hits.append(fn)
+        if len(hits) > 1:  # e.g. a bore and an arc of the new outline around it: the face that did not change is the one
+            same = [fn for fn in hits if np.abs(np.array(fn["bbox"], float) - np.array(fo["bbox"], float)).max() <= tol / 5 and abs(fn["area_mm2"] - fo["area_mm2"]) <= 0.05 * fo["area_mm2"]]
+            if len(same) == 1: hits = same
         if len(hits) != 1: raise ValueError(f"face {o} ({fo['type']} at {[round(float(v), 2) for v in c0]} mm) matches {len(hits)} face(s) of the rebuilt part")
-        mp[o] = hits[0]
+        mp[o] = hits[0]["id"]
     if len(set(mp.values())) != len(mp): raise ValueError("two original faces match the same rebuilt face")
     return mp
 
@@ -589,13 +584,12 @@ def built_checks(V):  # dfm.check_part violations of the built Part -> per-rule 
     return worst
 
 def fmtv(v): return f"{v:.4g}" if isinstance(v, (int, float)) and not isinstance(v, bool) else str(v)  # report number: 4 significant figures
-TOPO_LAYOUT_LINE = "Topology gives a layout, not a Part: re-model cad/part.py from cad/topo.stl, then run the full engine (and size.py) on it."  # written by topo.py; replaced once recon builds the Part
 
 def run(PD, st):  # st['restore'] is armed once cad/ is about to change; main() calls it on every non-zero exit
     import viz, dfm
     path = lambda *a: os.path.join(PD, *a)
     def log(msg):
-        with open(path("log.jsonl"), "a", encoding="utf-8") as f: f.write(json.dumps({"t": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "step": "recon", "msg": msg}) + "\n")
+        log_line(path("log.jsonl"), "recon", msg)
         print(f"[recon] {msg}", flush=True)
     def die(code, msg): log(msg); sys.exit(code)
     try: S = json.load(open(path("setup.json"), encoding="utf-8"))
@@ -631,7 +625,7 @@ def run(PD, st):  # st['restore'] is armed once cad/ is about to change; main() 
     fresh_domain = os.path.exists(part_py) and "written by recon.py" not in open(part_py, encoding="utf-8", errors="replace").read(400)
     moved = not os.path.exists(path("cad", "domain.py")) or fresh_domain
     snap = {f: (open(path(*f), "rb").read() if os.path.exists(path(*f)) else None) for f in (("cad", "part.py"), ("cad", "params.json"), ("cad", "domain.py"), ("cad", "domain-params.json"),
-                                                                                         ("cad", "domain.step"), ("cad", "recon.npz"), ("recon.json",), ("cad", "features.json"), ("cad", "props.json"), ("cad", "faces.json"), ("cad", "part.step"), ("setup.json",), ("setup-static.json",))}
+                                                                                         ("cad", "domain.step"), ("cad", "recon.npz"), ("recon.json",), ("cad", "features.json"), ("cad", "props.json"), ("cad", "faces.json"), ("cad", "facemap.json"), ("cad", "part.step"), ("setup.json",), ("setup-static.json",))}
     def restore():  # any failure after this point changes nothing: every file recon touches goes back byte for byte (or is removed when it did not exist)
         st["restore"] = None
         for f, b in snap.items():
@@ -778,7 +772,7 @@ def run(PD, st):  # st['restore'] is armed once cad/ is about to change; main() 
     if not keep_p: json.dump(meta["params"], open(pj, "w", encoding="utf-8"), indent=2)  # an earlier recon's (or size.py's) values stay
     open(path("cad", "part.py"), "w", encoding="utf-8").write(PART_PY.format(date=datetime.datetime.now().astimezone().isoformat(timespec="seconds"), mode=mode, process=L["process"],
                                                          knobs=KNOBS[mode], params=json.dumps(meta["params"]), app=HERE))
-    json.dump({"mode": mode, "process": L["process"], "limits": L, "base": meta["base"], "topo_volume_fraction": json.load(open(path("fea", "topo", "topo.json"), encoding="utf-8")).get("volume_fraction") if os.path.exists(path("fea", "topo", "topo.json")) else None},
+    json.dump({"mode": mode, "process": L["process"], "limits": L, "base": meta["base"], "topo_volume_fraction": tj.get("volume_fraction")},
               open(path("recon.json"), "w", encoding="utf-8"), indent=1)
     log(f"{mode}: process {L['process']}, limits web {L.get('min_web_mm')} corner r {L.get('inside_corner_r_mm')} slot {L.get('min_slot_mm')} hole {L.get('min_hole_d_mm')} mm; building cad/part.py")
     # the confirming solve reuses the setup's face ids: they name faces of the original part, so keep that setup and face list before cad/faces.json is rewritten
@@ -798,7 +792,7 @@ def run(PD, st):  # st['restore'] is armed once cad/ is about to change; main() 
         try: mp = remap_faces(SO["faces"], json.load(open(path("cad", "faces.json"), encoding="utf-8")), refs)
         except ValueError as ex_:
             die(5, f"refused: the confirming solve cannot reuse the setup's face ids on the rebuilt part ({ex_}). Re-inspect the rebuilt part (inspect_part), resubmit the setup with its face ids, and do not trust a pass on the old ids. Nothing was changed.")
-        blob = json.dumps(remap_setup(SO["setup"], mp), indent=2).encode("utf-8"); open(path("setup.json"), "wb").write(blob)
+        blob = json.dumps(remap_setup(SO["setup"], mp), indent=2).encode("utf-8"); oskit.save(path("setup.json"), blob)
         SO["remapped_sha"] = hashlib.sha256(blob).hexdigest(); SO["face_map"] = {str(k): int(v) for k, v in mp.items()}  # job_results names the changed ids
         log(f"setup face ids remapped to the rebuilt part: {len(mp)} face(s)" + ("; changed " + ", ".join(f"{k} -> {v}" for k, v in mp.items() if k != v) if any(k != v for k, v in mp.items()) else ", none changed"))
     open(so_p, "w", encoding="utf-8").write(json.dumps(SO, indent=1))
@@ -856,5 +850,5 @@ if __name__ == "__main__":
     except SystemExit: raise
     except Exception:
         msg = "unexpected failure: " + " | ".join(traceback.format_exc().strip().splitlines()[-4:])
-        with open(os.path.join(PD, "log.jsonl"), "a", encoding="utf-8") as f: f.write(json.dumps({"t": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "step": "recon", "msg": msg}) + "\n")
+        log_line(os.path.join(PD, "log.jsonl"), "recon", msg)
         print(f"[recon] {msg}", flush=True); sys.exit(2)

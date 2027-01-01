@@ -1,0 +1,19 @@
+{
+ "analysis": "modal",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 8e-09
+ },
+ "mesh": {
+  "size_mm": 500,
+  "curvature_pts": 0
+ },
+ "regions": {},
+ "bcs": [],
+ "loads": [],
+ "modes": 10,
+ "probes": {}
+}

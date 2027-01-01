@@ -1,0 +1,49 @@
+{
+ "name": "transient-cantilever-step",
+ "type": "transient",
+ "title": "Sudden tip load on a cantilever",
+ "tests": "step response of a continuous body",
+ "analysis": "transient",
+ "needs": [
+  "transient structural analysis"
+ ],
+ "geometry": "200 x 10 x 5 mm, x=0 clamped",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "1 N along z on the tip face from t = 0, no damping",
+ "expected": [
+  {
+   "name": "uz_quarter",
+   "value": 0.13124338893110865,
+   "unit": "mm",
+   "tol_pct": 3,
+   "tol_reason": "mesh, time step and higher modes",
+   "at": {
+    "probe": "uz_quarter"
+   },
+   "where": "uz of the tip face at T1/4 (2.453 ms)"
+  },
+  {
+   "name": "uz_half",
+   "value": 0.2500312055360965,
+   "unit": "mm",
+   "tol_pct": 2,
+   "tol_reason": "mesh and time step",
+   "at": {
+    "probe": "uz_half"
+   },
+   "where": "uz of the tip face at T1/2 (4.906 ms)"
+  }
+ ],
+ "source": {
+  "ref": "Euler-Bernoulli modal superposition (Blevins table 8-1 mode shapes)"
+ },
+ "independent": "beam FE, Newmark integration",
+ "limits": "Time step T1/200; higher modes add 3 % ripple and a damping integrator removes part of it. 4 mm tets.",
+ "independent_tol_pct": 1.5
+}

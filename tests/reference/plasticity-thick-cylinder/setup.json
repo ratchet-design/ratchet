@@ -1,0 +1,138 @@
+{
+ "analysis": "static",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 250,
+  "density_t_mm3": 7.85e-09,
+  "plastic_curve": [
+   [
+    250,
+    0
+   ]
+  ]
+ },
+ "mesh": {
+  "size_mm": 2.5
+ },
+ "nonlinear": {
+  "plasticity": true
+ },
+ "regions": {
+  "X0": {
+   "plane": {
+    "axis": "x",
+    "at": 0
+   }
+  },
+  "Y0": {
+   "plane": {
+    "axis": "y",
+    "at": 0
+   }
+  },
+  "Z": {
+   "or": [
+    {
+     "plane": {
+      "axis": "z",
+      "at": 0
+     }
+    },
+    {
+     "plane": {
+      "axis": "z",
+      "at": 5
+     }
+    }
+   ]
+  },
+  "BORE": {
+   "cylinder": {
+    "center": [
+     0,
+     0,
+     0
+    ],
+    "axis": "z",
+    "radius": 20
+   }
+  },
+  "OD": {
+   "cylinder": {
+    "center": [
+     0,
+     0,
+     0
+    ],
+    "axis": "z",
+    "radius": 40
+   }
+  },
+  "IN": {
+   "and": [
+    "Y0",
+    "BORE"
+   ]
+  },
+  "OUT": {
+   "and": [
+    "Y0",
+    "OD"
+   ]
+  }
+ },
+ "bcs": [
+  {
+   "region": "X0",
+   "dofs": [
+    1
+   ]
+  },
+  {
+   "region": "Y0",
+   "dofs": [
+    2
+   ]
+  },
+  {
+   "region": "Z",
+   "dofs": [
+    3
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "name": "s1",
+   "loads": [
+    {
+     "type": "pressure",
+     "region": "BORE",
+     "p_MPa": 150
+    }
+   ]
+  }
+ ],
+ "probes": {
+  "ur_outer": {
+   "region": "OUT",
+   "field": "U",
+   "comp": "ux",
+   "reduce": "mean"
+  },
+  "hoop_outer": {
+   "region": "OUT",
+   "field": "S",
+   "comp": "syy",
+   "reduce": "mean"
+  },
+  "hoop_inner": {
+   "region": "IN",
+   "field": "S",
+   "comp": "syy",
+   "reduce": "mean"
+  }
+ }
+}

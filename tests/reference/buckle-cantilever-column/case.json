@@ -1,0 +1,35 @@
+{
+ "name": "buckle-cantilever-column",
+ "type": "buckling",
+ "title": "Euler column, clamped-free",
+ "tests": "linear buckling of a slender column",
+ "analysis": "buckle",
+ "needs": [],
+ "geometry": "200 x 10 x 5 mm, x=0 clamped",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "1000 N compression spread over the free end",
+ "expected": [
+  {
+   "name": "bf1",
+   "value": 1.285104739725177,
+   "unit": "-",
+   "tol_pct": 2,
+   "tol_reason": "beam theory and mesh",
+   "at": {
+    "probe": "bf1"
+   },
+   "where": "first buckling load factor (engine probe bf1)"
+  }
+ ],
+ "source": {
+  "ref": "Euler: P = pi^2 E I / (4 L^2)"
+ },
+ "independent": "beam FE eigenvalue with geometric stiffness",
+ "limits": "Solid clamp and shear move it < 1 %. 4 mm tets."
+}

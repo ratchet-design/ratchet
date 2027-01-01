@@ -1,0 +1,55 @@
+{
+ "name": "post-on-bolts",
+ "order": 7,
+ "title": "Post held by bolts or by a weld",
+ "text": [
+  "A steel post, 40 x 40 x 100 mm, pulled up with 5,000 N and sideways with 2,000 N at its top.",
+  "Would four M8 bolts hold its foot, or a 3 mm weld around it? Hand formulas judge both with the solved forces."
+ ],
+ "analysis": "static",
+ "material": "A36 steel",
+ "answers": [
+  {
+   "what": "Pull on the worst bolt",
+   "value": 4583.33,
+   "kind": "force",
+   "at": {
+    "result": [
+     "joints",
+     "bolts",
+     0,
+     "worst",
+     "tension_N"
+    ]
+   }
+  },
+  {
+   "what": "Shear on a bolt",
+   "value": 500.0,
+   "kind": "force",
+   "at": {
+    "result": [
+     "joints",
+     "bolts",
+     0,
+     "worst",
+     "shear_N"
+    ]
+   }
+  },
+  {
+   "what": "Stress in the weld",
+   "value": 41.8731,
+   "kind": "stress",
+   "at": {
+    "result": [
+     "joints",
+     "welds",
+     0,
+     "stress_MPa"
+    ]
+   }
+  }
+ ],
+ "source": "Statics of a rigid foot: F/4 + M r/(sum r^2) on a bolt, F/A + M c/I on the throat of the weld (Shigley ch. 8 and 9)"
+}

@@ -1,0 +1,55 @@
+{
+ "name": "plasticity-autofrettage",
+ "type": "plasticity",
+ "title": "Residual stress after unloading a yielded cylinder (autofrettage)",
+ "tests": "unloading leaves compression at the bore",
+ "analysis": "static",
+ "needs": [
+  "plasticity"
+ ],
+ "geometry": "quarter ring a=20, b=40, 5 mm slice in plane strain",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 250,
+  "density_t_mm3": 7.85e-09,
+  "plastic_curve": [
+   [
+    250,
+    0
+   ]
+  ]
+ },
+ "loads": "150 MPa in the bore, then removed",
+ "expected": [
+  {
+   "name": "hoop_residual",
+   "value": -111.3266383558816,
+   "unit": "MPa",
+   "tol_pct": 8.0,
+   "tol_reason": "difference of the loaded stress and the elastic unloading, at the surface",
+   "at": {
+    "probe": "hoop_residual"
+   },
+   "where": "hoop stress at the bore after unloading"
+  },
+  {
+   "name": "ur_residual",
+   "value": 0.0017935161901269476,
+   "unit": "mm",
+   "tol_pct": 5.0,
+   "tol_reason": "small difference of two displacements",
+   "at": {
+    "probe": "ur_residual"
+   },
+   "where": "radial movement left at the outer wall"
+  }
+ ],
+ "source": {
+  "ref": "Hill, The Mathematical Theory of Plasticity (1950), ch. 5; Nadai's von Mises plane-strain solution with plastic zone radius c"
+ },
+ "independent": "Nadai loading minus Lame unloading",
+ "limits": "No reverse yield at this pressure. The residual is a difference of two numbers, so its tolerance is wider.",
+ "independent_tol_pct": 2.0
+}

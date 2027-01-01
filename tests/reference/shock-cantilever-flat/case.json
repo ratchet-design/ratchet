@@ -1,0 +1,49 @@
+{
+ "name": "shock-cantilever-flat",
+ "type": "shock",
+ "title": "Cantilever under a flat 10 g spectrum",
+ "tests": "modal combination (srss) over several modes",
+ "analysis": "shock",
+ "needs": [
+  "response spectrum (shock) analysis"
+ ],
+ "geometry": "200 x 10 x 5 mm, x=0 clamped",
+ "material": {
+  "name": "steel",
+  "E_MPa": 200000,
+  "nu": 0.3,
+  "yield_MPa": 350,
+  "density_t_mm3": 7.85e-09
+ },
+ "loads": "flat 10 g spectrum from 20 to 5000 Hz along z, srss, damping 0.02",
+ "expected": [
+  {
+   "name": "uz_tip",
+   "value": 0.3744991141051577,
+   "unit": "mm",
+   "tol_pct": 2,
+   "tol_reason": "mesh and beam theory",
+   "at": {
+    "probe": "uz_tip"
+   },
+   "where": "peak relative uz of the tip face"
+  },
+  {
+   "name": "sxx_20",
+   "value": 14.21371227937164,
+   "unit": "MPa",
+   "tol_pct": 3,
+   "tol_reason": "surface stress on tets",
+   "at": {
+    "probe": "sxx_20"
+   },
+   "where": "mean sxx on the top face at x=20"
+  }
+ ],
+ "source": {
+  "ref": "Euler-Bernoulli modal superposition (Blevins table 8-1 mode shapes), srss"
+ },
+ "independent": "beam FE modes and participation",
+ "limits": "Modes are far apart, so srss and cqc agree. Stress is read 20 mm from the clamp, away from its singularity. 4 mm tets.",
+ "independent_tol_pct": 1.5
+}

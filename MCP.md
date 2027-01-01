@@ -1,109 +1,315 @@
-# Connecting an AI client to Ratchet
+# Connecting your AI to Ratchet
 
-Ratchet runs on your own PC. Its MCP server is a local process: the AI client you already use (Claude Code, Claude Desktop, Codex or Antigravity) starts or reaches it, and the server never leaves your machine. There are no accounts and no sign-in. The HTTP server binds 127.0.0.1 only and refuses a foreign `Host` or `Origin` header.
+The AI client you already use calls Ratchet's tools on your own PC. No account with Ratchet, no API key: the AI runs under your own plan, and your PC solves. Results are a screening estimate, not a certification, and not for safety-critical parts.
 
-The AI is your own subscription or licence. Ratchet has no AI of its own.
+| Client | Fastest way | By hand | State |
+|---|---|---|---|
+| [Claude Desktop](#claude-desktop) | **Connect your AI to Ratchet**, or `ratchet.mcpb` | `claude_desktop_config.json` | supported |
+| [Claude Code](#claude-code) | **Connect your AI to Ratchet**, or one command | `.mcp.json` | supported |
+| [Codex](#codex) | **Connect your AI to Ratchet**, or one command | `~/.codex/config.toml` | from its documentation, not tried |
+| [Antigravity](#antigravity) | **Connect your AI to Ratchet** | `mcp_config.json` | from its documentation, not tried |
+| [Cursor, now Grok Build](#cursor) | **Connect your AI to Ratchet** | `~/.cursor/mcp.json` | from its documentation, not tried |
+| [VS Code, GitHub Copilot](#vs-code-and-github-copilot) | **Connect your AI to Ratchet** | `~/.copilot/mcp-config.json` | from its documentation, not tried |
+| [Windsurf (now Devin Desktop), Cline, others](#windsurf-cline-and-other-clients) | the HTTP address | the same | from their documentation, not tried |
 
-## Two transports
+"Not tried" means the entry follows the client's own documentation (read on 2026-12-29) but was not run in the real program. Claude.ai custom connectors and ChatGPT on the web cannot reach a server on your PC.
 
-| Transport | Address | Use it for |
+What to ask once it is connected: [docs/workflows.md](docs/workflows.md).
+
+## Built-in Ratchet AI (Coming Soon)
+
+Not in 1.0. You bring your own AI over MCP, as this page describes.
+
+## Installed app: one click
+
+Start **Connect your AI to Ratchet** (Start menu on Windows, applications menu on Linux) and click Claude Desktop, Claude Code, Codex, Cursor, VS Code or Antigravity. It adds one `ratchet` entry to that client's settings, keeps the others and saves a copy of the file first. Restart the client. For any other MCP app, **Copy settings** gives the entry to paste.
+
+The client then starts Ratchet's MCP server by itself, so Ratchet need not be open. Open it when you want to see the part.
+
+The page can also run Claude Code or Codex itself: open a part, then **Your AI**, **Run in terminal**. This works only in Ratchet's own window. The commands and the first message for your client are in **Settings**, **Your AI**.
+
+From source, the same tool works in a terminal, in the Ratchet folder:
+
+    pixi run python connect_ai.py                       # the window
+    pixi run python connect_ai.py list                  # connected, other, off or missing for each client
+    pixi run python connect_ai.py add claude-code       # or claude-desktop, codex, cursor, vscode, antigravity, --all
+    pixi run python connect_ai.py remove claude-code
+    pixi run python connect_ai.py show                  # the entry to paste into any other MCP app
+
+`other` means a `ratchet` entry exists but points to something else than this copy. `missing` means the client was not found.
+
+## Two ways to connect by hand
+
+| Transport | Entry | Who starts the server |
 |---|---|---|
-| Streamable HTTP | `http://127.0.0.1:8081/mcp` | Claude Code, Codex, Antigravity. Start the server first and keep it running. |
-| stdio | the server is started by the client | Claude Desktop, which starts MCP servers itself. |
+| Streamable HTTP | `http://127.0.0.1:8081/mcp` | you: open Ratchet first and keep it open |
+| stdio | a program and its arguments | the client |
 
-Start everything from the repository folder (see [README.md](README.md) for `pixi install`):
+HTTP is the shorter entry and is the same on every PC. Use stdio when the client takes no address, or when you do not want to open Ratchet first. Both use the same parts.
 
-    pixi run start
+From source, `pixi run start` opens the page and the HTTP server, and `pixi run python mcp_server.py` the HTTP server alone. `MCP_PORT` changes the port 8081 and `PORT` the page's 8080, as a variable or in `.env` ([settings](docs/reference.md#where-data-lives)).
 
-This runs the MCP server on port 8081 (`MCP_PORT` changes it) and the local web console on http://localhost:8080 (`PORT` changes it), and opens your browser. `pixi run start` and the stdio server read these from a `.env` file (see `.env.example`). When you start a server on its own, it ignores `.env`, so set `MCP_PORT` or `PORT` as a real environment variable. To start only the MCP server:
+### The stdio command
 
-    pixi run python mcp_server.py
+There is no `ratchet` command on the PATH. Use full paths, and replace `<you>` with your user name:
 
-Parts are shared between the console and the MCP server, through `RATCHET_HOME` (default `~/RatchetDesign`, see [CONTRACT.md](CONTRACT.md)).
+| Ratchet from | `command` | `args` |
+|---|---|---|
+| Windows installer | `C:/Users/<you>/AppData/Local/Programs/Ratchet/app/.pixi/envs/default/python.exe` | `C:/Users/<you>/AppData/Local/Programs/Ratchet/app/mcp_server.py`, `--stdio` |
+| Linux installer | `/home/<you>/.local/share/ratchet/current/env/.pixi/envs/default/bin/python` | `/home/<you>/.local/share/ratchet/current/app/mcp_server.py`, `--stdio` |
+| source | `pixi` | `run`, `--manifest-path`, `<path to ratchet>/pixi.toml`, `mcp-stdio` |
 
-## Claude Code
-
-Start `pixi run python mcp_server.py` first, then:
-
-    claude mcp add --transport http ratchet http://127.0.0.1:8081/mcp
-
-Run `/mcp` inside Claude Code to check that `ratchet` is connected.
+In JSON write `/` or `\\` in Windows paths, never a single `\`. If the client cannot find `pixi`, put its full path in `command`.
 
 ## Claude Desktop
 
-Claude Desktop starts the server over stdio, so you do not run the HTTP server for it. Edit the Claude Desktop config file (Settings > Developer > Edit Config) and add the server. The file is `%APPDATA%\Claude\claude_desktop_config.json` on Windows and `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS. Use the absolute path to `pixi.toml` (on macOS or Linux, for example `/home/you/ratchet/pixi.toml`). Claude Desktop may not find `pixi` on its PATH; if it does not start the server, put the full path to the pixi program in `"command"`.
+**With the bundle.** Download `ratchet.mcpb` from the [latest release](https://github.com/ratchet-design/ratchet/releases/latest) and open it with Claude Desktop. The bundle is only a connector to `http://127.0.0.1:8081/mcp`: Ratchet must be installed and open. When it is not, each call returns the install and start steps. If you changed the port, set **Ratchet MCP port** in the extension's settings.
+
+**With the config file.** Settings > Developer > Edit Config opens it:
+
+- Windows: `%APPDATA%\Claude\claude_desktop_config.json`. The Microsoft Store build keeps it in `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude\`.
+- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- Linux: `~/.config/Claude/claude_desktop_config.json`
+
+Installed on Windows:
+
+```json
+{
+  "mcpServers": {
+    "ratchet": {
+      "command": "C:/Users/<you>/AppData/Local/Programs/Ratchet/app/.pixi/envs/default/python.exe",
+      "args": ["C:/Users/<you>/AppData/Local/Programs/Ratchet/app/mcp_server.py", "--stdio"]
+    }
+  }
+}
+```
+
+From source, on any system:
 
 ```json
 {
   "mcpServers": {
     "ratchet": {
       "command": "pixi",
-      "args": ["run", "--manifest-path", "C:/path/to/ratchet/pixi.toml", "python", "mcp_server.py", "--stdio"]
+      "args": ["run", "--manifest-path", "C:/path/to/ratchet/pixi.toml", "mcp-stdio"]
     }
   }
 }
 ```
 
-Restart Claude Desktop after saving. The `mcp-stdio` pixi task runs the same command, so `"args": ["run", "--manifest-path", "C:/path/to/ratchet/pixi.toml", "mcp-stdio"]` works too.
+Quit Claude Desktop completely and start it again. Use the bundle or the config file, not both, or every tool is there twice.
+
+## Claude Code
+
+With Ratchet open:
+
+    claude mcp add --scope user --transport http ratchet http://127.0.0.1:8081/mcp
+
+`--scope user` makes it available in every folder. For one project, put this in `.mcp.json` in the project's top folder, or run the command with `--scope project`, which writes it:
+
+```json
+{
+  "mcpServers": {
+    "ratchet": { "type": "http", "url": "http://127.0.0.1:8081/mcp" }
+  }
+}
+```
+
+Claude Code asks once before it uses a server from a project's `.mcp.json`. Check with `claude mcp get ratchet`, or `/mcp` inside Claude Code.
 
 ## Codex
 
-In `~/.codex/config.toml`:
+With Ratchet open:
+
+    codex mcp add ratchet --url http://127.0.0.1:8081/mcp
+
+or in `~/.codex/config.toml`, which the Codex command line, its editor extension and the ChatGPT desktop app share:
 
 ```toml
 [mcp_servers.ratchet]
 url = "http://127.0.0.1:8081/mcp"
 ```
 
-Start `pixi run python mcp_server.py` before Codex starts.
+With stdio, give the server more than the 10 seconds Codex waits by default; the first start can take longer:
+
+```toml
+[mcp_servers.ratchet]
+command = "pixi"
+args = ["run", "--manifest-path", "C:/path/to/ratchet/pixi.toml", "mcp-stdio"]
+startup_timeout_sec = 60
+```
+
+Check with `codex mcp list`, or `/mcp` inside Codex.
+
+## Cursor
+
+Cursor is now called Grok Build. **Connect your AI to Ratchet** writes the stdio entry to `~/.cursor/mcp.json`. By hand, with Ratchet open, in `.cursor/mcp.json` of a project, or in `~/.cursor/mcp.json` for all projects:
+
+```json
+{
+  "mcpServers": {
+    "ratchet": { "url": "http://127.0.0.1:8081/mcp" }
+  }
+}
+```
+
+Then open **Customize** in the sidebar: `ratchet` must be there and switched on.
+
+The Ratchet folder is also a Cursor plugin (`.cursor-plugin/plugin.json`, which loads `mcp.json` with the same address). To use it that way, copy `.cursor-plugin/` and `mcp.json` into `~/.cursor/plugins/local/ratchet/` and reload the window. Use one of the two ways, not both.
+
+## VS Code and GitHub Copilot
+
+**Connect your AI to Ratchet** writes the stdio entry to `~/.copilot/mcp-config.json`. VS Code and the Copilot command line both read it, in every workspace. By hand, with Ratchet open, in the same file:
+
+```json
+{
+  "mcpServers": {
+    "ratchet": { "type": "http", "url": "http://127.0.0.1:8081/mcp", "tools": ["*"] }
+  }
+}
+```
+
+For one project only, put the same entry in `.mcp.json` in its top folder. Older versions of VS Code read `.vscode/mcp.json` instead, where the top key is `servers`, not `mcpServers`:
+
+```json
+{
+  "servers": {
+    "ratchet": { "type": "http", "url": "http://127.0.0.1:8081/mcp" }
+  }
+}
+```
+
+Check with **MCP: List Servers** in the Command Palette.
 
 ## Antigravity
 
-In Antigravity's `mcp_config.json` (open it from the MCP settings of the agent panel):
+With Ratchet open, in `~/.gemini/config/mcp_config.json` for all projects, or `.agents/mcp_config.json` in one. The key is `serverUrl`:
 
 ```json
-{ "mcpServers": { "ratchet": { "serverUrl": "http://127.0.0.1:8081/mcp" } } }
+{
+  "mcpServers": {
+    "ratchet": { "serverUrl": "http://127.0.0.1:8081/mcp" }
+  }
+}
 ```
 
-Start `pixi run python mcp_server.py` before Antigravity connects.
+Check with `agy mcp list`, or `/mcp` inside the Antigravity command line.
 
-## CAD bridges
+## Windsurf, Cline and other clients
 
-- SOLIDWORKS (Windows): `bridge/README.md`. The bridge uploads the open part to the server you configure (`FEA_SERVER_URL`, default `http://127.0.0.1:8081`).
-- Onshape: `bridge-onshape/README.md`. Same four tools, with your own Onshape API keys kept on your PC. It needs Node, which pixi supplies; the README gives the launch command.
+**Windsurf** is now called Devin Desktop. With Ratchet open:
 
-## Tools
+    devin mcp add -s user ratchet http://127.0.0.1:8081/mcp
 
-The server exposes these tools (`mcp_server.py` header and decorators):
+or in `%APPDATA%\devin\mcp_config.json` (Linux: `~/.config/devin/mcp_config.json`):
 
-- Setup and upload: `get_workflow`, `status`, `get_setup`, `create_upload`, `import_step(path)`, `add_mating_part`, `inspect_part`.
-- Runs: `submit_job`, `job_status`, `job_results`, `cancel_job`, `list_parts`, `solve_frame`.
-- Design aids: `optimize_topology`, `check_dfm`, `export_part`, `manufacturing_options(part_id)`, `list_materials`.
-- Questions and notes: `ask_question`, `record_answer`, `get_answers`, `get_notes`, `reply_to_note`, `set_status`.
-- Concepts: `show_concepts(part_id, concepts)` draws each concept sketch (SVG, up to 200 KB, 1 to 8 concepts) to a PNG in the part's `concepts/` folder and returns the pictures for the chat.
+```json
+{
+  "mcpServers": {
+    "ratchet": { "url": "http://127.0.0.1:8081/mcp", "transport": "http" }
+  }
+}
+```
 
-`import_step(path)` reads a STEP file from a path on your PC. `create_upload` returns a one-time PUT link (valid 1 hour, 50 MB maximum) for the CAD bridges.
+**Cline.** MCP Servers > Configure > Configure MCP Servers, or `~/.cline/data/settings/cline_mcp_settings.json` for its command line. Keep `type`: without it Cline uses the older SSE transport, which Ratchet does not have.
+
+```json
+{
+  "mcpServers": {
+    "ratchet": { "type": "streamableHttp", "url": "http://127.0.0.1:8081/mcp" }
+  }
+}
+```
+
+**Any other client.** Give it one of these:
+
+- **HTTP:** transport "Streamable HTTP", address `http://127.0.0.1:8081/mcp`, no sign-in, no headers. Use `127.0.0.1` as written: the server refuses a foreign `Host` or `Origin` header.
+- **stdio:** the program and arguments from [the table above](#the-stdio-command), or the text that `pixi run python connect_ai.py show` prints.
+
+The client must run on the same PC as Ratchet. One in a remote container or in the cloud cannot reach it.
+
+## Check that it works
+
+1. **Ratchet itself.** From source: `pixi run check` prints `imports ok`, and `pixi run python ratchet.py --check` starts both servers on free ports, tests them and ends with `Ratchet starts.` Installed: open Ratchet and see the page.
+2. **The entry.** `pixi run python connect_ai.py list`, or the check named under your client.
+3. **The tools.** Ask your AI:
+
+   > Call Ratchet's `status` tool and tell me the version and the parts folder.
+
+   It answers with both. The client lists 38 tools, among them `get_workflow`, `import_step` and `submit_job`.
+4. **A first part.** Ask with your own path to the Ratchet folder:
+
+   > Analyse the sample part at `<path to Ratchet>/console/static/sample-block.step`. Material 6061-T6. Hold the end face at x = 0 (face 1) fixed. Put a 100 N load pointing down (-z) on the other end face, at x = 200 (face 2). I need a safety factor of 2.0 or better.
+
+| What you see | What to do |
+|---|---|
+| Connection refused, or `ratchet` is red | With an HTTP entry Ratchet must be open before the client starts. Open it, then reconnect or restart the client |
+| No `ratchet` in the client | Restart the client completely. Check that the file is valid JSON: a missing comma hides every server |
+| `Port 8081 is already in use` (or 8080) | Another Ratchet or another program has it. Close it, or set `MCP_PORT` or `PORT`, and use the new port in the entry |
+| The server is not found over stdio | Use full paths, with `/` on Windows. Run the same command in a terminal: it must wait without an error |
+| The server takes too long over stdio | Raise the client's start time limit, or use HTTP |
+| Other parts than on the page | A client passes on few of your variables. Put `RATCHET_HOME` or `PARTS_DIR` into the entry's `env`, or `RATCHET_HOME` into `.env` |
+| Every tool twice | Two entries, for example the bundle and the config file. Remove one |
+| "Refused: this server only answers requests from this computer." | Use `http://127.0.0.1:8081/mcp` exactly |
+
+More: [troubleshooting](docs/reference.md#troubleshooting).
+
+## What leaves your PC
+
+The server listens on 127.0.0.1 only. Your STEP files and results stay on your PC. What the AI reads through Ratchet (face list, pictures, setup, results) goes to its provider, as anything in your chat does.
 
 ## Use it
 
-Say: **analyse my bracket**.
+Say **analyse my bracket** and give the STEP or IGES file.
 
-1. The assistant calls `get_workflow` and learns the steps.
-2. Give it the STEP file: `import_step(path)` reads it from disk. The assistant can also call `create_upload` when a bridge sends the file.
-3. `inspect_part` lists the faces with ids and areas and returns a labelled picture, so the assistant can name regions (mounting holes, load face).
-4. The assistant proposes material, supports, loads and mesh size and asks you to confirm. Decisions go on record as Questions (`ask_question`). The assistant asks each one in this chat, with the options and its recommendation; you answer here, and it records your choice with `record_answer`. If you change your mind, say so in the chat: the assistant calls `record_answer` with `replace=true`, which reopens the newest answer and records the new one. The console shows Questions read-only. Before a design is chosen, the assistant can show concept sketches in the chat (`show_concepts`), then asks which one to build.
-5. `submit_job` starts the run. One analysis per part: a static run and a modal (vibration) run are separate parts. A second `submit_job` on the same part replaces that part's earlier result, and it is refused while a job for the part is queued or running. `job_status` reports queued, running, done or failed, with a percent and the step (mesh, solve, results) while it runs. `cancel_job` stops a run.
-6. `job_results` returns the safety factor, convergence, equilibrium check, pictures and a link to the 3D viewer in the console.
-7. Other bodies the part touches (a bolted plate, a pin, a housing): `add_mating_part(part_id, NAME)` adds one per body (NAME in capitals, up to 5 per part). Export each mating part from the assembly in place, in the same frame as the part, or the interfaces will not line up. In the setup, `connections` says how they touch: `bonded` is glued, `contact` presses but can open and slide, `bolt` is a preloaded bolt clamping the bodies, `pin` is a pin through aligned holes carrying shear. Contact, bolt and pin are static only. Mating parts get no safety factor; the result's safety factor is for the main part only.
-8. After a finished static job: `optimize_topology(part_id, topology, process)` runs topology optimisation, a manufacturable rebuild, a confirming solve, a DFM check and export as one background job. `job_status` shows the stage. `check_dfm(part_id, process)` checks the geometry against a manufacturing process. `export_part(part_id, targets)` writes the CAD files (STEP, IGES, STL, 3MF, BREP, and rebuild scripts for Fusion, Onshape, SOLIDWORKS and FreeCAD).
-9. Where to make it: `manufacturing_options(part_id)` lists the processes that fit the part, the vendors that make it, and the disclosure line. Vendor links are `https://ratchetdesign.com/go/<vendor>?process=<slug>`; see [README.md](README.md#manufacturing-referrals).
-10. Materials: `list_materials` returns the library with the source of each number. `"material": {"name": "6061-T6"}` in a setup fills the numbers; numbers you give win. Some values are marked not fully verified, and printed values change with printer and settings.
-11. 3D-printed parts: add `"fdm": {"build_dir": [0, 0, 1], "sf_required": 1.5}` to a static setup. The result then shows the safety factor across the layers and which print direction is strongest.
-12. Tube frames and trusses: `create_upload(name)` gives a part_id, then `solve_frame(name, setup, part_id=part_id)`. Give nodes, sections (tube, box, rect, circ), members, supports and loads. It returns member forces, stresses, yield and buckling safety factors, reactions and a picture. Beam theory only: joints, welds and local tube-wall buckling are not checked.
-13. Thin sheet metal: add `"shell": {"faces": [...], "thickness_mm": t}` to a static setup. It solves with shell elements. Static only.
+1. **Rules.** The AI calls `get_workflow` for the steps and the setup format. For anything but a plain static analysis it reads that chapter too.
+2. **File.** `import_step(path)` reads it from your disk and lists its faces at once. `create_upload` gives a link that works once, for 1 hour and up to 50 MB; the CAD bridges use it.
+3. **Faces.** `inspect_part` lists them with ids and areas and returns a labelled picture.
+4. **Setup.** The AI proposes material, supports, loads and mesh size and asks you in the chat. Your answers are kept as Questions; while the part's page is open you answer there with a click. To change your mind, say so: `record_answer` with `replace=true` reopens the newest answer.
+5. **Check.** `submit_job` starts it, `job_status` reports it, `cancel_job` stops it. A new job replaces the part's earlier result, and is refused while one is queued or running. One analysis per part: a static and a vibration check of the same shape are separate parts.
+6. **Results.** `job_results` returns the safety factor, convergence, equilibrium check, pictures and a link to the part's page.
 
-Results are a screening estimate, not a certification. Setup strings that start with `=` are refused over MCP.
+Prompts to copy for design loops, assemblies, heat, vibration and more: [docs/workflows.md](docs/workflows.md).
+
+## Who may change what
+
+- **Dimensions and direct edits** (`update_part`, `edit_step`): the AI does not ask first. You see each change with its reason and can undo it.
+- **CAD scripts:** a script is a program that runs on your PC with your rights. Ratchet refuses scripts that import anything but build123d and math modules or that read, write or start something, but this is a check of the text, not a locked room. The first script of a part therefore waits for your yes, on the open page or in the chat. Later versions for the same part run without asking.
+- **Loads, supports, material and limits** (such as the needed safety factor)**:** a change of a saved setup waits for you. With the part's page open, only your click there counts. With no page open, the AI asks in the chat and sends the change again with `confirm`; the log marks it as confirmed in the chat.
+- Every tool reply about a part ends with what you changed on it since the AI's last call.
+
+## More than one body, and other work
+
+- **Several bodies:** put all solids in one STEP file, or add up to 5 files with `add_mating_part(part_id, NAME)` (NAME in capitals). Export each in place, in the same frame as the part, or the faces will not line up.
+- **Joints between them** (`connections`): `bonded` is glued, `contact` presses but can open and slide, `bolt` is preloaded and clamps, `pin` goes through aligned holes and carries shear. For vibration and motion over time a `preload` step closes contact, bolts and pins first; buckling takes none of them. Each body can have its own `criteria`, and then gets its own safety factor.
+- **Bolts and fillet welds that hold the part** (`"bolts"`, `"welds"` in a static setup): load on the bolt, tension and shear together, separation, slip, and stress in the weld throat. The formulas and assumptions are in the result. Bearing at the hole, thread stripping, prying and fatigue are not checked.
+- **Lighter part,** after a finished static job: `optimize_size` changes the dimensions. `optimize_topology` removes material, rebuilds a part that can be made, solves it again, checks it for the process and exports it.
+- **Making it:** `check_dfm` checks the shape against a process. `export_part` writes STEP, IGES, STL, 3MF, BREP, a drawing (PDF, DXF) and rebuild scripts for Fusion, Onshape, SOLIDWORKS and FreeCAD. `manufacturing_options` lists processes and vendors with the [referral disclosure](README.md#manufacturing-referrals).
+- **Materials:** `"material": {"name": "6061-T6"}` fills the numbers from the library; numbers you give win. Some values are marked not fully verified, and printed values change with printer and settings. `save_material` and `delete_material` first show what they would do and act only with `confirmed=true`. Parts that use a material keep the numbers they were given. A brittle one (`"brittle": true` with `Sut_MPa` and `Suc_MPa`, or cast iron from the library) is judged by its largest tension and compression, not by yield.
+- **3D-printed parts:** `"fdm": {"build_dir": [0, 0, 1], "sf_required": 1.5}` in a static setup adds the safety factor across the layers and the strongest print direction.
+- **Thin sheet:** `"shell": {"faces": [...], "thickness_mm": t}`, for static, natural frequencies and buckling.
+- **Tube frames and trusses:** `create_upload(name)` gives a part_id, then `solve_frame(name, setup, part_id=part_id)`. Beam theory only: joints, welds and local tube-wall buckling are not checked.
+- **All other analyses:** ask for them by name. [docs/analyses.md](docs/analyses.md) says what each one takes, gives and leaves out; [CONTRACT.md](CONTRACT.md) has the setup keys. Setup strings that start with `=` are refused over MCP.
+
+## Tools
+
+- **Setup:** `get_workflow` (and `get_workflow("heat")` or 15 other chapters), `status`, `list_parts`, `get_setup`, `create_upload`, `import_step`, `add_mating_part`, `inspect_part`, `get_dimensions`, `list_materials`, `save_material`, `delete_material`
+- **Shape:** `edit_step` (move a flat face, change a round hole or the radius of a rounded edge), `create_part` (a new part from a build123d script), `rebuild_part` (an uploaded part as a script; taken only when volume, bounding box and faces match), `update_part` (a new dimension or STEP file, with a stress preview in seconds)
+- **Checks:** `submit_job`, `job_status`, `job_results`, `cancel_job`, `solve_frame`, `hand_calc`, `optimize_size`, `optimize_topology`, `split_assembly` (each part of a solved assembly becomes a part of its own that keeps the joint forces, ready to be optimized alone)
+- **Making and files:** `get_dfm_rules`, `check_dfm`, `export_part`, `export_results` (solver input, ParaView file, CSV tables), `manufacturing_options`
+- **Talking to you:** `ask_question`, `record_answer`, `get_answers`, `get_notes`, `reply_to_note`, `mark_face`, `set_status`, `show_concepts` (1 to 8 sketches, SVG up to 200 KB each)
+- **Prompts:** `design_part(description, process, material)`, `analyse_part(part_id, goal)`, `dfm_audit(part_id, process)`, `assembly_check(part_id, goal)`, `topology_optimization(part_id, process, volume_fraction)`, `multiphysics_check(part_id, concern)`, `design_iteration(part_id, target)`
+- **Resources:** `ratchet://guide/{chapter}` (one chapter of the setup guide, as `get_workflow` gives it), `ratchet://dfm/index`, `ratchet://dfm/{process}`, `ratchet://workflow/design-loop`, `ratchet://examples/index`, `ratchet://examples/{name}` (4 checked `setup.json` templates)
+
+## CAD bridges
+
+They let the AI read and change the part open in your CAD program.
+
+- [bridge/README.md](bridge/README.md): SOLIDWORKS on Windows, tried on SOLIDWORKS 2026.
+- [bridge-onshape/README.md](bridge-onshape/README.md): Onshape, built, not tried on a real account. Your API keys stay on your PC; a free Onshape account can make documents public.
 
 ## MCP Registry and the .mcpb bundle
 
-Ratchet is listed in the official MCP Registry as `io.github.ratchet-design/ratchet` (see `server.json`). The listed package is `ratchet.mcpb`, attached to the GitHub Release. It is only a connector (source in `mcpb/`): a dependency-free Node bridge from stdio to the local server at `http://127.0.0.1:8081/mcp`. The free Ratchet app must still be installed and running (`pixi run start`); when it is not, the bridge lists the tools and each call returns the install and start steps. Rebuild with `npx @anthropic-ai/mcpb pack mcpb ratchet.mcpb`, then put the file's sha256 in `server.json` (`fileSha256`). Test the bridge with `node mcpb/test/test_bridge.mjs`.
+Ratchet is in the official MCP Registry as `io.github.ratchet-design/ratchet` (`server.json`). The listed package is `ratchet.mcpb`, the bundle for [Claude Desktop](#claude-desktop) (source in `mcpb/`).
+
+Rebuild it with `npx @anthropic-ai/mcpb pack mcpb ratchet.mcpb`, then put the file's sha256 in `server.json` (`fileSha256`). Test it with `node mcpb/test/test_bridge.mjs`.
