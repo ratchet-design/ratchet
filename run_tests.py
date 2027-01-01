@@ -226,7 +226,8 @@ def main():
             status = "FAIL"
         if status == "FAIL":
             with say:
-                print(f"{label} failed:\n" + "\n".join(output.strip().splitlines()[-TAIL_LINES:]), flush=True)
+                lines = output.strip().splitlines(); early = [x[:600] for x in lines[:-TAIL_LINES] if x.startswith("FAIL")]
+                print(f"{label} failed:\n" + "\n".join(early + lines[-TAIL_LINES:]), flush=True)
         return label, status, took, output
 
     if args.jobs > 1:

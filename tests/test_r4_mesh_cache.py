@@ -4,9 +4,10 @@ Usage (from app/): pixi run python tests/test_r4_mesh_cache.py   Exit 1 on any f
 import os, pickle, re, sys, tempfile, threading
 import numpy as np
 
-APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, APP)
+import oskit
 src = open(os.path.join(APP, "engine.py"), encoding="utf-8").read()
-ns = {"np": np, "os": os, "threading": threading}
+ns = {"np": np, "os": os, "oskit": oskit, "threading": threading}
 exec(re.search(r"^def load_mesh.*?(?=^MOVE = )", src, re.S | re.M).group(0), ns)
 fails = 0
 def check(name, ok, got=""):

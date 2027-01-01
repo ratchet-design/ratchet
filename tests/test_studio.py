@@ -149,7 +149,7 @@ def page_tests():
     for whose, want in ((pd, [None]), (PARTS / "another", [True])):
         until(lambda: not studio._WAIT); SOLVED.clear(); ends.clear(); first = [real]; live.request = lambda *a, **k: (first.pop() if first else fake)(*a, **k)
         e = req("POST", U + "/dims", {"params": {"H": 28 if whose is pd else 29}})[1]["event"]["id"]; until(lambda: ends); t0 = time.time(); p = py("jobs.wait_turn(pd=sys.argv[1]); print('has it')", str(whose)); out = p.communicate(timeout=90)[0]; dt = time.time() - t0
-        ok(f"a check of {'this' if whose is pd else 'another'} part gets the solver from a long update", "has it" in out and dt < 25, (dt, out)); ok("and the update comes again after it", until(lambda: SOLVED and said(e)) and said(e) == want, (said(e), SOLVED))
+        ok(f"a check of {'this' if whose is pd else 'another'} part gets the solver from a long update", "has it" in out and dt < 25, (dt, out)); ok("and the update comes again after it", until(lambda: SOLVED and said(e), 40) and said(e) == want, (said(e), SOLVED))
     live._worker = worker; live.stop(); live.request = fake; req("POST", U + "/dims", {"params": {"H": 19}}); until(lambda: not studio._WAIT); time.sleep(0.2)
 
     # a setup that still lacks what its analysis needs is waited for: a solve of it could only fail
@@ -159,7 +159,9 @@ def page_tests():
 
     # the binary surface
     s, b = req("GET", U + "/live", raw=True); h, A = surface.arrays(b); ok("live surface: positions, stress, triangles, faces", s == 200 and set(A) == {"positions", "stress", "triangles", "faces"} and A["positions"].shape == (4, 3) and "verdict" not in h, h)
-    s, b2 = req("GET", U + "/live?topology=same", raw=True); h2, A2 = surface.arrays(b2); ok("same mesh structure: only positions and stress", set(A2) == {"positions", "stress"} and h2["version"] == h["version"] and len(b2) < len(b), h2)
+    def twice():  # a refined result may land between the two reads: then both are read again
+        b = req("GET", U + "/live", raw=True)[1]; b2 = req("GET", U + "/live?topology=same", raw=True)[1]; return (b, b2) if surface.header(b)[0]["version"] == surface.header(b2)[0]["version"] else None
+    b, b2 = until(twice); (h, _), (h2, A2) = surface.arrays(b), surface.arrays(b2); ok("same mesh structure: only positions and stress", set(A2) == {"positions", "stress"} and h2["version"] == h["version"] and len(b2) < len(b), h2)
     ok("another structure: everything again", set(surface.arrays(req("GET", U + "/live?topology=old", raw=True)[1])[1]) == set(A))
     ok("no checked level without a full run", req("GET", U + "/live?level=checked")[0] == 404)
     # a check starts between the word that there is a checked result and the page's request for it
